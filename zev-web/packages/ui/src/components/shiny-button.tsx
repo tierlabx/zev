@@ -35,8 +35,8 @@ const ShinyButtonInner = React.forwardRef<HTMLButtonElement, ShinyButtonProps>(
 			return () => controls.stop();
 		}, [reduce, sheenPercent]);
 
-		const textMask = useMotionTemplate`linear-gradient(-75deg, hsl(var(--primary)) calc(${sheenPercent}% + 20%), transparent calc(${sheenPercent}% + 30%), hsl(var(--primary)) calc(${sheenPercent}% + 100%))`;
-		const borderGradient = useMotionTemplate`linear-gradient(-75deg, hsl(var(--primary) / 10%) calc(${sheenPercent}% + 20%), hsl(var(--primary) / 50%) calc(${sheenPercent}% + 25%), hsl(var(--primary) / 10%) calc(${sheenPercent}% + 100%))`;
+		const sheenGradient = useMotionTemplate`linear-gradient(115deg, transparent calc(${sheenPercent}% - 22%), color-mix(in srgb, var(--color-morandi-sand, #bfb3a2) 34%, transparent) calc(${sheenPercent}% + 2%), transparent calc(${sheenPercent}% + 26%))`;
+		const borderGradient = useMotionTemplate`linear-gradient(-75deg, color-mix(in srgb, var(--color-morandi-sand, #bfb3a2) 14%, transparent) calc(${sheenPercent}% + 20%), color-mix(in srgb, var(--color-morandi-sand, #bfb3a2) 55%, transparent) calc(${sheenPercent}% + 25%), color-mix(in srgb, var(--color-morandi-sand, #bfb3a2) 14%, transparent) calc(${sheenPercent}% + 100%))`;
 
 		return (
 			<motion.button
@@ -44,17 +44,22 @@ const ShinyButtonInner = React.forwardRef<HTMLButtonElement, ShinyButtonProps>(
 				whileTap={reduce ? undefined : { scale: motionScale.press, transition: tapTransition }}
 				{...props}
 				className={cn(
-					"relative rounded-lg px-6 py-2 font-medium backdrop-blur-xl transition-shadow duration-300 ease-in-out hover:shadow dark:bg-[radial-gradient(circle_at_50%_0%,hsl(var(--primary)/10%)_0%,transparent_60%)] dark:hover:shadow-[0_0_20px_hsl(var(--primary)/10%)]",
+					"relative overflow-hidden rounded-lg px-6 py-2 font-medium transition-[background-color,box-shadow,transform] duration-300 ease-out hover:shadow-md",
 					className,
 				)}
 			>
-				<motion.span
-					className="inherit-text-color relative flex h-full w-full items-center justify-center gap-2 text-sm uppercase tracking-wide"
-					style={reduce ? undefined : { maskImage: textMask }}
-				>
+				{!reduce ? (
+					<motion.span
+						aria-hidden="true"
+						style={{ backgroundImage: sheenGradient }}
+						className="pointer-events-none absolute inset-0 z-0"
+					/>
+				) : null}
+				<span className="inherit-text-color relative z-10 flex h-full w-full items-center justify-center gap-2 text-sm tracking-wide">
 					{children}
-				</motion.span>
+				</span>
 				<motion.span
+					aria-hidden="true"
 					style={{
 						backgroundImage: borderGradient,
 						mask: "linear-gradient(rgb(0,0,0), rgb(0,0,0)) content-box, linear-gradient(rgb(0,0,0), rgb(0,0,0))",

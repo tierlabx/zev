@@ -10,6 +10,7 @@ import type {
 
 interface ReliefCanvasLayerProps {
 	isDark: boolean;
+	isZeroState: boolean;
 	selectedNode: ReliefNodeId | null;
 	hoveredNode: ReliefNodeId | null;
 	layers: ReliefLayerState;
@@ -31,10 +32,12 @@ function isWebGLSupported(): boolean {
 }
 
 /**
- * 独立懒加载的 Three.js 3D 白陶浮雕画布组件，不打入首页主包。
+ * 独立懒加载的 Three.js 3D 莫兰迪丝绸浮雕画布组件：
+ * 内置 document.visibilitychange + IntersectionObserver 双路自动休眠守卫与 DPR <= 2 性能上限。
  */
 export default function ReliefCanvasLayer({
 	isDark,
+	isZeroState,
 	selectedNode,
 	hoveredNode,
 	layers,
@@ -47,6 +50,7 @@ export default function ReliefCanvasLayer({
 	const controllerRef = useRef<ReliefSceneController | null>(null);
 	const latestPropsRef = useRef({
 		isDark,
+		isZeroState,
 		selectedNode,
 		hoveredNode,
 		layers,
@@ -57,6 +61,7 @@ export default function ReliefCanvasLayer({
 	});
 	latestPropsRef.current = {
 		isDark,
+		isZeroState,
 		selectedNode,
 		hoveredNode,
 		layers,
@@ -66,11 +71,11 @@ export default function ReliefCanvasLayer({
 		onBindControls,
 	};
 
-	// 初始化 WebGL 场景与交互监听（通过 latestPropsRef 读取初始值，避免状态变更重建上下文）
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		const {
 			isDark: initialDark,
+			isZeroState: initialZero,
 			selectedNode: initialSelected,
 			hoveredNode: initialHovered,
 			layers: initialLayers,
@@ -85,8 +90,10 @@ export default function ReliefCanvasLayer({
 		}
 
 		let controller: ReliefSceneController | null = null;
-		let rafId = 0;
+		let rafId: number | null = null;
 		let lastTs = performance.now();
+		let isPageVisible = !document.hidden;
+		let isInViewport = true;
 
 		try {
 			controller = createReliefScene(canvas, initialDark, (pins) => {
@@ -94,6 +101,7 @@ export default function ReliefCanvasLayer({
 			});
 			controllerRef.current = controller;
 			controller.setLayers(initialLayers);
+			controller.setZeroState(initialZero);
 			controller.setSelectedNode(initialSelected);
 			controller.setHoveredNode(initialHovered);
 			controller.render();
@@ -107,12 +115,50 @@ export default function ReliefCanvasLayer({
 			return;
 		}
 
+		const stopLoop = () => {
+			if (rafId !== null) {
+				cancelAnimationFrame(rafId);
+				rafId = null;
+			}
+		};
+
+		const tick = (now: number) => {
+			rafId = null;
+			if (!controller || !isPageVisible || !isInViewport) return;
+			const dt = (now - lastTs) / 1000;
+			lastTs = now;
+			controller.step(dt);
+			controller.render();
+			rafId = requestAnimationFrame(tick);
+		};
+
+		const ensureLoop = () => {
+			if (rafId === null && isPageVisible && isInViewport && controller) {
+				lastTs = performance.now();
+				rafId = requestAnimationFrame(tick);
+			}
+		};
+
+		const handleVisibilityChange = () => {
+			isPageVisible = !document.hidden;
+			if (isPageVisible) ensureLoop();
+			else stopLoop();
+		};
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+
+		const intersectionObserver = new IntersectionObserver(
+			(entries) => {
+				isInViewport = entries[0]?.isIntersecting ?? true;
+				if (isInViewport) ensureLoop();
+				else stopLoop();
+			},
+			{ threshold: 0.05 },
+		);
+		intersectionObserver.observe(canvas);
+
 		const handleContextLost = (event: Event) => {
 			event.preventDefault();
-			if (rafId) {
-				cancelAnimationFrame(rafId);
-				rafId = 0;
-			}
+			stopLoop();
 			latestPropsRef.current.onUnavailable();
 		};
 		canvas.addEventListener("webglcontextlost", handleContextLost);
@@ -121,11 +167,12 @@ export default function ReliefCanvasLayer({
 			const entry = entries[0];
 			if (entry && controller) {
 				controller.resize(entry.contentRect.width, entry.contentRect.height);
+				controller.render();
 			}
 		});
 		resizeObserver.observe(canvas);
 
-		// 拖拽旋转沙盘
+		// 拖拽旋转 + 轻柔鼠标微视差
 		let dragging = false;
 		let lastX = 0;
 		let lastY = 0;
@@ -139,7 +186,14 @@ export default function ReliefCanvasLayer({
 		};
 
 		const handlePointerMove = (event: PointerEvent) => {
-			if (!dragging || !controller) return;
+			if (!controller) return;
+			const rect = canvas.getBoundingClientRect();
+			if (rect.width > 0 && rect.height > 0) {
+				const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+				const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+				controller.setParallax(nx, ny);
+			}
+			if (!dragging) return;
 			const dx = event.clientX - lastX;
 			const dy = event.clientY - lastY;
 			lastX = event.clientX;
@@ -155,9 +209,12 @@ export default function ReliefCanvasLayer({
 			}
 		};
 
+		const handlePointerLeave = () => {
+			controller?.setParallax(0, 0);
+		};
+
 		const handleWheel = (event: WheelEvent) => {
 			if (!controller) return;
-			// 仅当光标直接落在画布空白区缩放，阻止页面滚动抖动
 			event.preventDefault();
 			controller.zoomBy(event.deltaY * 0.0045);
 		};
@@ -166,26 +223,22 @@ export default function ReliefCanvasLayer({
 		canvas.addEventListener("pointermove", handlePointerMove);
 		canvas.addEventListener("pointerup", handlePointerUp);
 		canvas.addEventListener("pointercancel", handlePointerUp);
+		canvas.addEventListener("pointerleave", handlePointerLeave);
 		canvas.addEventListener("wheel", handleWheel, { passive: false });
 
-		const tick = (now: number) => {
-			if (!controller) return;
-			const dt = (now - lastTs) / 1000;
-			lastTs = now;
-			controller.step(dt);
-			controller.render();
-			rafId = requestAnimationFrame(tick);
-		};
-		rafId = requestAnimationFrame(tick);
+		ensureLoop();
 
 		return () => {
-			if (rafId) cancelAnimationFrame(rafId);
+			stopLoop();
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+			intersectionObserver.disconnect();
 			resizeObserver.disconnect();
 			canvas.removeEventListener("webglcontextlost", handleContextLost);
 			canvas.removeEventListener("pointerdown", handlePointerDown);
 			canvas.removeEventListener("pointermove", handlePointerMove);
 			canvas.removeEventListener("pointerup", handlePointerUp);
 			canvas.removeEventListener("pointercancel", handlePointerUp);
+			canvas.removeEventListener("pointerleave", handlePointerLeave);
 			canvas.removeEventListener("wheel", handleWheel);
 			latestPropsRef.current.onBindControls(null);
 			controllerRef.current = null;
@@ -193,12 +246,14 @@ export default function ReliefCanvasLayer({
 		};
 	}, []);
 
-	// 亮/暗主题平滑同步
 	useEffect(() => {
 		controllerRef.current?.setTheme(isDark);
 	}, [isDark]);
 
-	// 选中与悬停节点同步
+	useEffect(() => {
+		controllerRef.current?.setZeroState(isZeroState);
+	}, [isZeroState]);
+
 	useEffect(() => {
 		controllerRef.current?.setSelectedNode(selectedNode);
 	}, [selectedNode]);
@@ -207,7 +262,6 @@ export default function ReliefCanvasLayer({
 		controllerRef.current?.setHoveredNode(hoveredNode);
 	}, [hoveredNode]);
 
-	// 图层开关同步
 	useEffect(() => {
 		controllerRef.current?.setLayers(layers);
 	}, [layers]);

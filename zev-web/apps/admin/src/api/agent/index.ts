@@ -1,6 +1,7 @@
 import { clearSessionAndRedirectToLogin } from "@/router/session";
 import { useUserStore } from "@/store";
 import type {
+	AgentDashboardSummaryRes,
 	AgentListParams,
 	AgentListResponse,
 	AgentPayload,
@@ -36,6 +37,9 @@ import request from "../request";
 
 export type * from "../dto/agent";
 export type * from "../interface/agent";
+
+// --- 仪表盘聚合态势 Summary ---
+export const getAgentDashboardSummary = () => request.get<AgentDashboardSummaryRes>("/agent/dashboard/summary");
 
 // --- 模型网关 Provider ---
 export const getProviderList = (params: ProviderListParams) =>

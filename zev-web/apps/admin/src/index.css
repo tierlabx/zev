@@ -6,52 +6,135 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-	--color-bg-page: #ffffff;
-	--color-bg-surface: #ffffff;
-	--color-bg-subtle: #f1f5f9;
-	--color-border-hover: #cbd5e1;
-	--color-text-primary: #0f172a;
-	--color-text-secondary: #475569;
-	--color-text-muted: #64748b;
-	--color-text-placeholder: #94a3b8;
+	/* ============================================================
+	   Zev Design v2.1：10 阶零泛黄莫兰迪中性灰阶（严格 B >= G >= R）
+	   ============================================================ */
+	--color-ink-50: #fdfdfe;
+	--color-ink-100: #fafbfd;
+	--color-ink-150: #f3f4f6;
+	--color-ink-200: #e9ecef;
+	--color-ink-300: #dde0e5;
+	--color-ink-400: #c5cad2;
+	--color-ink-500: #9ca2ae;
+	--color-ink-600: #727782;
+	--color-ink-700: #4a4e57;
+	--color-ink-800: #1f232b;
+	--color-ink-850: #171a20;
+	--color-ink-900: #181a1f;
+	--color-ink-950: #111317;
 
-	--color-primary-light: #eff6ff;
+	/* 语义表面与文字（默认 Light：月雾霜瓷 Morandi Silver Mist） */
+	--color-canvas: var(--color-ink-150);
+	--color-surface: var(--color-ink-100);
+	--color-surface-raised: var(--color-ink-50);
+	--color-surface-inset: var(--color-ink-200);
 
-	--color-accent: var(--color-bg-subtle);
-	--color-accent-foreground: var(--color-text-primary);
-	--color-warning: #f59e0b;
-	--color-warning-light: #fef3c7;
+	--color-ink: var(--color-ink-900);
+	--color-ink-secondary: var(--color-ink-700);
+	--color-ink-muted: var(--color-ink-600);
+	--color-ink-faint: var(--color-ink-500);
 
-	--color-success: #10b981;
-	--color-success-light: #ecfdf5;
-	--color-info: #06b6d4;
-	--color-info-light: #ecfeff;
+	--color-line: var(--color-ink-300);
+	--color-line-strong: var(--color-ink-400);
+	--color-glint: rgba(255, 255, 255, 0.94);
 
-	--color-background: var(--color-bg-page);
-	--color-foreground: var(--color-text-primary);
-	--color-card: var(--color-bg-surface);
-	--color-card-foreground: var(--color-text-primary);
-	--color-popover: var(--color-bg-surface);
-	--color-popover-foreground: var(--color-text-primary);
-	--color-primary: #2563eb;
-	--color-primary-foreground: #ffffff;
-	--color-secondary: var(--color-bg-subtle);
-	--color-secondary-foreground: var(--color-text-primary);
-	--color-muted: var(--color-bg-subtle);
-	--color-muted-foreground: var(--color-text-muted);
-	--color-destructive: #ef4444;
-	--color-destructive-foreground: #ffffff;
-	--color-border: #e2e8f0;
-	--color-input: #e2e8f0;
-	--color-ring: #3b82f6;
-	--radius-sm: 6px;
-	--radius-md: 8px;
-	--radius-lg: 10px;
-	--radius-xl: 14px;
+	/* 莫兰迪 5 支清雅语义与拓扑能量色盘 */
+	--color-morandi-mist: #627d98;
+	--color-morandi-mist-soft: #e8eef4;
+	--color-morandi-sand: #9c8f7e;
+	--color-morandi-sand-soft: #f0eeeb;
+	--color-morandi-sage: #62877b;
+	--color-morandi-sage-soft: #e6efea;
+	--color-morandi-plum: #7f7796;
+	--color-morandi-plum-soft: #eceaf3;
+	--color-morandi-clay: #b26a6a;
+	--color-morandi-clay-soft: #f5e9e9;
+
+	--color-success: var(--color-morandi-sage);
+	--color-success-soft: var(--color-morandi-sage-soft);
+	--color-success-light: var(--color-morandi-sage-soft);
+	--color-warning: var(--color-morandi-sand);
+	--color-warning-soft: var(--color-morandi-sand-soft);
+	--color-warning-light: var(--color-morandi-sand-soft);
+	--color-danger: var(--color-morandi-clay);
+	--color-danger-soft: var(--color-morandi-clay-soft);
+	--color-info: var(--color-morandi-mist);
+	--color-info-soft: var(--color-morandi-mist-soft);
+	--color-info-light: var(--color-morandi-mist-soft);
+
+	--color-flow-agent: var(--color-morandi-mist);
+	--color-flow-tool: var(--color-morandi-sand);
+	--color-flow-health: var(--color-morandi-sage);
+	--color-flow-event: var(--color-morandi-plum);
+	--color-flow-error: var(--color-morandi-clay);
+
+	/* 兼容旧语义变量别名 */
+	--color-bg-page: var(--color-canvas);
+	--color-bg-surface: var(--color-surface);
+	--color-bg-subtle: var(--color-surface-inset);
+	--color-border-hover: var(--color-line-strong);
+	--color-text-primary: var(--color-ink);
+	--color-text-secondary: var(--color-ink-secondary);
+	--color-text-muted: var(--color-ink-muted);
+	--color-text-placeholder: var(--color-ink-faint);
+
+	/* 主交互焦点（浅色：墨曜主墨 / 深色：羊脂月银）与 shadcn/ui 完整兼容映射 */
+	--color-primary: #181a1f;
+	--color-primary-hover: #2b2e36;
+	--color-primary-foreground: #fafbfd;
+	--color-primary-light: #e6e9ef;
+
+	--color-accent-soft: #e6e9ef;
+	/* 保持 shadcn/ui 约定：bg-accent / text-accent-foreground 用于柔和悬停与选中态底面 */
+	--color-accent: var(--color-accent-soft);
+	--color-accent-foreground: var(--color-ink);
+
+	--color-background: var(--color-canvas);
+	--color-foreground: var(--color-ink);
+	--color-card: var(--color-surface);
+	--color-card-foreground: var(--color-ink);
+	--color-popover: var(--color-surface-raised);
+	--color-popover-foreground: var(--color-ink);
+	--color-secondary: var(--color-surface-inset);
+	--color-secondary-foreground: var(--color-ink);
+	--color-muted: var(--color-surface-inset);
+	--color-muted-foreground: var(--color-ink-muted);
+	--color-destructive: var(--color-morandi-clay);
+	--color-destructive-foreground: #fafbfd;
+	--color-border: var(--color-line);
+	--color-input: var(--color-line);
+	--color-ring: var(--color-primary);
+
+	/* 圆角阶梯 */
+	--radius-xs: 0.375rem;
+	--radius-sm: 0.625rem;
+	--radius-md: 0.875rem;
+	--radius-lg: 1.125rem;
+	--radius-xl: 1.5rem;
+	--radius-pill: 999px;
+
+	/* 字体栈 */
 	--font-sans:
-		"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-		"Microsoft YaHei", sans-serif;
-	--shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+		"Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC",
+		"Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+	--font-data:
+		"JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+	/* 阴影阶梯（零黄偏墨曜基色） */
+	--shadow-xs: 0 1px 2px rgba(17, 19, 23, 0.04);
+	--shadow-sm: 0 1px 2px rgba(17, 19, 23, 0.05);
+	--shadow-soft:
+		0 2px 10px rgba(17, 19, 23, 0.04), 0 14px 34px rgba(17, 19, 23, 0.06);
+	--shadow-panel:
+		0 4px 16px rgba(17, 19, 23, 0.05), 0 24px 54px rgba(17, 19, 23, 0.08);
+	--shadow-popover:
+		0 8px 24px rgba(17, 19, 23, 0.09), 0 2px 6px rgba(17, 19, 23, 0.05);
+	--shadow-focus: 0 0 0 3px rgba(24, 26, 31, 0.14);
+
+	/* 缓动曲线 */
+	--ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @layer base {
@@ -63,23 +146,97 @@
 		border-color: var(--color-border, currentColor);
 	}
 
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+	}
+
+	::selection {
+		background-color: var(--selection-bg);
+		color: var(--selection-fg);
+	}
+
 	body {
 		background-color: var(--color-background);
 		color: var(--color-foreground);
 		font-family: var(--font-sans);
+		caret-color: var(--color-primary);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	input,
+	textarea,
+	[contenteditable="true"] {
+		caret-color: var(--color-primary);
+	}
+
+	a {
+		text-underline-offset: 3px;
+		text-decoration-thickness: 1px;
+	}
+
+	::-webkit-scrollbar {
+		width: 6px;
+		height: 6px;
+	}
+
+	::-webkit-scrollbar-track {
+		background: var(--scrollbar-track);
+	}
+
+	::-webkit-scrollbar-thumb {
+		background-color: var(--scrollbar-thumb);
+		border-radius: 999px;
+		border: 1.5px solid transparent;
+		background-clip: content-box;
+	}
+
+	::-webkit-scrollbar-thumb:hover {
+		background-color: var(--scrollbar-thumb-hover);
+	}
+
+	::-webkit-scrollbar-corner {
+		background: transparent;
 	}
 }
 
 :root {
 	color-scheme: light dark;
-	--sidebar: hsl(0 0% 98%);
-	--sidebar-foreground: hsl(240 5.3% 26.1%);
-	--sidebar-primary: hsl(240 5.9% 10%);
-	--sidebar-primary-foreground: hsl(0 0% 98%);
-	--sidebar-accent: hsl(240 4.8% 95.9%);
-	--sidebar-accent-foreground: hsl(240 5.9% 10%);
-	--sidebar-border: hsl(220 13% 91%);
-	--sidebar-ring: hsl(217.2 91.2% 59.8%);
+	--color-surface-glass: rgba(250, 251, 253, 0.82);
+	--color-surface-glass-strong: rgba(250, 251, 253, 0.92);
+	--border-glow-color: rgba(156, 143, 126, 0.28);
+
+	/* 浏览器原生表面细节（浅色月雾霜瓷） */
+	--selection-bg: rgba(98, 125, 152, 0.22);
+	--selection-fg: #181a1f;
+	--scrollbar-track: transparent;
+	--scrollbar-thumb: rgba(114, 119, 130, 0.28);
+	--scrollbar-thumb-hover: rgba(74, 78, 87, 0.48);
+
+	/* 流澜 Flow Z Logo 色板（浅色态） */
+	--logo-ink: #181a1f;
+	--logo-mid: #4a4e57;
+	--logo-sheen: #9c8f7e;
+	--logo-sheen-bright: #e4ddd2;
+	--logo-ring: rgba(24, 26, 31, 0.16);
+
+	/* 3D 沙盘舞台底景 */
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#fafbfd 0%,
+		#eff1f5 56%,
+		#e5e8ee 100%
+	);
+
+	/* Sidebar 语义映射（浅色月雾霜瓷） */
+	--sidebar: #fafbfd;
+	--sidebar-foreground: #4a4e57;
+	--sidebar-primary: #181a1f;
+	--sidebar-primary-foreground: #fafbfd;
+	--sidebar-accent: #e9ecef;
+	--sidebar-accent-foreground: #181a1f;
+	--sidebar-border: #dde0e5;
+	--sidebar-ring: #181a1f;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
@@ -97,31 +254,121 @@
 /* 仅将夜间 Token 绑定到 .dark 类，保证 ThemeToggler View Transition 同步切换 class 时背景能立即生效 */
 .dark {
 	color-scheme: dark;
-	--color-bg-page: #0f172a;
-	--color-bg-surface: #0f172a;
-	--color-popover: #1e293b;
-	--color-bg-subtle: #334155;
-	--color-border: #334155;
-	--color-border-hover: #475569;
-	--color-text-primary: #f1f5f9;
-	--color-text-secondary: #cbd5e1;
-	--color-text-muted: #94a3b8;
-	--color-text-placeholder: #64748b;
-	--color-primary: #3b82f6;
-	--color-primary-light: rgba(59, 130, 246, 0.15);
-	--color-success-light: rgba(16, 185, 129, 0.15);
-	--color-info-light: rgba(6, 182, 212, 0.15);
-	--color-warning-light: rgba(245, 158, 11, 0.15);
-	--color-input: #334155;
 
-	--sidebar: hsl(240 5.9% 10%);
-	--sidebar-foreground: hsl(240 4.8% 95.9%);
-	--sidebar-primary: hsl(224.3 76.3% 48%);
-	--sidebar-primary-foreground: hsl(0 0% 100%);
-	--sidebar-accent: hsl(240 3.7% 15.9%);
-	--sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-	--sidebar-border: hsl(240 3.7% 15.9%);
-	--sidebar-ring: hsl(217.2 91.2% 59.8%);
+	/* Dark：墨曜丝绒 Morandi Ink Obsidian */
+	--color-canvas: #111317;
+	--color-surface: #171a20;
+	--color-surface-raised: #1f232b;
+	--color-surface-inset: #13161b;
+	--color-surface-glass: rgba(23, 26, 32, 0.78);
+	--color-surface-glass-strong: rgba(27, 31, 38, 0.9);
+
+	--color-ink: #eceef2;
+	--color-ink-secondary: #b3b8c2;
+	--color-ink-muted: #818794;
+	--color-ink-faint: #555b66;
+
+	--color-line: rgba(240, 242, 246, 0.09);
+	--color-line-strong: rgba(240, 242, 246, 0.18);
+	--color-glint: rgba(240, 242, 246, 0.12);
+
+	--color-primary: #eceef2;
+	--color-primary-hover: #f5f7fa;
+	--color-primary-foreground: #111317;
+	--color-primary-light: rgba(236, 238, 242, 0.1);
+	--color-accent-soft: rgba(236, 238, 242, 0.1);
+	--color-accent: var(--color-accent-soft);
+	--color-accent-foreground: #eceef2;
+
+	--color-morandi-mist: #87a5c2;
+	--color-morandi-mist-soft: rgba(135, 165, 194, 0.16);
+	--color-morandi-sand: #bfb3a2;
+	--color-morandi-sand-soft: rgba(191, 179, 162, 0.16);
+	--color-morandi-sage: #84ada0;
+	--color-morandi-sage-soft: rgba(132, 173, 160, 0.16);
+	--color-morandi-plum: #a29aba;
+	--color-morandi-plum-soft: rgba(162, 154, 186, 0.16);
+	--color-morandi-clay: #d18b8b;
+	--color-morandi-clay-soft: rgba(209, 139, 139, 0.17);
+
+	--color-success: var(--color-morandi-sage);
+	--color-success-soft: var(--color-morandi-sage-soft);
+	--color-success-light: var(--color-morandi-sage-soft);
+	--color-warning: var(--color-morandi-sand);
+	--color-warning-soft: var(--color-morandi-sand-soft);
+	--color-warning-light: var(--color-morandi-sand-soft);
+	--color-danger: var(--color-morandi-clay);
+	--color-danger-soft: var(--color-morandi-clay-soft);
+	--color-info: var(--color-morandi-mist);
+	--color-info-soft: var(--color-morandi-mist-soft);
+	--color-info-light: var(--color-morandi-mist-soft);
+	--color-destructive: var(--color-morandi-clay);
+	--color-destructive-foreground: #111317;
+
+	--color-bg-page: var(--color-canvas);
+	--color-bg-surface: var(--color-surface);
+	--color-bg-subtle: var(--color-surface-inset);
+	--color-border-hover: var(--color-line-strong);
+	--color-text-primary: var(--color-ink);
+	--color-text-secondary: var(--color-ink-secondary);
+	--color-text-muted: var(--color-ink-muted);
+	--color-text-placeholder: var(--color-ink-faint);
+
+	--color-background: var(--color-canvas);
+	--color-foreground: var(--color-ink);
+	--color-card: var(--color-surface);
+	--color-card-foreground: var(--color-ink);
+	--color-popover: var(--color-surface-raised);
+	--color-popover-foreground: var(--color-ink);
+	--color-secondary: var(--color-surface-raised);
+	--color-secondary-foreground: var(--color-ink);
+	--color-muted: var(--color-surface-raised);
+	--color-muted-foreground: var(--color-ink-muted);
+	--color-border: var(--color-line);
+	--color-input: var(--color-line-strong);
+	--color-ring: var(--color-primary);
+
+	/* 流澜 Flow Z Logo 色板（深色态） */
+	--logo-ink: #eceef2;
+	--logo-mid: #b3b8c2;
+	--logo-sheen: #bfb3a2;
+	--logo-sheen-bright: #f2ece3;
+	--logo-ring: rgba(236, 238, 242, 0.18);
+
+	/* 3D 沙盘舞台底景 */
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#1b1f27 0%,
+		#13161c 58%,
+		#0e1014 100%
+	);
+
+	--border-glow-color: rgba(191, 179, 162, 0.24);
+
+	/* 浏览器原生表面细节（深色墨曜丝绒） */
+	--selection-bg: rgba(135, 165, 194, 0.3);
+	--selection-fg: #eceef2;
+	--scrollbar-track: transparent;
+	--scrollbar-thumb: rgba(179, 184, 194, 0.22);
+	--scrollbar-thumb-hover: rgba(236, 238, 242, 0.38);
+	--shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+	--shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+	--shadow-soft: 0 2px 12px rgba(0, 0, 0, 0.3), 0 16px 38px rgba(0, 0, 0, 0.38);
+	--shadow-panel:
+		0 8px 22px rgba(0, 0, 0, 0.42), 0 28px 60px rgba(0, 0, 0, 0.5);
+	--shadow-popover:
+		0 12px 32px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.36);
+	--shadow-focus: 0 0 0 3px rgba(236, 238, 242, 0.22);
+
+	/* Sidebar 语义映射（深色墨曜丝绒） */
+	--sidebar: #171a20;
+	--sidebar-foreground: #b3b8c2;
+	--sidebar-primary: #eceef2;
+	--sidebar-primary-foreground: #111317;
+	--sidebar-accent: #1f232b;
+	--sidebar-accent-foreground: #eceef2;
+	--sidebar-border: rgba(240, 242, 246, 0.09);
+	--sidebar-ring: #eceef2;
 }
 
 @theme inline {
@@ -133,4 +380,175 @@
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* ============================================================
+   流澜 · Flow Z 内联 SVG 物理动效（严禁 <use> 包裹动画图形）
+   ============================================================ */
+.zev-logo-flow .zev-flow-sheen {
+	stroke-dasharray: 28 160;
+	stroke-dashoffset: 36;
+	opacity: 0;
+}
+
+.zev-logo-flow[data-ambient="true"] .zev-flow-sheen {
+	animation: zevFlowKoiAmbient 3.6s var(--ease-silk) infinite;
+}
+
+.zev-logo-flow .zev-flow-under {
+	transition: transform 600ms var(--ease-silk);
+	transform-origin: 32px 32px;
+}
+
+.zev-logo-flow:hover .zev-flow-sheen,
+.group:hover .zev-logo-flow .zev-flow-sheen {
+	animation: zevFlowKoiSweep 1.05s var(--ease-silk) forwards;
+}
+
+.zev-logo-flow:hover .zev-flow-under,
+.group:hover .zev-logo-flow .zev-flow-under {
+	transform: scale(1.02);
+}
+
+@keyframes zevFlowKoiSweep {
+	0% {
+		stroke-dashoffset: 36;
+		opacity: 0;
+	}
+	14% {
+		opacity: 0.98;
+	}
+	82% {
+		opacity: 0.92;
+	}
+	100% {
+		stroke-dashoffset: -136;
+		opacity: 0;
+	}
+}
+
+@keyframes zevFlowKoiAmbient {
+	0% {
+		stroke-dashoffset: 36;
+		opacity: 0;
+	}
+	10% {
+		opacity: 0.92;
+	}
+	42% {
+		stroke-dashoffset: -136;
+		opacity: 0;
+	}
+	100% {
+		stroke-dashoffset: -136;
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.zev-logo-flow .zev-flow-sheen,
+	.zev-logo-flow[data-ambient="true"] .zev-flow-sheen,
+	.zev-logo-flow:hover .zev-flow-sheen,
+	.group:hover .zev-logo-flow .zev-flow-sheen {
+		animation: none;
+		opacity: 0;
+	}
+}
+
+/* ============================================================
+   E3 莫兰迪毛玻璃卡片与指针微光边框追踪
+   ============================================================ */
+.zev-glass-card {
+	position: relative;
+	background: var(--color-surface-glass);
+	backdrop-filter: blur(18px) saturate(1.08);
+	border: 1px solid var(--color-line);
+	box-shadow:
+		inset 0 1px 0 var(--color-glint),
+		var(--shadow-panel);
+	transition:
+		border-color 240ms var(--ease-silk),
+		background-color 300ms var(--ease-silk);
+}
+
+.zev-glass-card::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	padding: 1px;
+	background: radial-gradient(
+		240px circle at var(--mx, 50%) var(--my, 15%),
+		var(--border-glow-color),
+		transparent 65%
+	);
+	-webkit-mask:
+		linear-gradient(#fff 0 0) content-box,
+		linear-gradient(#fff 0 0);
+	-webkit-mask-composite: xor;
+	mask-composite: exclude;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 240ms var(--ease-silk);
+}
+
+.zev-glass-card:hover {
+	border-color: var(--color-line-strong);
+}
+
+.zev-glass-card:hover::after {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.zev-glass-card::after {
+		display: none;
+	}
+}
+
+/* ============================================================
+   顶部路由与分包懒加载进度条（NProgress · 莫兰迪墨曜/月银 2.5px）
+   ============================================================ */
+#nprogress {
+	pointer-events: none;
+}
+
+#nprogress .bar {
+	position: fixed;
+	z-index: 9999;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 2.5px;
+	background: linear-gradient(
+		90deg,
+		var(--color-primary) 0%,
+		var(--color-morandi-mist) 62%,
+		var(--color-morandi-sand) 100%
+	);
+}
+
+#zev-layout-main > #nprogress .bar {
+	position: absolute;
+	z-index: 40;
+	top: 0;
+	left: 0;
+	width: 100%;
+}
+
+#nprogress .peg {
+	display: block;
+	position: absolute;
+	right: 0;
+	width: 110px;
+	height: 100%;
+	box-shadow:
+		0 0 10px var(--color-morandi-sand),
+		0 0 4px var(--color-primary);
+	opacity: 0.9;
+	transform: rotate(2.5deg) translate(0, -3px);
+}
+
+#nprogress .spinner {
+	display: none;
 }

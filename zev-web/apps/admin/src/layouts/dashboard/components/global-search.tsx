@@ -134,14 +134,14 @@ export function GlobalSearch() {
 				<button
 					type="button"
 					onClick={() => setOpenCommand(true)}
-					className="hidden md:flex items-center space-x-2 mr-2 px-2.5 py-1.5 bg-muted/70 border border-border/60 rounded-full text-muted-foreground hover:bg-muted cursor-pointer transition-colors outline-none"
+					className="hidden md:flex items-center gap-2 mr-1.5 h-8 px-2.5 bg-muted/55 border border-border/75 rounded-[9px] text-muted-foreground hover:text-foreground hover:bg-accent/65 hover:border-[var(--color-line-strong)]/70 cursor-pointer transition-colors outline-none focus-visible:shadow-[var(--shadow-focus)]"
 				>
-					<Search className="size-4" />
+					<Search className="size-3.5" />
 					<span className="text-xs">{t("header.search")}</span>
-					<div className="flex items-center space-x-1 ml-4 text-[10px] bg-card border border-border text-muted-foreground px-1.5 py-0.5 rounded shadow-sm">
+					<kbd className="inline-flex items-center gap-0.5 ml-3 font-[family-name:var(--font-data)] text-[10px] bg-background/80 text-muted-foreground px-1.5 py-0.5 rounded-[5px]">
 						<span>{isMac ? "⌘" : "Ctrl"}</span>
 						<span>K</span>
-					</div>
+					</kbd>
 				</button>
 			</AnimateIcon>
 

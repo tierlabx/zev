@@ -1,4 +1,3 @@
-import { Effect } from "@animate-ui/react/primitives/effects/effect";
 import { Card, CardContent, CardHeader, CardTitle } from "@zev/ui/components/card";
 import { Progress } from "@zev/ui/components/progress";
 import { Tracker, type TrackerItem, type TrackerStatus } from "@zev/ui/components/tracker";
@@ -52,72 +51,70 @@ export function SystemHealthCard({ health, heartbeats, isLoading }: SystemHealth
 	const lastHour = heartbeats[heartbeats.length - 1]?.hour;
 
 	return (
-		<Effect fade slide={{ direction: "left", offset: 12 }} delay={240}>
-			<Card>
-				<CardHeader className="pb-3">
-					<CardTitle className="text-md flex items-center gap-2">
-						<Activity className="h-4 w-4" />
-						{t("dashboard.healthTitle")}
-					</CardTitle>
-				</CardHeader>
-				<CardContent className="space-y-4">
-					{/* 24 小时服务心跳 Tracker */}
-					<div className="space-y-1.5 pb-1">
-						<div className="flex items-center justify-between text-xs">
-							<span className="text-muted-foreground">{t("dashboard.heartbeatTitle")}</span>
-							<span className="font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
-								{t("dashboard.heartbeatAvailability", { rate: availabilityRate })}
-							</span>
-						</div>
-						{isLoading ? (
-							<div className="h-7 w-full rounded bg-muted animate-pulse" />
-						) : trackerItems.length > 0 ? (
-							<>
-								<Tracker data={trackerItems} />
-								{firstHour && lastHour ? (
-									<div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
-										<span>{firstHour}</span>
-										<span>{lastHour}</span>
-									</div>
-								) : null}
-							</>
-						) : null}
+		<Card>
+			<CardHeader className="pb-3">
+				<CardTitle className="text-md flex items-center gap-2">
+					<Activity className="h-4 w-4" />
+					{t("dashboard.healthTitle")}
+				</CardTitle>
+			</CardHeader>
+			<CardContent className="space-y-4">
+				{/* 24 小时服务心跳 Tracker */}
+				<div className="space-y-1.5 pb-1">
+					<div className="flex items-center justify-between text-xs">
+						<span className="text-muted-foreground">{t("dashboard.heartbeatTitle")}</span>
+						<span className="font-medium text-success tabular-nums">
+							{t("dashboard.heartbeatAvailability", { rate: availabilityRate })}
+						</span>
 					</div>
+					{isLoading ? (
+						<div className="h-7 w-full rounded bg-muted animate-pulse" />
+					) : trackerItems.length > 0 ? (
+						<>
+							<Tracker data={trackerItems} />
+							{firstHour && lastHour ? (
+								<div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+									<span>{firstHour}</span>
+									<span>{lastHour}</span>
+								</div>
+							) : null}
+						</>
+					) : null}
+				</div>
 
-					<div className="space-y-1">
-						<div className="flex justify-between text-xs">
-							<span className="flex items-center gap-1 text-muted-foreground">
-								<Cpu className="h-3 w-3" /> {t("dashboard.cpuUsage")}
-							</span>
-							<span className="font-medium tabular-nums">{health?.cpuUsage ?? 0}%</span>
-						</div>
-						<Progress value={health?.cpuUsage || 0} className="h-2" />
+				<div className="space-y-1">
+					<div className="flex justify-between text-xs">
+						<span className="flex items-center gap-1 text-muted-foreground">
+							<Cpu className="h-3 w-3" /> {t("dashboard.cpuUsage")}
+						</span>
+						<span className="font-medium tabular-nums">{health?.cpuUsage ?? 0}%</span>
 					</div>
-					<div className="space-y-1">
-						<div className="flex justify-between text-xs">
-							<span className="flex items-center gap-1 text-muted-foreground">
-								<HardDrive className="h-3 w-3" /> {t("dashboard.memoryUsage")}
-							</span>
-							<span className="font-medium tabular-nums">{health?.memoryUsage ?? 0}%</span>
-						</div>
-						<Progress value={health?.memoryUsage || 0} className="h-2" />
+					<Progress value={health?.cpuUsage || 0} className="h-2" />
+				</div>
+				<div className="space-y-1">
+					<div className="flex justify-between text-xs">
+						<span className="flex items-center gap-1 text-muted-foreground">
+							<HardDrive className="h-3 w-3" /> {t("dashboard.memoryUsage")}
+						</span>
+						<span className="font-medium tabular-nums">{health?.memoryUsage ?? 0}%</span>
 					</div>
-					<div className="space-y-1">
-						<div className="flex justify-between text-xs">
-							<span className="flex items-center gap-1 text-muted-foreground">
-								<Database className="h-3 w-3" /> {t("dashboard.dbResponse")}
-							</span>
-							<span className="font-medium tabular-nums">
-								{health?.dbResponse ?? 0}%
-								{typeof health?.dbLatency === "number" && (health?.dbResponse ?? 0) > 0
-									? ` · ${t("dashboard.dbLatencyUnit", { ms: health.dbLatency })}`
-									: ""}
-							</span>
-						</div>
-						<Progress value={health?.dbResponse || 0} className="h-2" />
+					<Progress value={health?.memoryUsage || 0} className="h-2" />
+				</div>
+				<div className="space-y-1">
+					<div className="flex justify-between text-xs">
+						<span className="flex items-center gap-1 text-muted-foreground">
+							<Database className="h-3 w-3" /> {t("dashboard.dbResponse")}
+						</span>
+						<span className="font-medium tabular-nums">
+							{health?.dbResponse ?? 0}%
+							{typeof health?.dbLatency === "number" && (health?.dbResponse ?? 0) > 0
+								? ` · ${t("dashboard.dbLatencyUnit", { ms: health.dbLatency })}`
+								: ""}
+						</span>
 					</div>
-				</CardContent>
-			</Card>
-		</Effect>
+					<Progress value={health?.dbResponse || 0} className="h-2" />
+				</div>
+			</CardContent>
+		</Card>
 	);
 }

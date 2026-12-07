@@ -31,7 +31,7 @@ export function DeltaBadge({ value, label, className, ...props }: DeltaBadgeProp
 		<span
 			className={cn(
 				"inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums",
-				isPositive && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+				isPositive && "bg-success/15 text-success",
 				isNegative && "bg-destructive/15 text-destructive",
 				!isPositive && !isNegative && "bg-muted text-muted-foreground",
 				className,

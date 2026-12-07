@@ -93,25 +93,27 @@ export function NavItem({
 							}}
 							title={sidebarCollapsed ? displayName : undefined}
 							className={cn(
-								"w-full flex items-center justify-between px-3 py-2.5 rounded-md cursor-pointer transition-colors font-medium relative z-[1] group",
+								"w-full flex items-center justify-between px-3 py-2 rounded-[9px] cursor-pointer transition-colors relative z-[1] group whitespace-nowrap",
 								sidebarCollapsed ? "justify-center" : "",
-								isChildActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
+								isChildActive
+									? "text-foreground font-semibold"
+									: "text-muted-foreground font-medium hover:text-foreground",
 							)}
 						>
-							<div className={cn("flex items-center", sidebarCollapsed ? "justify-center" : "space-x-3")}>
+							<div className={cn("flex items-center", sidebarCollapsed ? "justify-center" : "gap-2.5")}>
 								<item.icon
 									className={cn(
-										"h-[18px] w-[18px] shrink-0",
-										isChildActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+										"h-[17px] w-[17px] shrink-0",
+										isChildActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
 									)}
 								/>
-								{!sidebarCollapsed && <span className="text-sm truncate relative z-10">{displayName}</span>}
+								{!sidebarCollapsed && <span className="text-[13px] truncate relative z-10">{displayName}</span>}
 							</div>
 							{!sidebarCollapsed && (
 								<ChevronDown
 									className={cn(
 										"h-4 w-4 transition-transform relative z-10",
-										isChildActive ? "text-primary" : "text-muted-foreground",
+										isChildActive ? "text-foreground" : "text-muted-foreground",
 										expanded ? "rotate-180" : "",
 									)}
 								/>
@@ -152,25 +154,25 @@ export function NavItem({
 					to={item.path as never}
 					title={sidebarCollapsed ? displayName : undefined}
 					className={cn(
-						"flex items-center px-3 py-2.5 rounded-md cursor-pointer transition-colors font-medium relative z-[1] group",
-						sidebarCollapsed ? "justify-center" : "space-x-3",
-						active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+						"flex items-center px-3 py-2 rounded-[9px] cursor-pointer transition-colors relative z-[1] group whitespace-nowrap",
+						sidebarCollapsed ? "justify-center" : "gap-2.5",
+						active ? "text-foreground font-semibold" : "text-muted-foreground font-medium hover:text-foreground",
 					)}
 				>
 					{active && (
 						<motion.div
 							layoutId="sidebar-active"
-							className="absolute inset-0 bg-[var(--color-primary-light)] rounded-md"
+							className="absolute inset-0 rounded-[9px] bg-accent"
 							transition={selectionTransition}
 						/>
 					)}
 					<item.icon
 						className={cn(
-							"h-[18px] w-[18px] shrink-0 relative z-10",
-							active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+							"h-[17px] w-[17px] shrink-0 relative z-10 transition-colors",
+							active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
 						)}
 					/>
-					{!sidebarCollapsed && <span className="text-sm truncate relative z-10">{displayName}</span>}
+					{!sidebarCollapsed && <span className="text-[13px] truncate relative z-10">{displayName}</span>}
 				</Link>
 			</AnimateIcon>
 		</HighlightItem>

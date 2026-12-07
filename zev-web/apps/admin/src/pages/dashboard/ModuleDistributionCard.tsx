@@ -1,4 +1,3 @@
-import { Effect } from "@animate-ui/react/primitives/effects/effect";
 import { BarList } from "@zev/ui/components/bar-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zev/ui/components/card";
 import { useMemo } from "react";
@@ -24,26 +23,24 @@ export function ModuleDistributionCard({ modules, isLoading }: ModuleDistributio
 	);
 
 	return (
-		<Effect fade slide={{ direction: "up", offset: 12 }} delay={260}>
-			<Card>
-				<CardHeader className="pb-3">
-					<CardTitle className="text-md">{t("dashboard.moduleDistTitle")}</CardTitle>
-					<CardDescription>{t("dashboard.moduleDistDesc")}</CardDescription>
-				</CardHeader>
-				<CardContent>
-					{isLoading ? (
-						<div className="space-y-2.5">
-							{[1, 2, 3, 4].map((idx) => (
-								<div key={idx} className="h-8 rounded bg-muted animate-pulse" />
-							))}
-						</div>
-					) : barData.length > 0 ? (
-						<BarList data={barData} valueFormatter={(count) => t("dashboard.operUnit", { count })} />
-					) : (
-						<div className="py-6 text-center text-sm text-muted-foreground">{t("dashboard.noModules")}</div>
-					)}
-				</CardContent>
-			</Card>
-		</Effect>
+		<Card>
+			<CardHeader className="pb-3">
+				<CardTitle className="text-md">{t("dashboard.moduleDistTitle")}</CardTitle>
+				<CardDescription>{t("dashboard.moduleDistDesc")}</CardDescription>
+			</CardHeader>
+			<CardContent>
+				{isLoading ? (
+					<div className="flex flex-col gap-2.5">
+						{[1, 2, 3, 4].map((idx) => (
+							<div key={idx} className="h-8 rounded bg-muted animate-pulse" />
+						))}
+					</div>
+				) : barData.length > 0 ? (
+					<BarList data={barData} valueFormatter={(count) => t("dashboard.operUnit", { count })} />
+				) : (
+					<div className="py-6 text-center text-sm text-muted-foreground">{t("dashboard.noModules")}</div>
+				)}
+			</CardContent>
+		</Card>
 	);
 }

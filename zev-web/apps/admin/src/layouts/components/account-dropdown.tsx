@@ -55,7 +55,7 @@ export function AccountDropdown() {
 			<DropdownMenuTrigger asChild>
 				<button
 					type="button"
-					className="group outline-none inline-flex items-center gap-2 rounded-full border border-border/80 bg-card pl-1 pr-2.5 py-1 text-foreground shadow-2xs hover:bg-muted/80 hover:border-border-hover data-[state=open]:bg-muted data-[state=open]:border-border-hover focus-visible:ring-2 focus-visible:ring-ring/40 transition-colors cursor-pointer"
+					className="group outline-none inline-flex items-center gap-2 rounded-full pl-1 pr-2 py-1 text-foreground hover:bg-accent/70 data-[state=open]:bg-accent focus-visible:shadow-[var(--shadow-focus)] transition-colors cursor-pointer"
 				>
 					<Avatar className="h-7 w-7 ring-1 ring-border/70 shrink-0">
 						<AvatarImage src={avatar} alt={nickname} />

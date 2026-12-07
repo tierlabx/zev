@@ -1,40 +1,56 @@
-export type ReliefNodeId = "gateway" | "agent" | "provider" | "traces" | "notice" | "audit";
+export type ReliefNodeId = "core" | "agent" | "tools" | "audit" | "guard";
 
-export type SemanticTone = "primary" | "info" | "success" | "warning";
+export type MorandiTone = "mist" | "sand" | "sage" | "plum" | "clay";
 
-export type ReliefNodeLabelKey =
-	| "dashboard.relief.nodes.gateway"
-	| "dashboard.relief.nodes.agent"
-	| "dashboard.relief.nodes.provider"
-	| "dashboard.relief.nodes.traces"
-	| "dashboard.relief.nodes.notice"
-	| "dashboard.relief.nodes.audit";
+export type FlowChannel = "agent" | "tool" | "event" | "error";
+
+export type VisibleFlowsMap = Record<FlowChannel, boolean>;
 
 export interface ReliefNodeItem {
 	id: ReliefNodeId;
-	labelKey: ReliefNodeLabelKey;
-	metric: number;
-	throughput: string;
-	latencyMs: number;
-	delta: number;
-	tone: SemanticTone;
+	nameKey:
+		| "dashboard.relief.nodes.core"
+		| "dashboard.relief.nodes.agent"
+		| "dashboard.relief.nodes.tools"
+		| "dashboard.relief.nodes.audit"
+		| "dashboard.relief.nodes.guard";
+	roleKey:
+		| "dashboard.relief.nodes.coreRole"
+		| "dashboard.relief.nodes.agentRole"
+		| "dashboard.relief.nodes.toolsRole"
+		| "dashboard.relief.nodes.auditRole"
+		| "dashboard.relief.nodes.guardRole";
+	tone: MorandiTone;
 	pos: [number, number];
+	peak: number;
 	clusterCount: number;
-	activeShare: number;
+	/** 归一化负载百分比 0..100 */
+	loadPercent: number;
+	/** 展示在铭牌与聚焦条上的主指标短文本 */
+	metricText: string;
+	/** 响应延迟展示文本（无数据时为 "—"） */
+	latencyText: string;
+	/** 排序权重 */
+	volume: number;
+	/** 节点摘要插值参数 */
+	summaryMeta: Record<string, string | number>;
 }
 
 export interface ReliefFlowEdge {
 	id: string;
 	from: ReliefNodeId;
 	to: ReliefNodeId;
+	channel: FlowChannel;
+	tone: MorandiTone;
 	weight: number;
 	arcHeight: number;
-	tone: SemanticTone;
 }
 
 export interface ReliefLayerState {
-	showFlows: boolean;
+	showContours: boolean;
+	autoOrbit: boolean;
 	showClusters: boolean;
+	visibleFlows: VisibleFlowsMap;
 }
 
 export interface ProjectedNodePin {
@@ -43,34 +59,6 @@ export interface ProjectedNodePin {
 	y: number;
 	visible: boolean;
 	depth: number;
-}
-
-export interface ReliefMonthlyPoint {
-	label: string;
-	value: number;
-}
-
-export interface ReliefQuotaSegment {
-	tone: SemanticTone;
-	percent: number;
-}
-
-export interface ReliefQuotaItem {
-	id: "llmInference" | "toolRuntime" | "auditPipeline";
-	total: number;
-	delta: number;
-	segments: ReliefQuotaSegment[];
-}
-
-export interface ReliefMatrixColumn {
-	day: string;
-	levels: number[];
-}
-
-export interface ReliefLoadComparisonPoint {
-	step: string;
-	current: number;
-	baseline: number;
 }
 
 export interface ReliefStageHandle {
@@ -83,7 +71,9 @@ export interface ReliefSceneController {
 	setSelectedNode: (id: ReliefNodeId | null) => void;
 	setHoveredNode: (id: ReliefNodeId | null) => void;
 	setLayers: (layers: ReliefLayerState) => void;
+	setZeroState: (isZero: boolean) => void;
 	orbitBy: (dx: number, dy: number) => void;
+	setParallax: (nx: number, ny: number) => void;
 	zoomBy: (delta: number) => void;
 	resetCamera: () => void;
 	resize: (width: number, height: number) => void;

@@ -23,8 +23,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { getUserInfoApi, useCaptchaQuery, useLoginMutation } from "@/api/system/auth";
-import logoUrl from "@/assets/logo-animated.svg";
 import ShaderKoiBackground from "@/components/ShaderKoiBackground";
+import { ZevLogo } from "@/components/ZevLogo";
 import { useI18n } from "@/i18n";
 import { syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
@@ -63,8 +63,8 @@ export default function Login() {
 	const revealTransition = useTempoTransition(motionTransition.reveal);
 	const x = useMotionValue(0);
 	const y = useMotionValue(0);
-	const rotateX = useTransform(y, [-500, 500], [8, -8]);
-	const rotateY = useTransform(x, [-500, 500], [-8, 8]);
+	const rotateX = useTransform(y, [-500, 500], [4, -4]);
+	const rotateY = useTransform(x, [-500, 500], [-4, 4]);
 
 	useEffect(() => {
 		if (reduce) {
@@ -147,7 +147,7 @@ export default function Login() {
 	};
 
 	return (
-		<div className="flex min-h-screen items-center justify-center md:justify-end md:px-[10vw] relative overflow-hidden bg-slate-900">
+		<div className="flex min-h-screen items-center justify-center md:justify-end md:px-[10vw] relative overflow-hidden bg-[#111317]">
 			<ShaderKoiBackground />
 			<motion.div
 				initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: motionScale.toast, filter: motionBlur.surface }}
@@ -169,46 +169,40 @@ export default function Login() {
 				>
 					<Card
 						data-login-card
-						className="w-full p-6 md:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.08)] border border-white/40 dark:border-slate-700/60 bg-white/60 dark:bg-slate-900/75 backdrop-blur-xl rounded-2xl relative overflow-hidden"
+						className="w-full px-6 pt-8 pb-7 md:px-8 md:pt-10 md:pb-8 rounded-[24px] border border-[var(--color-line-strong)]/85 bg-[var(--color-surface-glass-strong)] shadow-[var(--shadow-panel)] backdrop-blur-xl relative overflow-hidden"
 					>
-						{/* Decorative blur elements inside the card */}
-						<div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-						<div className="absolute -bottom-24 -left-24 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-						<CardHeader className="p-0 mb-6 flex flex-col items-center gap-4 relative z-10">
-							<div className="flex h-16 w-16 items-center justify-center bg-white/40 dark:bg-slate-800/60 rounded-2xl shadow-sm border border-white/60 dark:border-slate-700/60 backdrop-blur-md">
-								<img src={logoUrl} alt="Logo" className="h-10 w-10 drop-shadow-md" />
+						<CardHeader className="p-0 mb-4 flex flex-col items-center relative z-10">
+							<div className="group inline-flex items-center justify-center">
+								<ZevLogo size={52} />
 							</div>
-							<div className="text-center space-y-1.5">
-								<h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-100">
-									{t("login.welcome")}
-								</h2>
-							</div>
+							<h2 className="mt-5 text-center text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground">
+								{t("login.welcome")}
+							</h2>
 						</CardHeader>
 						<CardContent className="p-0 relative z-10">
 							<Form {...form}>
-								<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+								<form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3.5">
 									<FormField
 										control={form.control}
 										name="username"
 										render={({ field }) => (
-											<FormItem className="space-y-1">
+											<FormItem className="flex flex-col gap-1">
 												<FormControl>
 													<AnimateIcon animateOnHover asChild>
 														<div className="relative group">
-															<div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors">
+															<div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-foreground transition-colors">
 																<User className="h-[18px] w-[18px]" />
 															</div>
 															<Input
 																{...field}
 																type="text"
 																placeholder={t("login.usernamePlaceholder")}
-																className="pl-11 h-12 bg-white/50 dark:bg-slate-800/60 border-white/40 dark:border-slate-700/60 hover:bg-white/70 dark:hover:bg-slate-800/80 focus:bg-white/90 dark:focus:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 transition-[background-color,border-color,box-shadow] shadow-sm rounded-xl text-[14px]"
+																className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[10px] text-[14px]"
 															/>
 														</div>
 													</AnimateIcon>
 												</FormControl>
-												<FormMessage className="text-[13px] ml-1 text-red-500 font-medium" />
+												<FormMessage className="text-[12.5px] ml-1 text-destructive font-medium" />
 											</FormItem>
 										)}
 									/>
@@ -216,23 +210,23 @@ export default function Login() {
 										control={form.control}
 										name="password"
 										render={({ field }) => (
-											<FormItem className="space-y-1">
+											<FormItem className="flex flex-col gap-1">
 												<FormControl>
 													<AnimateIcon animateOnHover asChild>
 														<div className="relative group">
-															<div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors">
+															<div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-foreground transition-colors">
 																<Lock className="h-[18px] w-[18px]" />
 															</div>
 															<Input
 																{...field}
 																type="password"
 																placeholder={t("login.passwordPlaceholder")}
-																className="pl-11 h-12 bg-white/50 dark:bg-slate-800/60 border-white/40 dark:border-slate-700/60 hover:bg-white/70 dark:hover:bg-slate-800/80 focus:bg-white/90 dark:focus:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 transition-[background-color,border-color,box-shadow] shadow-sm rounded-xl text-[14px]"
+																className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[10px] text-[14px]"
 															/>
 														</div>
 													</AnimateIcon>
 												</FormControl>
-												<FormMessage className="text-[13px] ml-1 text-red-500 font-medium" />
+												<FormMessage className="text-[12.5px] ml-1 text-destructive font-medium" />
 											</FormItem>
 										)}
 									/>
@@ -240,13 +234,13 @@ export default function Login() {
 										control={form.control}
 										name="captchaCode"
 										render={({ field }) => (
-											<FormItem className="space-y-1">
+											<FormItem className="flex flex-col gap-1">
 												<FormControl>
-													<div className="flex items-center gap-3">
+													<div className="flex items-center gap-2.5">
 														<div className="flex-1 min-w-0">
 															<AnimateIcon animateOnHover asChild>
 																<div className="relative group">
-																	<div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors">
+																	<div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-foreground transition-colors">
 																		<ShieldCheck className="h-[18px] w-[18px]" />
 																	</div>
 																	<Input
@@ -256,7 +250,7 @@ export default function Login() {
 																		spellCheck={false}
 																		maxLength={6}
 																		placeholder={t("login.captchaPlaceholder")}
-																		className="pl-11 h-12 bg-white/50 dark:bg-slate-800/60 border-white/40 dark:border-slate-700/60 hover:bg-white/70 dark:hover:bg-slate-800/80 focus:bg-white/90 dark:focus:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-400 transition-[background-color,border-color,box-shadow] shadow-sm rounded-xl text-[14px]"
+																		className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[10px] text-[14px]"
 																	/>
 																</div>
 															</AnimateIcon>
@@ -268,17 +262,17 @@ export default function Login() {
 																disabled={isCaptchaFetching}
 																title={t("login.captchaRefresh")}
 																aria-label={t("login.captchaRefresh")}
-																className="w-[136px] h-12 shrink-0 rounded-xl overflow-hidden border border-white/50 dark:border-slate-700/60 bg-slate-100/90 dark:bg-slate-800/90 shadow-sm cursor-pointer relative group flex items-center justify-center transition-[border-color,box-shadow,opacity] hover:border-slate-300 dark:hover:border-slate-500 disabled:cursor-wait"
+																className="w-[132px] h-11 shrink-0 rounded-[10px] overflow-hidden border border-border bg-muted/80 cursor-pointer relative group flex items-center justify-center transition-[border-color,box-shadow,opacity] hover:border-[var(--color-line-strong)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] disabled:cursor-wait"
 															>
 																{isCaptchaFetching && !captchaData ? (
-																	<span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+																	<span className="flex items-center gap-1.5 text-xs text-muted-foreground">
 																		<span className="inline-flex animate-spin">
 																			<RefreshCw className="h-3.5 w-3.5" />
 																		</span>
 																		<span>{t("login.captchaLoading")}</span>
 																	</span>
 																) : isCaptchaError || !captchaData?.captcha_img ? (
-																	<span className="flex items-center gap-1.5 px-2 text-xs text-slate-600 dark:text-slate-300">
+																	<span className="flex items-center gap-1.5 px-2 text-xs text-foreground/80">
 																		<RefreshCw className="h-3.5 w-3.5 shrink-0" />
 																		<span className="truncate">{t("login.captchaLoadFailed")}</span>
 																	</span>
@@ -291,7 +285,7 @@ export default function Login() {
 																			draggable={false}
 																		/>
 																		<span
-																			className={`absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-md bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 shadow-xs backdrop-blur-xs transition-opacity ${
+																			className={`absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-md bg-popover/85 text-foreground backdrop-blur-xs transition-opacity ${
 																				isCaptchaFetching ? "opacity-100" : "opacity-0 group-hover:opacity-100"
 																			}`}
 																		>
@@ -305,7 +299,7 @@ export default function Login() {
 														</AnimateIcon>
 													</div>
 												</FormControl>
-												<FormMessage className="text-[13px] ml-1 text-red-500 font-medium" />
+												<FormMessage className="text-[12.5px] ml-1 text-destructive font-medium" />
 											</FormItem>
 										)}
 									/>
@@ -313,7 +307,7 @@ export default function Login() {
 										<ShinyButton
 											type="submit"
 											disabled={loginMutation.isPending}
-											className="mt-6 w-full h-12 text-[15px] font-medium bg-primary text-primary-foreground rounded-xl shadow-md hover:shadow-lg transition-[background-color,box-shadow] flex items-center justify-center gap-2 cursor-pointer"
+											className="mt-2.5 w-full h-11 text-[14.5px] font-medium bg-primary text-primary-foreground hover:bg-[var(--color-primary-hover)] rounded-[10px] shadow-[var(--shadow-soft)] flex items-center justify-center gap-2 cursor-pointer"
 										>
 											{loginMutation.isPending ? (
 												t("login.submitting")

@@ -11,8 +11,8 @@ export interface TrackerItem {
 }
 
 const statusClassMap: Record<TrackerStatus, string> = {
-	operational: "bg-emerald-500/90 hover:bg-emerald-500",
-	degraded: "bg-amber-500/90 hover:bg-amber-500",
+	operational: "bg-success/85 hover:bg-success",
+	degraded: "bg-warning/85 hover:bg-warning",
 	down: "bg-destructive/90 hover:bg-destructive",
 	idle: "bg-muted-foreground/20 hover:bg-muted-foreground/35",
 };

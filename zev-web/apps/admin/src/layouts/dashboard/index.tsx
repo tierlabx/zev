@@ -4,7 +4,6 @@ import { getUserInfoApi } from "@/api/system/auth";
 import { useI18n } from "@/i18n";
 import { clearSessionAndRedirectToLogin, invalidateRouter, syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
-import { Footer } from "./footer";
 import { Header } from "./header";
 import { Main } from "./main";
 import { Sidebar } from "./sidebar";
@@ -68,7 +67,6 @@ export default function DashboardLayout() {
 				<Header />
 				<TagsView />
 				<Main />
-				<Footer />
 			</div>
 		</div>
 	);

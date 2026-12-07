@@ -1,5 +1,4 @@
 import { AnimateIcon } from "@animate-ui/react/icons";
-import { Effects } from "@animate-ui/react/primitives/effects/effect";
 import { CountingNumber } from "@animate-ui/react/primitives/texts/counting-number";
 import { BookOpen } from "@zev/ui/components/animate-ui/icons/book-open";
 import { Layers } from "@zev/ui/components/animate-ui/icons/layers";
@@ -77,61 +76,59 @@ export function KpiCardGrid({ stats, trends, isLoading }: KpiCardGridProps) {
 
 	return (
 		<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-			<Effects fade slide={{ direction: "up", offset: 12 }} delay={100} holdDelay={50}>
-				{statCards.map((card) => (
-					<AnimateIcon key={card.key} animateOnHover asChild>
-						<Card className="hover:-translate-y-0.5 hover:shadow-md transition-[transform,box-shadow] duration-200 flex flex-col justify-between">
-							<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-								<CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-								{card.icon}
-							</CardHeader>
-							<CardContent>
-								<div className="flex items-end justify-between gap-3">
-									<div className="min-w-0">
-										<div className="text-2xl font-bold tabular-nums">
-											{isLoading ? (
-												<span className="bg-muted animate-pulse rounded w-16 inline-block h-8" />
-											) : (
-												<CountingNumber number={card.value} thousandSeparator={thousandSeparator} />
-											)}
-										</div>
-										{card.delta !== undefined ? (
-											<div className="mt-1.5 flex items-center gap-1.5">
-												<DeltaBadge value={card.delta} label={t("dashboard.vsPrev7Days")} />
-											</div>
+			{statCards.map((card) => (
+				<AnimateIcon key={card.key} animateOnHover asChild>
+					<Card className="transition-colors duration-200 hover:border-[var(--color-line-strong)] flex flex-col justify-between">
+						<CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+							<CardTitle className="text-sm font-medium whitespace-nowrap break-keep">{card.title}</CardTitle>
+							{card.icon}
+						</CardHeader>
+						<CardContent>
+							<div className="flex items-end justify-between gap-3">
+								<div className="min-w-0">
+									<div className="text-2xl font-bold tabular-nums">
+										{isLoading ? (
+											<span className="bg-muted animate-pulse rounded w-16 inline-block h-8" />
 										) : (
-											<p className="text-xs text-muted-foreground mt-1.5 truncate">{card.description}</p>
+											<CountingNumber number={card.value} thousandSeparator={thousandSeparator} />
 										)}
 									</div>
-
-									{card.sparkData && card.sparkData.length > 0 && !isLoading ? (
-										<div className="h-10 w-24 shrink-0">
-											<ResponsiveContainer width="100%" height="100%">
-												<AreaChart data={card.sparkData} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
-													<defs>
-														<linearGradient id="kpiSparkFill" x1="0" y1="0" x2="0" y2="1">
-															<stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.3} />
-															<stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
-														</linearGradient>
-													</defs>
-													<Area
-														type="monotone"
-														dataKey="count"
-														stroke="var(--color-primary)"
-														strokeWidth={1.75}
-														fill="url(#kpiSparkFill)"
-														isAnimationActive={false}
-													/>
-												</AreaChart>
-											</ResponsiveContainer>
+									{card.delta !== undefined ? (
+										<div className="mt-1.5 flex items-center gap-1.5">
+											<DeltaBadge value={card.delta} label={t("dashboard.vsPrev7Days")} />
 										</div>
-									) : null}
+									) : (
+										<p className="text-xs text-muted-foreground mt-1.5 truncate">{card.description}</p>
+									)}
 								</div>
-							</CardContent>
-						</Card>
-					</AnimateIcon>
-				))}
-			</Effects>
+
+								{card.sparkData && card.sparkData.length > 0 && !isLoading ? (
+									<div className="h-10 w-24 shrink-0">
+										<ResponsiveContainer width="100%" height="100%">
+											<AreaChart data={card.sparkData} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
+												<defs>
+													<linearGradient id="kpiSparkFill" x1="0" y1="0" x2="0" y2="1">
+														<stop offset="5%" stopColor="var(--color-morandi-mist)" stopOpacity={0.3} />
+														<stop offset="95%" stopColor="var(--color-morandi-mist)" stopOpacity={0} />
+													</linearGradient>
+												</defs>
+												<Area
+													type="monotone"
+													dataKey="count"
+													stroke="var(--color-morandi-mist)"
+													strokeWidth={1.75}
+													fill="url(#kpiSparkFill)"
+													isAnimationActive={false}
+												/>
+											</AreaChart>
+										</ResponsiveContainer>
+									</div>
+								) : null}
+							</div>
+						</CardContent>
+					</Card>
+				</AnimateIcon>
+			))}
 		</div>
 	);
 }

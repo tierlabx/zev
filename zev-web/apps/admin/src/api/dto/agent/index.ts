@@ -156,6 +156,30 @@ export interface EvalRunDetailResponse {
 	results: AgentEvalCaseResult[];
 }
 
+export interface AgentDashboardTopItem {
+	agentId: number;
+	agentName: string;
+	runCount: number;
+	failedCount: number;
+	totalTokens: number;
+	avgDurationMs: number;
+}
+
+export interface AgentDashboardSummaryRes {
+	agentTotal: number;
+	providerTotal: number;
+	runTotal7d: number;
+	runningCount: number;
+	completedCount7d: number;
+	failedCount7d: number;
+	totalTokens7d: number;
+	avgDurationMs7d: number;
+	spanTotal7d: number;
+	toolSpanCount7d: number;
+	pendingApprovals: number;
+	topAgents: AgentDashboardTopItem[];
+}
+
 export type ProviderListResponse = PageResult<AgentProvider>;
 export type AgentListResponse = PageResult<AgentDefinition>;
 export type RunListResponse = PageResult<AgentRun>;

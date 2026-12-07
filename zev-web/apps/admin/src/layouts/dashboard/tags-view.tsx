@@ -88,18 +88,19 @@ export function TagsView() {
 	};
 
 	return (
-		<div className="flex items-center h-[34px] bg-background border-b border-border px-2 text-sm relative z-10">
+		<div className="flex items-center h-[36px] bg-card/85 border-b border-border px-2 text-sm relative z-10 shrink-0 gap-0.5">
 			<button
 				type="button"
 				onClick={() => scroll("left")}
-				className="flex-shrink-0 px-2 h-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+				aria-label="Scroll tabs left"
+				className="flex-shrink-0 size-7 rounded-[7px] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
 			>
-				<ChevronLeft className="h-4 w-4" />
+				<ChevronLeft className="h-3.5 w-3.5" />
 			</button>
 
 			<div
 				ref={scrollContainerRef}
-				className="flex-1 overflow-x-auto flex items-center gap-1.5 h-full px-1 scroll-smooth [&::-webkit-scrollbar]:hidden"
+				className="flex-1 overflow-x-auto flex items-center gap-1 h-full px-1 scroll-smooth [&::-webkit-scrollbar]:hidden"
 				style={{ scrollbarWidth: "none", msScrollSnapType: "none" }}
 			>
 				{visitedViews.map((view) => {
@@ -109,17 +110,17 @@ export function TagsView() {
 							key={view.path}
 							to={view.path as never}
 							className={cn(
-								"flex items-center gap-2 h-[26px] px-3 border rounded-sm transition-colors whitespace-nowrap",
+								"flex items-center gap-1.5 h-[26px] px-2.5 rounded-[7px] transition-colors whitespace-nowrap",
 								isActive
-									? "bg-[var(--color-primary-light)] border-primary text-primary"
-									: "bg-background/60 border-border text-muted-foreground hover:text-foreground hover:bg-muted/60",
+									? "bg-accent text-foreground font-medium"
+									: "bg-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50",
 							)}
 						>
-							{isActive && <span className="w-1.5 h-1.5 rounded-full bg-primary" />}
+							{isActive && <span className="size-1.5 rounded-full bg-foreground/75 shrink-0" />}
 							<span className="text-xs">{translateMenu(view.path, view.title || t("tags.newTab"))}</span>
 							{view.closable !== false && (
 								<X
-									className="h-3 w-3 rounded-full hover:bg-foreground/10 p-[1px] -mr-1 transition-colors"
+									className="h-3 w-3 rounded-full hover:bg-foreground/10 p-[1px] -mr-0.5 transition-colors"
 									onClick={(e) => handleClose(e, view.path)}
 								/>
 							)}
@@ -128,43 +129,50 @@ export function TagsView() {
 				})}
 			</div>
 
-			<button
-				type="button"
-				onClick={() => scroll("right")}
-				className="flex-shrink-0 px-2 h-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground border-l border-border ml-1 cursor-pointer"
-			>
-				<ChevronRight className="h-4 w-4" />
-			</button>
+			<div className="flex items-center gap-0.5 pl-1 shrink-0">
+				<button
+					type="button"
+					onClick={() => scroll("right")}
+					aria-label="Scroll tabs right"
+					className="flex-shrink-0 size-7 rounded-[7px] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
+				>
+					<ChevronRight className="h-3.5 w-3.5" />
+				</button>
 
-			<button
-				type="button"
-				onClick={() => window.location.reload()}
-				className="flex-shrink-0 px-2 h-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground border-l border-border cursor-pointer"
-			>
-				<RotateCw className="h-3.5 w-3.5" />
-			</button>
+				<span aria-hidden="true" className="h-3.5 w-px bg-border/75 mx-0.5" />
 
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<button
-						type="button"
-						className="flex-shrink-0 px-2 h-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground border-l border-border cursor-pointer"
-					>
-						<ChevronDown className="h-3.5 w-3.5" />
-					</button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-32">
-					<DropdownMenuItem onClick={() => closeOthers(resolvedPathname)}>{t("tags.closeOthers")}</DropdownMenuItem>
-					<DropdownMenuItem
-						onClick={() => {
-							closeAll();
-							navigate({ to: firstPagePath as never });
-						}}
-					>
-						{t("tags.closeAll")}
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
+				<button
+					type="button"
+					onClick={() => window.location.reload()}
+					aria-label="Reload page"
+					className="flex-shrink-0 size-7 rounded-[7px] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
+				>
+					<RotateCw className="h-3.5 w-3.5" />
+				</button>
+
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<button
+							type="button"
+							aria-label="Tab actions"
+							className="flex-shrink-0 size-7 rounded-[7px] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
+						>
+							<ChevronDown className="h-3.5 w-3.5" />
+						</button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end" className="w-32">
+						<DropdownMenuItem onClick={() => closeOthers(resolvedPathname)}>{t("tags.closeOthers")}</DropdownMenuItem>
+						<DropdownMenuItem
+							onClick={() => {
+								closeAll();
+								navigate({ to: firstPagePath as never });
+							}}
+						>
+							{t("tags.closeAll")}
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</div>
 		</div>
 	);
 }

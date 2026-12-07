@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%" fill="none">
-  <title>ZEV Logo</title>
-  <!-- Zev Folded Z-Monolith 精密折面几何标志：上下钛灰折翼 + 中央双斜面铂银刀锋 -->
-  <!-- 上折翼 -->
-  <polygon points="15.8,23.2 90.5,23.2 70.9,38.8 24.1,38.8" fill="#2b313c" />
-  <!-- 下折翼 -->
-  <polygon points="29.5,96.8 104.2,96.8 95.9,81.2 49.1,81.2" fill="#2b313c" />
-  <!-- 中央刀锋（双斜面立体折光） -->
-  <polygon points="15.8,84.3 92.2,23.2 104.2,23.2 15.8,96.8" fill="#cbd5e1" />
-  <polygon points="104.2,23.2 104.2,35.7 27.8,96.8 15.8,96.8" fill="#64748b" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <title>Zev</title>
+  <style>
+    .flow-ribbon { stroke: #181a1f; }
+    @media (prefers-color-scheme: dark) {
+      .flow-ribbon { stroke: #eceef2; }
+    }
+  </style>
+  <!-- 16px Favicon 专属校准：省去倒影细线并加粗主丝带至 10.6，确保极小尺寸锐利 -->
+  <path class="flow-ribbon" d="M 12.5 16 C 24 14.2 38 14.2 48.2 14.8 C 52.2 15.1 53.5 18.4 50.6 21.4 L 13.4 42.6 C 10.5 45.6 11.8 48.9 15.8 49.2 C 26 49.8 40 49.8 51.5 48" stroke-width="10.6" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

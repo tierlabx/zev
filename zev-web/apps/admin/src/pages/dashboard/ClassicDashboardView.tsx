@@ -1,4 +1,3 @@
-import { Effect, Effects } from "@animate-ui/react/primitives/effects/effect";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@zev/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@zev/ui/components/card";
@@ -54,41 +53,39 @@ export function ClassicDashboardView({ onSwitchToRelief }: ClassicDashboardViewP
 				<div className="lg:col-span-3 space-y-4 flex flex-col">
 					<SystemHealthCard health={health} heartbeats={heartbeats} isLoading={isLoading} />
 
-					<Effect fade slide={{ direction: "left", offset: 12 }} delay={300} className="flex-1 flex flex-col">
-						<Card className="flex-1">
-							<CardHeader className="pb-3">
-								<CardTitle className="text-md">{t("dashboard.activityTitle")}</CardTitle>
-							</CardHeader>
-							<CardContent>
-								{isLoading ? (
-									<div className="space-y-3">
-										{[1, 2, 3].map((i) => (
-											<div key={i} className="h-8 bg-muted animate-pulse rounded" />
-										))}
-									</div>
-								) : activities.length > 0 ? (
-									<div className="space-y-4">
-										<Effects fade slide={{ direction: "left", offset: 10 }} delay={340} holdDelay={40}>
-											{activities.map((act: DashboardActivityRes) => (
-												<div key={act.id} className="flex items-start gap-3">
-													<div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
-													<div className="flex flex-col gap-1 w-full">
-														<div className="flex justify-between text-sm">
-															<span className="font-medium">{act.operator}</span>
-															<span className="text-xs text-muted-foreground tabular-nums">{act.createdAt}</span>
-														</div>
-														<span className="text-xs text-muted-foreground">{act.action}</span>
-													</div>
+					<Card className="flex-1">
+						<CardHeader className="pb-3">
+							<CardTitle className="text-md">{t("dashboard.activityTitle")}</CardTitle>
+						</CardHeader>
+						<CardContent>
+							{isLoading ? (
+								<div className="flex flex-col gap-3">
+									{[1, 2, 3].map((i) => (
+										<div key={i} className="h-8 bg-muted animate-pulse rounded" />
+									))}
+								</div>
+							) : activities.length > 0 ? (
+								<div className="divide-y divide-border/60">
+									{activities.map((act: DashboardActivityRes) => (
+										<div key={act.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+											<div className="size-1.5 rounded-full bg-primary mt-2 shrink-0" />
+											<div className="flex flex-col gap-0.5 w-full min-w-0">
+												<div className="flex items-baseline justify-between gap-2 text-sm">
+													<span className="font-medium truncate">{act.operator}</span>
+													<span className="font-[family-name:var(--font-data)] text-xs text-muted-foreground tabular-nums shrink-0">
+														{act.createdAt}
+													</span>
 												</div>
-											))}
-										</Effects>
-									</div>
-								) : (
-									<div className="text-sm text-muted-foreground text-center py-4">{t("dashboard.noActivities")}</div>
-								)}
-							</CardContent>
-						</Card>
-					</Effect>
+												<span className="text-xs text-muted-foreground">{act.action}</span>
+											</div>
+										</div>
+									))}
+								</div>
+							) : (
+								<div className="text-sm text-muted-foreground text-center py-4">{t("dashboard.noActivities")}</div>
+							)}
+						</CardContent>
+					</Card>
 				</div>
 			</div>
 		</div>
