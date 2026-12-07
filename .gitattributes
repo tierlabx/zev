@@ -1,6 +1,4 @@
-* text=auto
-*.go text eol=lf
-*.sh text eol=lf
-.githooks/* text eol=lf
-zev-go/docs/*.json text eol=lf
-zev-go/docs/*.yaml text eol=lf
+# 统一跨平台文本换行符为 LF，避免 Windows 宿主机与 Go/Biome/Docker 工具链反复标脏
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

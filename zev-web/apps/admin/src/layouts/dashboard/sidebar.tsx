@@ -6,7 +6,7 @@ import {
 } from "@animate-ui/react/utils/motion";
 import { useLocation } from "@tanstack/react-router";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { ZevLogo } from "@/components/ZevLogo";
 import { useUserStore } from "@/store";
 import { useLayoutStore } from "@/store/layout";
@@ -22,33 +22,17 @@ export function Sidebar() {
 	const navItems = buildNavItems(menus);
 	const reduce = useShouldReduceMotion();
 	const collapseTransition = useTempoTransition(reduce ? { duration: 0 } : motionTransition.collapse);
-	const labelTransition = useTempoTransition(reduce ? { duration: 0 } : motionTransition.collapseLabel);
 
 	return (
 		<motion.aside
 			initial={false}
 			animate={{ width: sidebarCollapsed ? 64 : 216 }}
 			transition={collapseTransition}
-			className="bg-sidebar border-r border-border flex flex-col z-20 relative overflow-hidden hidden md:flex"
+			className="bg-sidebar border-r border-border hidden md:flex flex-col z-20 relative overflow-hidden"
 		>
 			<SidebarFireworksBackground collapsed={sidebarCollapsed} />
-			<div className="group h-14 px-3.5 flex items-center justify-center gap-2.5 border-b border-border overflow-hidden shrink-0 relative z-10 bg-sidebar/78 backdrop-blur-[1px]">
-				<div className="flex size-8 items-center justify-center shrink-0">
-					<ZevLogo size={28} />
-				</div>
-				<AnimatePresence>
-					{!sidebarCollapsed && (
-						<motion.span
-							initial={{ opacity: 0, width: 0 }}
-							animate={{ opacity: 1, width: "auto" }}
-							exit={{ opacity: 0, width: 0 }}
-							transition={labelTransition}
-							className="text-[17px] font-semibold tracking-[-0.03em] text-foreground truncate whitespace-nowrap"
-						>
-							Zev
-						</motion.span>
-					)}
-				</AnimatePresence>
+			<div className="group h-14 px-3.5 flex items-center justify-center border-b border-border overflow-hidden shrink-0 relative z-10 bg-sidebar/78 backdrop-blur-[1px]">
+				<ZevLogo size={32} />
 			</div>
 			<nav className="relative z-10 flex-1 px-2.5 py-3 flex flex-col gap-0.5 overflow-y-auto overflow-x-hidden mb-11">
 				<Highlight hover controlledItems exitDelay={100} className="inset-0 rounded-[9px] bg-accent/55">
