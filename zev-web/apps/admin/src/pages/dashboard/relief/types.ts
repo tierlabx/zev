@@ -49,7 +49,6 @@ export interface ReliefFlowEdge {
 export interface ReliefLayerState {
 	showContours: boolean;
 	autoOrbit: boolean;
-	showClusters: boolean;
 	visibleFlows: VisibleFlowsMap;
 }
 

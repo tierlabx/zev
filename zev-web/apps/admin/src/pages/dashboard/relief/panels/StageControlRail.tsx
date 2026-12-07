@@ -1,7 +1,7 @@
 import { Button } from "@zev/ui/components/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@zev/ui/components/tooltip";
 import { cn } from "@zev/ui/lib/utils";
-import { Compass, LayoutGrid, Maximize2, Minimize2, Minus, Plus, RotateCcw, Sparkles, Waves } from "lucide-react";
+import { Compass, LayoutGrid, Maximize2, Minimize2, Minus, Plus, RotateCcw, Waves } from "lucide-react";
 import { useI18n } from "@/i18n";
 import type { ReliefLayerState } from "../types";
 
@@ -12,7 +12,6 @@ interface StageControlRailProps {
 	onZoomOut: () => void;
 	onToggleContours: () => void;
 	onToggleOrbit: () => void;
-	onToggleClusters: () => void;
 	onResetCamera: () => void;
 	onToggleImmersive: () => void;
 	onSwitchToClassic: () => void;
@@ -29,7 +28,6 @@ export function StageControlRail({
 	onZoomOut,
 	onToggleContours,
 	onToggleOrbit,
-	onToggleClusters,
 	onResetCamera,
 	onToggleImmersive,
 	onSwitchToClassic,
@@ -133,23 +131,6 @@ export function StageControlRail({
 						</Button>
 					</TooltipTrigger>
 					<TooltipContent side="left">{t("dashboard.relief.controls.toggleOrbit")}</TooltipContent>
-				</Tooltip>
-
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							aria-pressed={layers.showClusters}
-							className={getToggleBtnClass(layers.showClusters)}
-							onClick={onToggleClusters}
-						>
-							<Sparkles className="h-3.5 w-3.5" />
-							<span className="sr-only">{t("dashboard.relief.controls.toggleClusters")}</span>
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent side="left">{t("dashboard.relief.controls.toggleClusters")}</TooltipContent>
 				</Tooltip>
 
 				<div className="my-0.5 h-px w-5 bg-border" />

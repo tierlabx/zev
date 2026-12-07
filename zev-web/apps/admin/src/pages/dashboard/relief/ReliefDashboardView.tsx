@@ -45,7 +45,6 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 	const [layers, setLayers] = useState<ReliefLayerState>({
 		showContours: true,
 		autoOrbit: true,
-		showClusters: true,
 		visibleFlows: {
 			agent: true,
 			tool: true,
@@ -94,10 +93,6 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 		setLayers((prev) => ({ ...prev, autoOrbit: !prev.autoOrbit }));
 	}, []);
 
-	const handleToggleClusters = useCallback(() => {
-		setLayers((prev) => ({ ...prev, showClusters: !prev.showClusters }));
-	}, []);
-
 	const handleToggleFlow = useCallback((channel: FlowChannel) => {
 		setLayers((prev) => ({
 			...prev,
@@ -124,7 +119,7 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 				"relative flex flex-col overflow-hidden",
 				isImmersive
 					? "fixed inset-0 z-40 rounded-none border-0 p-4 sm:p-5 overflow-y-auto"
-					: "flex-1 min-h-[680px] rounded-[22px] border border-border shadow-[var(--shadow-soft)]",
+					: "flex-1 min-h-[680px] rounded-[22px] border border-border shadow-[inset_0_1px_0_var(--color-glint),var(--shadow-soft)]",
 			)}
 			style={{ background: "var(--zev-stage-bg)" }}
 		>
@@ -163,7 +158,6 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 						onZoomOut={handleZoomOut}
 						onToggleContours={handleToggleContours}
 						onToggleOrbit={handleToggleOrbit}
-						onToggleClusters={handleToggleClusters}
 						onResetCamera={handleResetCamera}
 						onToggleImmersive={onToggleImmersive}
 						onSwitchToClassic={onSwitchToClassic}
