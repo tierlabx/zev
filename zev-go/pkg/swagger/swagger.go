@@ -1,8 +1,10 @@
 package swagger
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/token"
 	"log/slog"
@@ -10,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -35,75 +38,12 @@ func IsEnabled() bool {
 // Init 自动通过 AST 静态扫描项目源码找出所有带有 swagger_tag 标签的模型，并构建 Swagger 文档
 func Init() {
 	slog.Info("正在扫描模块模型以生成 Swagger 文档...")
-	crudRegistry = nil
 
-	fset := token.NewFileSet()
-	// 扫描项目中的 modules 目录
-	err := filepath.Walk("modules", func(path string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() || !strings.HasSuffix(path, ".go") {
-			return nil
-		}
-
-		// 解析文件
-		fileAst, err := parser.ParseFile(fset, path, nil, 0)
-		if err != nil {
-			return nil
-		}
-
-		ast.Inspect(fileAst, func(n ast.Node) bool {
-			// 找 type 声明
-			typeSpec, ok := n.(*ast.TypeSpec)
-			if !ok {
-				return true
-			}
-			structType, ok := typeSpec.Type.(*ast.StructType)
-			if !ok {
-				return true
-			}
-
-			modelName := typeSpec.Name.Name
-			var tag, basePath string
-
-			// 检查 struct 内部字段的 tag
-			for _, field := range structType.Fields.List {
-				if field.Tag != nil {
-					tagVal := field.Tag.Value
-					if strings.Contains(tagVal, "swagger_tag") {
-						tag = extractTagValue(tagVal, "swagger_tag")
-					}
-					if strings.Contains(tagVal, "swagger_path") {
-						basePath = extractTagValue(tagVal, "swagger_path")
-					}
-				}
-			}
-
-			// 只有找到了我们约定的 swagger 标签才注册
-			if tag != "" || basePath != "" {
-				if tag == "" {
-					tag = modelName
-				}
-				if basePath == "" {
-					basePath = "/api/auto/" + strings.ToLower(modelName)
-				}
-
-				// 计算出包路径，如: zev-go/modules/system/entity
-				modPath := "zev-go/" + filepath.ToSlash(filepath.Dir(path))
-
-				crudRegistry = append(crudRegistry, crudInfo{
-					Tag:       tag,
-					BasePath:  basePath,
-					PkgPath:   modPath,
-					ModelName: modelName,
-				})
-			}
-			return true
-		})
-		return nil
-	})
-
+	items, err := scanCrudModules(".")
 	if err != nil {
 		slog.Error("扫描源码出错", "err", err)
 	}
+	crudRegistry = items
 
 	// 1. 根据注册的 CRUD 动态生成 swagger 扫描文件
 	generateCrudSwagger()
@@ -130,52 +70,154 @@ func Init() {
 	}()
 }
 
+// scanCrudModules 扫描指定 Go 模块根目录下的 modules 子目录，提取带有 swagger 标签的 CRUD 模型元数据。
+func scanCrudModules(repoRoot string) ([]crudInfo, error) {
+	var items []crudInfo
+	fset := token.NewFileSet()
+	modulesDir := filepath.Join(repoRoot, "modules")
+
+	err := filepath.Walk(modulesDir, func(path string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() || !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+
+		fileAst, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return nil
+		}
+
+		ast.Inspect(fileAst, func(n ast.Node) bool {
+			typeSpec, ok := n.(*ast.TypeSpec)
+			if !ok {
+				return true
+			}
+			structType, ok := typeSpec.Type.(*ast.StructType)
+			if !ok {
+				return true
+			}
+
+			modelName := typeSpec.Name.Name
+			var tag, basePath string
+
+			for _, field := range structType.Fields.List {
+				if field.Tag != nil {
+					tagVal := field.Tag.Value
+					if strings.Contains(tagVal, "swagger_tag") {
+						tag = extractTagValue(tagVal, "swagger_tag")
+					}
+					if strings.Contains(tagVal, "swagger_path") {
+						basePath = extractTagValue(tagVal, "swagger_path")
+					}
+				}
+			}
+
+			if tag != "" || basePath != "" {
+				if tag == "" {
+					tag = modelName
+				}
+				if basePath == "" {
+					basePath = "/api/auto/" + strings.ToLower(modelName)
+				}
+
+				relDir, relErr := filepath.Rel(repoRoot, filepath.Dir(path))
+				if relErr != nil {
+					return true
+				}
+				// 统一转换为 Go 导入路径分隔符，屏蔽 Windows 反斜杠差异
+				modPath := "zev-go/" + filepath.ToSlash(relDir)
+
+				items = append(items, crudInfo{
+					Tag:       tag,
+					BasePath:  basePath,
+					PkgPath:   modPath,
+					ModelName: modelName,
+				})
+			}
+			return true
+		})
+		return nil
+	})
+	return items, err
+}
+
 // extractTagValue 提取 struct tag 中的特定 key 值
 func extractTagValue(structTag, key string) string {
 	structTag = strings.Trim(structTag, "`")
 	return reflect.StructTag(structTag).Get(key)
 }
 
-// generateCrudSwagger 根据 crudRegistry 注册的信息，动态生成包含标准 swaggo 注释的 Go 伪代码文件。
-// 生成的文件将被写入 "pkg/swagger/docs_crud_generated.go"，它声明了一系列 dummy 函数，
-// 目的是向 swaggo/swag 静态扫描工具暴露泛型控制器在不同实体下对应的实际接口、请求体和路由地址。
+// generateCrudSwagger 根据 crudRegistry 注册的信息生成 Go 伪代码文件，仅在内容变化时写入磁盘。
 func generateCrudSwagger() {
+	content, err := renderCrudSwagger(crudRegistry)
+	if err != nil {
+		slog.Error("生成 CRUD Swagger 源码失败", "err", err)
+		return
+	}
+	if err := writeFileIfChanged("pkg/swagger/docs_crud_generated.go", content); err != nil {
+		slog.Error("写入 CRUD Swagger 源码失败", "err", err)
+	}
+}
+
+// renderCrudSwagger 将 CRUD 实体列表确定性地渲染为经 gofmt 标准格式化的 Go 源码字节流。
+func renderCrudSwagger(registry []crudInfo) ([]byte, error) {
+	// 复制后按稳定键排序，避免不同 OS/文件系统 filepath.Walk 顺序差异
+	items := append([]crudInfo(nil), registry...)
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].BasePath != items[j].BasePath {
+			return items[i].BasePath < items[j].BasePath
+		}
+		if items[i].ModelName != items[j].ModelName {
+			return items[i].ModelName < items[j].ModelName
+		}
+		if items[i].PkgPath != items[j].PkgPath {
+			return items[i].PkgPath < items[j].PkgPath
+		}
+		return items[i].Tag < items[j].Tag
+	})
+
+	// 收集唯一包路径并排序后分配别名，消除 Go map 随机迭代顺序导致的 import 抖动
+	pkgSet := make(map[string]struct{})
+	for _, info := range items {
+		if info.PkgPath != "" {
+			pkgSet[info.PkgPath] = struct{}{}
+		}
+	}
+	pkgPaths := make([]string, 0, len(pkgSet))
+	for pkg := range pkgSet {
+		pkgPaths = append(pkgPaths, pkg)
+	}
+	sort.Strings(pkgPaths)
+
+	pkgMap := make(map[string]string, len(pkgPaths))
+	for i, pkg := range pkgPaths {
+		pkgMap[pkg] = fmt.Sprintf("pkg%d", i)
+	}
+
 	var sb strings.Builder
 	sb.WriteString("// Code generated by swagger.AutoUpdate; DO NOT EDIT.\n")
 	sb.WriteString("package swagger\n\nimport (\n")
 
+	for _, pkg := range pkgPaths {
+		sb.WriteString(fmt.Sprintf("\t%s %q\n", pkgMap[pkg], pkg))
+	}
 	// 始终引入 response 包（具名 import），以便 swaggo 能解析注释中的 response.Response / response.PageData 类型
 	sb.WriteString("\tresponse \"zev-go/pkg/response\"\n")
-
-	// 收集需要 import 的包并分配别名，以防同名冲突或导入失效
-	pkgMap := make(map[string]string)
-	idx := 0
-	for _, info := range crudRegistry {
-		if _, ok := pkgMap[info.PkgPath]; !ok && info.PkgPath != "" {
-			pkgMap[info.PkgPath] = fmt.Sprintf("pkg%d", idx)
-			idx++
-		}
-	}
-
-	for pkg, alias := range pkgMap {
-		sb.WriteString(fmt.Sprintf("\t%s \"%s\"\n", alias, pkg))
-	}
 	sb.WriteString(")\n\n")
 
 	// 声明 dummy 变量，以避免 Go 编译器报“导入未使用的包”编译错误
 	sb.WriteString("var (\n")
 	// 引用 response 包中的类型，防止编译器报"imported and not used"
 	sb.WriteString("\t_ response.Response\n")
-	for _, info := range crudRegistry {
+	for _, info := range items {
 		if info.PkgPath != "" {
 			alias := pkgMap[info.PkgPath]
 			sb.WriteString(fmt.Sprintf("\t_ %s.%s\n", alias, info.ModelName))
 		}
 	}
-	sb.WriteString(")\n\n")
+	sb.WriteString(")\n")
 
 	// 为每个注册的 CRUD 路由生成 5 个基本的 HTTP 接口 Dummy 函数 (Create, Update, Delete, Get, List)
-	for i, info := range crudRegistry {
+	for i, info := range items {
 		alias := pkgMap[info.PkgPath]
 		fullModel := fmt.Sprintf("%s.%s", alias, info.ModelName)
 		if info.PkgPath == "" {
@@ -257,5 +299,21 @@ func DummyList%d() {}
 `, i, info.Tag, info.Tag, fullModel, info.BasePath, i))
 	}
 
-	os.WriteFile("pkg/swagger/docs_crud_generated.go", []byte(sb.String()), 0644)
+	formatted, err := format.Source([]byte(sb.String()))
+	if err != nil {
+		return nil, fmt.Errorf("格式化 CRUD Swagger 源码失败: %w", err)
+	}
+	return formatted, nil
+}
+
+// writeFileIfChanged 仅在目标文件不存在或字节内容不一致时才写盘，避免无效写操作刷新 mtime。
+func writeFileIfChanged(path string, content []byte) error {
+	existing, err := os.ReadFile(path)
+	if err == nil && bytes.Equal(existing, content) {
+		return nil
+	}
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return os.WriteFile(path, content, 0644)
 }
