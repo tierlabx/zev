@@ -80,6 +80,10 @@ func main() {
 		EnvMode:        gin.Mode(),
 		SwaggerEnabled: swagger.IsEnabled(),
 		ShowDevLinks:   gin.Mode() != gin.ReleaseMode,
+		AdminURL:       cfg.AdminURL,
+		StorybookURL:   cfg.StorybookURL,
+		AdminPort:      cfg.VitePort,
+		StorybookPort:  cfg.StorybookPort,
 	})
 
 	// 6. 初始化并全自动构建 Swagger 文档（仅非生产模式启用，避免生产容器无 Go 工具链报错）

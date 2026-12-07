@@ -17,6 +17,10 @@ services:
       LOG_FORMAT: text
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,172.16.0.0/12,192.168.0.0/16,10.0.0.0/8}
       ENABLE_SWAGGER: "true"
+      VITE_PORT: ${VITE_PORT:-5173}
+      STORYBOOK_PORT: ${STORYBOOK_PORT:-6006}
+      ADMIN_URL: ${ADMIN_URL:-}
+      STORYBOOK_URL: ${STORYBOOK_URL:-}
     volumes:
       - ./zev-go:/app
       - go-mod-cache:/go/pkg/mod

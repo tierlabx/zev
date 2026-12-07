@@ -24,23 +24,34 @@ type Options struct {
 	EnvMode        string
 	SwaggerEnabled bool
 	ShowDevLinks   bool
+	// AdminURL 显式管理后台完整地址；非空时即便处于生产模式也展示管理后台入口
+	AdminURL string
+	// StorybookURL 显式 Storybook 完整地址；仅在 ShowDevLinks 为 true 时生效
+	StorybookURL string
+	// AdminPort 开发模式下管理后台默认端口（未显式配置 AdminURL 时使用，默认 "5173"）
+	AdminPort string
+	// StorybookPort 开发模式下 Storybook 默认端口（未显式配置 StorybookURL 时使用，默认 "6006"）
+	StorybookPort string
 }
 
 type pageData struct {
-	Version        string
-	EnvMode        string
-	GoVersion      string
-	SwaggerEnabled bool
-	SwaggerURL     string
-	SwaggerSpecURL string
-	PingURL        string
-	ShowDevLinks   bool
-	AdminDevURL    string
-	StorybookURL   string
+	Version              string
+	EnvMode              string
+	GoVersion            string
+	SwaggerEnabled       bool
+	SwaggerURL           string
+	SwaggerSpecURL       string
+	PingURL              string
+	ShowAdminLink        bool
+	AdminURL             string
+	AdminDynamicPort     string
+	ShowStorybookLink    bool
+	StorybookURL         string
+	StorybookDynamicPort string
 }
 
-// Register 注册根路径 3D 导航门户页、内嵌媒体资源路由、/index.html 重定向以及 /favicon.ico 图标。
-// 页面 HTML 在启动时预先渲染缓存，静态媒体通过 http.FileServer 提供原生 Range 206 流式响应支持。
+// Register 注册根路径「流澜 · Flow Z」导航门户页、内嵌静态资源路由、/index.html 重定向以及 /favicon.ico 图标。
+// 页面 HTML 在启动时预先渲染缓存，静态图标通过 http.FileServer 提供标准响应与缓存头。
 func Register(r *gin.Engine, opts Options) {
 	version := opts.Version
 	if version == "" {
@@ -51,6 +62,18 @@ func Register(r *gin.Engine, opts Options) {
 		envMode = gin.Mode()
 	}
 
+	adminPort := strings.TrimSpace(opts.AdminPort)
+	if adminPort == "" {
+		adminPort = "5173"
+	}
+	storybookPort := strings.TrimSpace(opts.StorybookPort)
+	if storybookPort == "" {
+		storybookPort = "6006"
+	}
+
+	explicitAdminURL := strings.TrimSpace(opts.AdminURL)
+	explicitStorybookURL := strings.TrimSpace(opts.StorybookURL)
+
 	data := pageData{
 		Version:        version,
 		EnvMode:        envMode,
@@ -59,9 +82,25 @@ func Register(r *gin.Engine, opts Options) {
 		SwaggerURL:     "/swagger/index.html",
 		SwaggerSpecURL: "/swagger/doc.json",
 		PingURL:        "/api/ping",
-		ShowDevLinks:   opts.ShowDevLinks,
-		AdminDevURL:    "http://localhost:5173",
-		StorybookURL:   "http://localhost:6006",
+	}
+
+	if explicitAdminURL != "" {
+		data.ShowAdminLink = true
+		data.AdminURL = explicitAdminURL
+	} else if opts.ShowDevLinks {
+		data.ShowAdminLink = true
+		data.AdminURL = "http://localhost:" + adminPort
+		data.AdminDynamicPort = adminPort
+	}
+
+	if opts.ShowDevLinks {
+		data.ShowStorybookLink = true
+		if explicitStorybookURL != "" {
+			data.StorybookURL = explicitStorybookURL
+		} else {
+			data.StorybookURL = "http://localhost:" + storybookPort
+			data.StorybookDynamicPort = storybookPort
+		}
 	}
 
 	var buf bytes.Buffer
@@ -86,7 +125,7 @@ func Register(r *gin.Engine, opts Options) {
 		c.Redirect(http.StatusFound, "/")
 	})
 
-	// 托管内嵌的 raea 3D 雕塑视频、海报帧与矢量 Logo，禁用目录浏览
+	// 托管内嵌的「流澜 · Flow Z」矢量 Logo，禁用目录浏览
 	r.GET("/portal/media/*filepath", func(c *gin.Context) {
 		relPath := strings.TrimPrefix(c.Param("filepath"), "/")
 		if relPath == "" || strings.HasSuffix(relPath, "/") {

@@ -152,6 +152,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/agent/dashboard/summary": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "聚合当前用户 DataScope 内的智能体与供应商规模、近 7 天运行与 Span 统计、实时活跃会话、待审批事项及 Top 5 智能体排行",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "智能体中心-仪表盘"
+                ],
+                "summary": "获取 Agent 子系统运行态势聚合摘要（近 7 天 + 当前实时态）",
+                "responses": {
+                    "200": {
+                        "description": "成功",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AgentDashboardSummaryRes"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/agent/definition/create": {
             "post": {
                 "security": [
@@ -4737,6 +4774,73 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "dto.AgentDashboardSummaryRes": {
+            "type": "object",
+            "properties": {
+                "agentTotal": {
+                    "type": "integer"
+                },
+                "avgDurationMs7d": {
+                    "type": "integer"
+                },
+                "completedCount7d": {
+                    "type": "integer"
+                },
+                "failedCount7d": {
+                    "type": "integer"
+                },
+                "pendingApprovals": {
+                    "type": "integer"
+                },
+                "providerTotal": {
+                    "type": "integer"
+                },
+                "runTotal7d": {
+                    "type": "integer"
+                },
+                "runningCount": {
+                    "type": "integer"
+                },
+                "spanTotal7d": {
+                    "type": "integer"
+                },
+                "toolSpanCount7d": {
+                    "type": "integer"
+                },
+                "topAgents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AgentDashboardTopItem"
+                    }
+                },
+                "totalTokens7d": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.AgentDashboardTopItem": {
+            "type": "object",
+            "properties": {
+                "agentId": {
+                    "type": "integer"
+                },
+                "agentName": {
+                    "type": "string"
+                },
+                "avgDurationMs": {
+                    "type": "integer"
+                },
+                "failedCount": {
+                    "type": "integer"
+                },
+                "runCount": {
+                    "type": "integer"
+                },
+                "totalTokens": {
+                    "type": "integer"
                 }
             }
         },

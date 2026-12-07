@@ -26,12 +26,23 @@ type Config struct {
 	LogMaxSizeMB   int
 	LogMaxBackups  int
 	LogSlowSQLMs   int
+	// AdminURL 显式指定管理后台完整访问地址（独立部署或反向代理域名时配置，优先于 VitePort 动态拼接）
+	AdminURL string
+	// StorybookURL 显式指定 Storybook 完整访问地址（独立部署或反向代理域名时配置，优先于 StorybookPort 动态拼接）
+	StorybookURL string
+	// VitePort 开发模式前端 Vite 端口，未显式配置 AdminURL 时供 8080 门户页按当前 Host 动态拼接
+	VitePort string
+	// StorybookPort 开发模式 Storybook 端口，未显式配置 StorybookURL 时供 8080 门户页按当前 Host 动态拼接
+	StorybookPort string
 }
 
 // LoadConfig 从环境变量中加载应用与数据库配置
 func LoadConfig() Config {
-	// 尝试加载 .env 文件，如果不存在也没关系（可能是生产环境直接传环境变量）
-	_ = godotenv.Load()
+	// 按优先级加载 .env（godotenv 不会覆盖已存在的环境变量：进程/Docker 环境变量 > zev-go/.env > 根目录 ../.env）；
+	// 逐个加载可避免在 zev-go/.env 不存在时 godotenv.Load 多参提前返回而跳过根目录 ../.env。
+	for _, envFile := range []string{".env", "../.env"} {
+		_ = godotenv.Load(envFile)
+	}
 
 	dbHost := getEnv("DB_HOST", "localhost")
 	dbUser := getEnv("DB_USER", "zev")
@@ -49,6 +60,16 @@ func LoadConfig() Config {
 	logMaxSizeMB := getEnvInt("LOG_MAX_SIZE_MB", 20)
 	logMaxBackups := getEnvInt("LOG_MAX_BACKUPS", 7)
 	logSlowSQLMs := getEnvInt("LOG_SLOW_SQL_MS", 200)
+	adminURL := strings.TrimSpace(getEnv("ADMIN_URL", ""))
+	storybookURL := strings.TrimSpace(getEnv("STORYBOOK_URL", ""))
+	vitePort := strings.TrimSpace(getEnv("VITE_PORT", "5173"))
+	if vitePort == "" {
+		vitePort = "5173"
+	}
+	storybookPort := strings.TrimSpace(getEnv("STORYBOOK_PORT", "6006"))
+	if storybookPort == "" {
+		storybookPort = "6006"
+	}
 
 	var trustedProxies []string
 	if trustedProxiesStr != "" && trustedProxiesStr != "none" && trustedProxiesStr != "nil" {
@@ -76,6 +97,10 @@ func LoadConfig() Config {
 		LogMaxSizeMB:   logMaxSizeMB,
 		LogMaxBackups:  logMaxBackups,
 		LogSlowSQLMs:   logSlowSQLMs,
+		AdminURL:       adminURL,
+		StorybookURL:   storybookURL,
+		VitePort:       vitePort,
+		StorybookPort:  storybookPort,
 	}
 }
 

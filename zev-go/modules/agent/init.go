@@ -39,6 +39,7 @@ func (m *AgentModule) Init(r *gin.Engine, db *gorm.DB) {
 
 	// 2. 初始化 Service 与运行时审批协调器
 	approvalBroker := agentrt.NewApprovalBroker()
+	dashboardSvc := service.NewDashboardService(db)
 	providerSvc := service.NewProviderService(db)
 	agentSvc := service.NewAgentService(db)
 	approvalSvc := service.NewApprovalService(db, approvalBroker)
@@ -47,6 +48,7 @@ func (m *AgentModule) Init(r *gin.Engine, db *gorm.DB) {
 	evalSvc.RecoverStaleRuns()
 
 	// 3. 初始化 Controller 层
+	dashboardCtrl := controller.NewDashboardController(dashboardSvc)
 	providerCtrl := controller.NewProviderController(providerSvc)
 	agentCtrl := controller.NewAgentController(agentSvc)
 	runCtrl := controller.NewRunController(runSvc)
@@ -60,6 +62,11 @@ func (m *AgentModule) Init(r *gin.Engine, db *gorm.DB) {
 	protected.Use(middleware.OperLogMiddleware(db))
 	protected.Use(middleware.Cors())
 	{
+		dashboardGroup := protected.Group("/dashboard")
+		{
+			dashboardGroup.GET("/summary", dashboardCtrl.Summary)
+		}
+
 		providerGroup := protected.Group("/provider")
 		{
 			providerGroup.GET("/list", middleware.RequirePermission(db, "agent:provider:list"), providerCtrl.List)
