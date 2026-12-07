@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zev v2.0 品牌标志方案 · 莫兰迪墨韵高定</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f4f3ef;
+      --canvas-aura: radial-gradient(980px 560px at 14% -8%, rgba(184, 159, 120, 0.11), transparent 62%),
+                     radial-gradient(860px 520px at 88% 4%, rgba(107, 132, 152, 0.08), transparent 60%);
+      --surface: #faf9f6;
+      --surface-raised: #fdfcfa;
+      --surface-inset: #eceae3;
+      --surface-stage: #f0eee8;
+      --ink: #1e1e1c;
+      --ink-secondary: #4e4d49;
+      --ink-muted: #78756e;
+      --ink-faint: #a29e95;
+      --line: #e2dfd7;
+      --line-strong: #cbc7bc;
+      --glint: rgba(255, 254, 250, 0.92);
+      --accent: #1e1e1c;
+      --accent-fg: #faf9f6;
+      --accent-soft: #e9e6de;
+      --sand: #b89f78;
+      --mist: #6b8498;
+      --sage: #6f8b7c;
+      --plum: #8b809a;
+      --clay: #b56e63;
+      --border-glow: rgba(184, 159, 120, 0.42);
+      --shadow-soft: 0 2px 10px rgba(30, 30, 28, 0.04), 0 16px 38px rgba(30, 30, 28, 0.06);
+      --shadow-card: 0 4px 14px rgba(30, 30, 28, 0.04), 0 22px 54px rgba(30, 30, 28, 0.07);
+      --logo-ink: #1e1e1c;
+      --logo-mid: #4e4c46;
+      --logo-sheen: #b89f78;
+      --logo-sheen-bright: #eadbc0;
+      --logo-ring: rgba(30, 30, 28, 0.16);
+      --grid-dot: rgba(30, 30, 28, 0.075);
+      --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-data: "JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+      --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #121211;
+      --canvas-aura: radial-gradient(960px 560px at 14% -8%, rgba(212, 190, 152, 0.09), transparent 62%),
+                     radial-gradient(880px 520px at 88% 4%, rgba(143, 168, 189, 0.08), transparent 60%);
+      --surface: #1a1a18;
+      --surface-raised: #222220;
+      --surface-inset: #151513;
+      --surface-stage: #171715;
+      --ink: #eceae4;
+      --ink-secondary: #b8b5ac;
+      --ink-muted: #88857d;
+      --ink-faint: #5a5852;
+      --line: rgba(244, 243, 239, 0.09);
+      --line-strong: rgba(244, 243, 239, 0.18);
+      --glint: rgba(244, 243, 239, 0.13);
+      --accent: #eceae4;
+      --accent-fg: #141413;
+      --accent-soft: rgba(236, 234, 228, 0.10);
+      --sand: #d4be98;
+      --mist: #8fa8bd;
+      --sage: #8fae9e;
+      --plum: #a79cb8;
+      --clay: #cf8b80;
+      --border-glow: rgba(212, 190, 152, 0.34);
+      --shadow-soft: 0 2px 12px rgba(0, 0, 0, 0.30), 0 18px 40px rgba(0, 0, 0, 0.36);
+      --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.38), 0 26px 60px rgba(0, 0, 0, 0.46);
+      --logo-ink: #eceae4;
+      --logo-mid: #b8b4aa;
+      --logo-sheen: #d4be98;
+      --logo-sheen-bright: #f7efe0;
+      --logo-ring: rgba(236, 234, 228, 0.18);
+      --grid-dot: rgba(244, 243, 239, 0.07);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--canvas);
+      background-image: var(--canvas-aura);
+      background-attachment: fixed;
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 320ms var(--ease-silk), color 320ms var(--ease-silk);
+      min-height: 100vh;
+    }
+
+    .page {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 28px 28px 64px;
+    }
+
+    /* 顶部控制眉栏 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: inset 0 1px 0 var(--glint), var(--shadow-soft);
+      margin-bottom: 24px;
+    }
+
+    .brand-intro {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      font-family: var(--font-data);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .brand-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sand);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--sand) 24%, transparent);
+    }
+
+    .topbar-title {
+      font-size: 15.5px;
+      font-weight: 620;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .topbar-note {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 11px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 520;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 200ms var(--ease-silk), color 200ms var(--ease-silk), transform 140ms var(--ease-silk);
+    }
+
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface-raised);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), inset 0 1px 0 var(--glint);
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 540;
+      padding: 7px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 180ms var(--ease-silk), transform 160ms var(--ease-silk);
+    }
+
+    .action-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .action-btn:active { transform: translateY(0); }
+
+    /* 3 方案主网格 */
+    .concepts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1160px) {
+      .concepts-grid { grid-template-columns: 1fr; }
+    }
+
+    /* 指针微光高定卡片 */
+    .concept-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: inset 0 1px 0 var(--glint), var(--shadow-card);
+      transition: border-color 260ms var(--ease-silk), transform 280ms var(--ease-silk), background-color 320ms var(--ease-silk);
+      overflow: hidden;
+    }
+
+    .concept-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 20%), var(--border-glow), transparent 68%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms var(--ease-silk);
+    }
+
+    .concept-card:hover::after { opacity: 1; }
+    .concept-card:hover { border-color: var(--line-strong); }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .concept-index {
+      font-family: var(--font-data);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sand);
+      margin-bottom: 4px;
+    }
+
+    .concept-name {
+      font-size: 18px;
+      font-weight: 640;
+      letter-spacing: -0.015em;
+      margin: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .concept-name span {
+      font-size: 13px;
+      font-weight: 480;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .benchmark-pill {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 主展示舞台 */
+    .hero-stage {
+      position: relative;
+      height: 224px;
+      border-radius: 16px;
+      background-color: var(--surface-stage);
+      background-image:
+        radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--sand) 11%, transparent), transparent 64%),
+        radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 100% 100%, 16px 16px;
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      cursor: pointer;
+      overflow: hidden;
+      margin-bottom: 16px;
+      user-select: none;
+    }
+
+    .hero-stage::before {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border: 1px dashed color-mix(in srgb, var(--line-strong) 55%, transparent);
+      border-radius: 12px;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .hero-hint {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      border: 1px solid var(--line);
+      padding: 2px 8px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .hero-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .wordmark-hero {
+      font-size: 32px;
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .concept-desc {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin: 0 0 16px;
+      min-height: 62px;
+      text-wrap: pretty;
+    }
+
+    /* 4 档真实尺寸递进标尺 */
+    .scale-section {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 560;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+    }
+
+    .scale-strip {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 4px 2px;
+    }
+
+    .scale-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scale-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      padding: 8px;
+      box-shadow: inset 0 1px 0 var(--glint);
+    }
+
+    .scale-meta {
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* 字标 & 单色反白实景条 */
+    .lockup-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .mini-swatch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-raised);
+      gap: 8px;
+    }
+
+    .mini-swatch.inverted {
+      background: #171715;
+      border-color: rgba(244, 243, 239, 0.14);
+      color: #eceae4;
+      --logo-ink: #eceae4;
+      --logo-mid: #b8b4aa;
+      --logo-sheen: #d4be98;
+      --logo-sheen-bright: #f7efe0;
+      --logo-ring: rgba(236, 234, 228, 0.22);
+    }
+
+    html[data-theme="dark"] .mini-swatch.inverted {
+      background: #f4f3ef;
+      border-color: #dfdcd3;
+      color: #1e1e1c;
+      --logo-ink: #1e1e1c;
+      --logo-mid: #4e4c46;
+      --logo-sheen: #b89f78;
+      --logo-sheen-bright: #eadbc0;
+      --logo-ring: rgba(30, 30, 28, 0.18);
+    }
+
+    .mini-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 630;
+      letter-spacing: -0.02em;
+    }
+
+    .swatch-tag {
+      font-family: var(--font-data);
+      font-size: 10px;
+      opacity: 0.65;
+      white-space: nowrap;
+    }
+
+    /* 底部品牌色盘与实景导航对照 */
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 980px) {
+      .footer-grid { grid-template-columns: 1fr; }
+    }
+
+    .spec-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px 20px;
+      box-shadow: inset 0 1px 0 var(--glint), var(--shadow-soft);
+    }
+
+    .spec-title {
+      font-size: 14px;
+      font-weight: 620;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .spec-sub {
+      font-size: 12px;
+      font-weight: 450;
+      color: var(--ink-muted);
+    }
+
+    .palette-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .swatch-chip {
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-raised);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .swatch-color {
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .swatch-name {
+      font-size: 11.5px;
+      font-weight: 560;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .swatch-hex {
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .decision-list {
+      display: grid;
+      gap: 9px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .decision-item {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+    }
+
+    .decision-item strong {
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* ============================================================
+       三套原创内联 SVG 动态 Logo 物理动效（严禁 <use> 隔离动画）
+       ============================================================ */
+    .zev-svg {
+      display: block;
+      overflow: visible;
+      flex-shrink: 0;
+    }
+
+    /* 方案 01：流澜 Flow Z —— 如游鱼沿流体 Z 墨脊优雅滑过 */
+    .logo-flow .flow-sheen {
+      stroke-dasharray: 28 160;
+      stroke-dashoffset: 34;
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+
+    .logo-flow .flow-under {
+      transition: transform 650ms var(--ease-silk), opacity 400ms ease;
+      transform-origin: 32px 32px;
+    }
+
+    .is-playing .logo-flow .flow-sheen,
+    .hero-stage:hover .logo-flow .flow-sheen,
+    body[data-motion="ambient"] .logo-flow .flow-sheen {
+      opacity: 1;
+      animation: flowKoiSweep 1.15s var(--ease-silk) forwards;
+    }
+
+    body[data-motion="ambient"] .logo-flow .flow-sheen {
+      animation: flowKoiAmbient 2.9s var(--ease-silk) infinite;
+    }
+
+    .hero-stage:hover .logo-flow .flow-under {
+      transform: scale(1.015);
+    }
+
+    @keyframes flowKoiSweep {
+      0%   { stroke-dashoffset: 36; opacity: 0; }
+      14%  { opacity: 0.98; }
+      82%  { opacity: 0.92; }
+      100% { stroke-dashoffset: -136; opacity: 0; }
+    }
+
+    @keyframes flowKoiAmbient {
+      0%   { stroke-dashoffset: 36; opacity: 0; }
+      10%  { opacity: 0.95; }
+      46%  { stroke-dashoffset: -136; opacity: 0; }
+      100% { stroke-dashoffset: -136; opacity: 0; }
+    }
+
+    /* 方案 02：极刃 Monolith Z —— 精密微错位 + 丝绸斜光掠过 */
+    .logo-monolith .blade-top,
+    .logo-monolith .blade-bottom {
+      transition: transform 520ms var(--ease-expo);
+      transform-origin: 32px 32px;
+    }
+
+    .logo-monolith .blade-glint {
+      transform: translateX(-68px) skewX(-24deg);
+      opacity: 0;
+    }
+
+    .hero-stage:hover .logo-monolith .blade-top,
+    .is-playing .logo-monolith .blade-top {
+      transform: translate(1.45px, -1.1px);
+    }
+
+    .hero-stage:hover .logo-monolith .blade-bottom,
+    .is-playing .logo-monolith .blade-bottom {
+      transform: translate(-1.45px, 1.1px);
+    }
+
+    .hero-stage:hover .logo-monolith .blade-glint,
+    .is-playing .logo-monolith .blade-glint {
+      animation: monolithGlint 880ms var(--ease-expo) forwards;
+    }
+
+    body[data-motion="ambient"] .logo-monolith .blade-top {
+      animation: monolithShiftTop 3.2s var(--ease-silk) infinite;
+    }
+
+    body[data-motion="ambient"] .logo-monolith .blade-bottom {
+      animation: monolithShiftBottom 3.2s var(--ease-silk) infinite;
+    }
+
+    body[data-motion="ambient"] .logo-monolith .blade-glint {
+      animation: monolithGlintAmbient 3.2s var(--ease-expo) infinite;
+    }
+
+    @keyframes monolithGlint {
+      0%   { transform: translateX(-68px) skewX(-24deg); opacity: 0; }
+      18%  { opacity: 0.92; }
+      82%  { opacity: 0.85; }
+      100% { transform: translateX(74px) skewX(-24deg); opacity: 0; }
+    }
+
+    @keyframes monolithGlintAmbient {
+      0%   { transform: translateX(-68px) skewX(-24deg); opacity: 0; }
+      12%  { opacity: 0.88; }
+      38%  { transform: translateX(74px) skewX(-24deg); opacity: 0; }
+      100% { transform: translateX(74px) skewX(-24deg); opacity: 0; }
+    }
+
+    @keyframes monolithShiftTop {
+      0%, 100% { transform: translate(0, 0); }
+      22%, 40% { transform: translate(1.35px, -1px); }
+      62%      { transform: translate(0, 0); }
+    }
+
+    @keyframes monolithShiftBottom {
+      0%, 100% { transform: translate(0, 0); }
+      22%, 40% { transform: translate(-1.35px, 1px); }
+      62%      { transform: translate(0, 0); }
+    }
+
+    /* 方案 03：墨印 Seal Z —— 开环超椭圆流光环游半周后静谧落定 */
+    .logo-seal .seal-orbit {
+      stroke-dasharray: 56 180;
+      stroke-dashoffset: 62;
+      opacity: 0;
+    }
+
+    .logo-seal .seal-core {
+      transform-origin: 32px 32px;
+      transition: transform 520ms var(--ease-silk);
+    }
+
+    .hero-stage:hover .logo-seal .seal-core,
+    .is-playing .logo-seal .seal-core {
+      transform: scale(1.045);
+    }
+
+    .hero-stage:hover .logo-seal .seal-orbit,
+    .is-playing .logo-seal .seal-orbit {
+      animation: sealOrbitSweep 1.05s var(--ease-silk) forwards;
+    }
+
+    body[data-motion="ambient"] .logo-seal .seal-orbit {
+      animation: sealOrbitAmbient 3.1s var(--ease-silk) infinite;
+    }
+
+    @keyframes sealOrbitSweep {
+      0%   { stroke-dashoffset: 62; opacity: 0; }
+      16%  { opacity: 1; }
+      82%  { opacity: 0.92; }
+      100% { stroke-dashoffset: -116; opacity: 0.15; }
+    }
+
+    @keyframes sealOrbitAmbient {
+      0%   { stroke-dashoffset: 62; opacity: 0; }
+      10%  { opacity: 1; }
+      45%  { stroke-dashoffset: -116; opacity: 0; }
+      100% { stroke-dashoffset: -116; opacity: 0; }
+    }
+
+    /* 静态检视与系统减动画降级 */
+    body[data-motion="static"] .zev-svg *,
+    @media (prefers-reduced-motion: reduce) {
+      .zev-svg * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+    body[data-motion="static"] .logo-flow .flow-sheen,
+    body[data-motion="static"] .logo-monolith .blade-glint,
+    body[data-motion="static"] .logo-seal .seal-orbit {
+      opacity: 0 !important;
+      animation: none !important;
+    }
+  </style>
+</head>
+<body data-motion="ambient">
+  <div class="page">
+    <header class="topbar">
+      <div class="brand-intro">
+        <span class="brand-badge"><span class="dot"></span>ZEV DESIGN v2.0</span>
+        <div>
+          <h1 class="topbar-title">原创动态标志对比画册 · 莫兰迪墨韵黑白灰</h1>
+          <p class="topbar-note">全内联 DOM SVG（无 &lt;use&gt; 隔离）· 黄金比例几何 · 16–96px 单色锐利验证</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="主题切换">
+          <button class="seg-btn" id="theme-light" aria-pressed="true" type="button">雾瓷宣灰 · 浅</button>
+          <button class="seg-btn" id="theme-dark" aria-pressed="false" type="button">松烟绒墨 · 暗</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="动效模式">
+          <button class="seg-btn" id="motion-ambient" aria-pressed="true" type="button">流体巡演</button>
+          <button class="seg-btn" id="motion-hover" aria-pressed="false" type="button">悬停触发</button>
+          <button class="seg-btn" id="motion-static" aria-pressed="false" type="button">纯静态检视</button>
+        </div>
+
+        <button class="action-btn" id="replay-all" type="button">重播一次动效</button>
+      </div>
+    </header>
+
+    <main class="concepts-grid" id="concepts-root"></main>
+
+    <section class="footer-grid">
+      <div class="spec-panel">
+        <div class="spec-title">
+          <span>莫兰迪墨韵材质色盘（v2.0 统一标准）</span>
+          <span class="spec-sub">零纯黑 #000 · 零纯白 #FFF · 零青绿/亮蓝</span>
+        </div>
+        <div class="palette-row" id="palette-row"></div>
+      </div>
+
+      <div class="spec-panel">
+        <div class="spec-title">
+          <span>标志选型与验收关键维度</span>
+          <span class="spec-sub">待用户拍板定稿</span>
+        </div>
+        <div class="decision-list">
+          <div class="decision-item">
+            <strong>方案 01 流澜</strong>
+            <span>一笔双波折返雕塑感最强，与登录页双锦鲤流体血脉最为呼应。</span>
+          </div>
+          <div class="decision-item">
+            <strong>方案 02 极刃</strong>
+            <span>16px 单色建筑剪影锐利度第一，最贴近 Vercel 极简冷峻力量。</span>
+          </div>
+          <div class="decision-item">
+            <strong>方案 03 墨印</strong>
+            <span>开环超椭圆自带 AI OS 应用图标容器感，桌面与移动端均易成体系。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      let uid = 0;
+      const nextId = (prefix) => `${prefix}-${++uid}`;
+
+      /* 方案 01：流澜 · Flow Z（一笔流体折返丝带，对标 Airbnb 曲线张力 × 登录页锦鲤水脉） */
+      function renderFlowLogo(size, mono = false) {
+        const gInk = nextId("flow-ink");
+        const gSheen = nextId("flow-sheen");
+        const isTiny = size <= 20;
+        const strokeW = isTiny ? 10.6 : 9.4;
+
+        // 连续流畅的 Z 形流体骨架（柔和起笔弧度 + 精准转折半径 + 东方提按收锋）
+        const ribbonPath = "M 12.5 16 C 24 14.2 38 14.2 48.2 14.8 C 52.2 15.1 53.5 18.4 50.6 21.4 L 13.4 42.6 C 10.5 45.6 11.8 48.9 15.8 49.2 C 26 49.8 40 49.8 51.5 48";
+
+        return `
+          <svg class="zev-svg logo-flow" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" role="img" aria-label="Zev 流澜 Flow Z 标志">
+            <defs>
+              <linearGradient id="${gInk}" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="var(--logo-ink)" />
+                <stop offset="56%" stop-color="${mono ? "var(--logo-ink)" : "var(--logo-mid)"}" />
+                <stop offset="100%" stop-color="var(--logo-ink)" />
+              </linearGradient>
+              <linearGradient id="${gSheen}" x1="12" y1="14" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="var(--logo-sheen)" />
+                <stop offset="50%" stop-color="var(--logo-sheen-bright)" />
+                <stop offset="100%" stop-color="var(--logo-sheen)" />
+              </linearGradient>
+            </defs>
+            ${!isTiny && !mono ? `
+              <!-- 底层极淡水韵倒影，呼应锦鲤水面折射 -->
+              <path class="flow-under" d="M 15.5 23.8 C 25.5 22.8 34.5 22.8 40.5 23.2" stroke="var(--logo-ring)" stroke-width="2.2" stroke-linecap="round" />
+              <path class="flow-under" d="M 23.5 40.8 C 29.5 41.2 38.5 41.2 48.5 40.2" stroke="var(--logo-ring)" stroke-width="2.2" stroke-linecap="round" />
+            ` : ""}
+            <!-- 主雕塑丝带：一笔流澜成形 -->
+            <path d="${ribbonPath}" stroke="url(#${gInk})" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- 悬停/巡演柔沙金游鱼掠光 -->
+            ${!mono ? `
+              <path class="flow-sheen" d="${ribbonPath}" stroke="url(#${gSheen})" stroke-width="${isTiny ? 3.2 : 3.4}" stroke-linecap="round" stroke-linejoin="round" />
+            ` : ""}
+          </svg>
+        `;
+      }
+
+      /* 方案 02：极刃 · Monolith Z（两枚 180° 黄金对称切面构筑负空间 Z 与狼锋，对标 Vercel） */
+      function renderMonolithLogo(size, mono = false) {
+        const gTop = nextId("mono-top");
+        const gBot = nextId("mono-bot");
+        const gGlint = nextId("mono-glint");
+        const clipId = nextId("mono-clip");
+
+        // 经过精确解析几何计算的 180° 中心对称双锋刃（光学等厚 9.2px，中央 2.8px 锐利光缝）
+        const topBlade = "M 10 11 H 54 V 18.5 L 40.42 30.6 H 26.73 L 38.4 20.2 H 10 Z";
+        const botBlade = "M 54 53 H 10 V 45.5 L 23.58 33.4 H 37.27 L 25.6 43.8 H 54 Z";
+
+        return `
+          <svg class="zev-svg logo-monolith" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" role="img" aria-label="Zev 极刃 Monolith Z 标志">
+            <defs>
+              <linearGradient id="${gTop}" x1="10" y1="11" x2="54" y2="31" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="var(--logo-ink)" />
+                <stop offset="100%" stop-color="${mono ? "var(--logo-ink)" : "var(--logo-mid)"}" />
+              </linearGradient>
+              <linearGradient id="${gBot}" x1="54" y1="53" x2="10" y2="33" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="var(--logo-ink)" />
+                <stop offset="100%" stop-color="${mono ? "var(--logo-ink)" : "var(--logo-mid)"}" />
+              </linearGradient>
+              <linearGradient id="${gGlint}" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="var(--logo-sheen)" stop-opacity="0" />
+                <stop offset="48%" stop-color="var(--logo-sheen-bright)" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="var(--logo-sheen)" stop-opacity="0" />
+              </linearGradient>
+              <clipPath id="${clipId}">
+                <path class="blade-top" d="${topBlade}" />
+                <path class="blade-bottom" d="${botBlade}" />
+              </clipPath>
+            </defs>
+            <path class="blade-top" d="${topBlade}" fill="url(#${gTop})" />
+            <path class="blade-bottom" d="${botBlade}" fill="url(#${gBot})" />
+            ${!mono ? `
+              <g clip-path="url(#${clipId})">
+                <rect class="blade-glint" x="20" y="4" width="18" height="56" fill="url(#${gGlint})" />
+              </g>
+            ` : ""}
+          </svg>
+        `;
+      }
+
+      /* 方案 03：墨印 · Seal Z（现代超椭圆开环印章内嵌锐利 Z 折角，对标 Paseo AI OS 图标感） */
+      function renderSealLogo(size, mono = false) {
+        const gOrbit = nextId("seal-orbit");
+        const isTiny = size <= 20;
+
+        // 现代超椭圆开环外框（52×52 居中，曲率柔和，右上与左下保留精微呼吸气口）
+        const squircleFull = "M 32 6 C 48.2 6 58 15.8 58 32 C 58 48.2 48.2 58 32 58 C 15.8 58 6 48.2 6 32 C 6 15.8 15.8 6 32 6 Z";
+        // 开环两段：呼应双锦鲤首尾相衔的动态平衡
+        const arcA = "M 13.2 14.5 C 18.2 8.8 24.4 6.5 32 6.5 C 46.8 6.5 56.8 14.8 57.5 28.8";
+        const arcB = "M 50.8 49.5 C 45.8 55.2 39.6 57.5 32 57.5 C 17.2 57.5 7.2 49.2 6.5 35.2";
+        // 内部锐利 Z 几何印心
+        const innerZ = "M 20.5 21 H 43.5 V 25.4 L 27.6 38.6 H 43.5 V 43 H 20.5 V 38.6 L 36.4 25.4 H 20.5 Z";
+
+        return `
+          <svg class="zev-svg logo-seal" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" role="img" aria-label="Zev 墨印 Seal Z 标志">
+            <defs>
+              <linearGradient id="${gOrbit}" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="var(--logo-sheen)" />
+                <stop offset="50%" stop-color="var(--logo-sheen-bright)" />
+                <stop offset="100%" stop-color="var(--logo-sheen)" />
+              </linearGradient>
+            </defs>
+            <!-- 超椭圆开环印框 -->
+            <path d="${arcA}" stroke="var(--logo-ink)" stroke-width="${isTiny ? 4.4 : 3.4}" stroke-linecap="round" />
+            <path d="${arcB}" stroke="var(--logo-ink)" stroke-width="${isTiny ? 4.4 : 3.4}" stroke-linecap="round" />
+            <!-- 细微闭合衬环，建立印章完整容器张力 -->
+            ${!isTiny ? `
+              <path d="${squircleFull}" stroke="var(--logo-ring)" stroke-width="1.2" />
+            ` : ""}
+            <!-- 悬停/巡演外环柔沙金流光 -->
+            ${!mono ? `
+              <path class="seal-orbit" d="${squircleFull}" stroke="url(#${gOrbit})" stroke-width="${isTiny ? 3.8 : 3.2}" stroke-linecap="round" />
+            ` : ""}
+            <!-- 印心锐利 Z 折角 -->
+            <g class="seal-core">
+              <path d="${innerZ}" fill="var(--logo-ink)" />
+            </g>
+          </svg>
+        `;
+      }
+
+      const CONCEPTS = [
+        {
+          id: "flow",
+          num: "OPTION 01",
+          title: "流澜",
+          en: "Flow Z",
+          benchmark: "对标 Airbnb × 双锦鲤",
+          desc: "以一笔折返丝带勾勒具东方雕塑张力的现代 Z；悬停时柔沙金微光如游鱼沿墨脊丝滑游过，与登录页双锦鲤波浪流体气韵浑然一体。",
+          render: renderFlowLogo,
+        },
+        {
+          id: "monolith",
+          num: "OPTION 02",
+          title: "极刃",
+          en: "Monolith Z",
+          benchmark: "对标 Vercel 几何锋刃",
+          desc: "两枚 180° 黄金比例对称切面在中央刻出 2.8px 锐利光缝与狼锋意象；16px 单色剪影即显一线大牌气场，悬停精密微错位并掠过丝绸斜光。",
+          render: renderMonolithLogo,
+        },
+        {
+          id: "seal",
+          num: "OPTION 03",
+          title: "墨印",
+          en: "Seal Z",
+          benchmark: "对标 Paseo AI OS 图标",
+          desc: "现代超椭圆双开环印章内嵌锐利 Z 折角，宛若高定 AI OS 原生图标；悬停时外环流光环游半周后静谧落定，克制而富仪式感。",
+          render: renderSealLogo,
+        },
+      ];
+
+      const SIZES = [
+        { px: 16, label: "16px · 标签" },
+        { px: 32, label: "32px · 侧栏" },
+        { px: 56, label: "56px · 登录" },
+        { px: 96, label: "96px · 展演" },
+      ];
+
+      const root = document.getElementById("concepts-root");
+      root.innerHTML = CONCEPTS.map((c) => `
+        <article class="concept-card" data-concept="${c.id}">
+          <div class="card-head">
+            <div>
+              <div class="concept-index">${c.num}</div>
+              <h2 class="concept-name">${c.title} <span>${c.en}</span></h2>
+            </div>
+            <span class="benchmark-pill">${c.benchmark}</span>
+          </div>
+
+          <div class="hero-stage" data-stage="${c.id}" tabindex="0" role="button" aria-label="点击触发 ${c.title} 标志动效">
+            <div class="hero-lockup">
+              ${c.render(76, false)}
+              <span class="wordmark-hero">Zev</span>
+            </div>
+            <span class="hero-hint">悬停或点击触发掠光</span>
+          </div>
+
+          <p class="concept-desc">${c.desc}</p>
+
+          <div class="scale-section">
+            <div class="section-label">
+              <span>全尺寸递增验证（直接内联 SVG DOM）</span>
+              <span style="font-family:var(--font-data);">16 → 96 px</span>
+            </div>
+            <div class="scale-strip">
+              ${SIZES.map((s) => `
+                <div class="scale-cell">
+                  <div class="scale-box" style="min-width:${Math.max(36, s.px + 16)}px;min-height:${Math.max(36, s.px + 16)}px;">
+                    ${c.render(s.px, s.px === 16)}
+                  </div>
+                  <span class="scale-meta">${s.label}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="lockup-row">
+            <div class="mini-swatch">
+              <span class="mini-brand">${c.render(24, true)}<span>Zev</span></span>
+              <span class="swatch-tag">纯单色</span>
+            </div>
+            <div class="mini-swatch inverted">
+              <span class="mini-brand">${c.render(24, false)}<span>Zev</span></span>
+              <span class="swatch-tag">反色态</span>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      /* 渲染底部莫兰迪色盘对照 */
+      const PALETTE = [
+        { lightName: "雾瓷宣灰", darkName: "松烟绒墨", light: "#F4F3EF", dark: "#121211" },
+        { lightName: "松烟炭墨", darkName: "羊脂柔白", light: "#1E1E1C", dark: "#ECEAE4" },
+        { lightName: "莫兰迪柔沙金", darkName: "莫兰迪柔沙金", light: "#B89F78", dark: "#D4BE98" },
+        { lightName: "莫兰迪雾霾蓝", darkName: "莫兰迪雾霾蓝", light: "#6B8498", dark: "#8FA8BD" },
+        { lightName: "莫兰迪鼠尾草", darkName: "莫兰迪鼠尾草", light: "#6F8B7C", dark: "#8FAE9E" },
+      ];
+
+      function renderPalette(theme) {
+        const el = document.getElementById("palette-row");
+        el.innerHTML = PALETTE.map((p) => {
+          const hex = theme === "dark" ? p.dark : p.light;
+          const label = theme === "dark" ? p.darkName : p.lightName;
+          return `
+            <div class="swatch-chip">
+              <div class="swatch-color" style="background:${hex};"></div>
+              <span class="swatch-name">${label}</span>
+              <span class="swatch-hex">${hex}</span>
+            </div>
+          `;
+        }).join("");
+      }
+      renderPalette("light");
+
+      /* 主题切换 */
+      const htmlEl = document.documentElement;
+      const btnLight = document.getElementById("theme-light");
+      const btnDark = document.getElementById("theme-dark");
+
+      function setTheme(mode) {
+        htmlEl.setAttribute("data-theme", mode);
+        btnLight.setAttribute("aria-pressed", String(mode === "light"));
+        btnDark.setAttribute("aria-pressed", String(mode === "dark"));
+        renderPalette(mode);
+      }
+
+      btnLight.addEventListener("click", () => setTheme("light"));
+      btnDark.addEventListener("click", () => setTheme("dark"));
+
+      /* 动效模式切换 */
+      const motionBtns = {
+        ambient: document.getElementById("motion-ambient"),
+        hover: document.getElementById("motion-hover"),
+        static: document.getElementById("motion-static"),
+      };
+
+      function setMotion(mode) {
+        document.body.setAttribute("data-motion", mode);
+        Object.entries(motionBtns).forEach(([k, btn]) => {
+          btn.setAttribute("aria-pressed", String(k === mode));
+        });
+      }
+
+      Object.entries(motionBtns).forEach(([k, btn]) => {
+        btn.addEventListener("click", () => setMotion(k));
+      });
+
+      /* 点击任意舞台或重播按钮：单次干净触发 */
+      function triggerReplay(nodes) {
+        if (document.body.getAttribute("data-motion") === "static") {
+          setMotion("hover");
+        }
+        nodes.forEach((node) => {
+          node.classList.remove("is-playing");
+          void node.offsetWidth;
+          node.classList.add("is-playing");
+          window.clearTimeout(node._timer);
+          node._timer = window.setTimeout(() => node.classList.remove("is-playing"), 1250);
+        });
+      }
+
+      document.querySelectorAll(".hero-stage").forEach((stage) => {
+        stage.addEventListener("click", () => triggerReplay([stage]));
+        stage.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            triggerReplay([stage]);
+          }
+        });
+      });
+
+      document.getElementById("replay-all").addEventListener("click", () => {
+        triggerReplay(Array.from(document.querySelectorAll(".hero-stage")));
+      });
+
+      /* Raycast 级指针微光边框追踪（仅改 CSS 自定义属性，零重排） */
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduced) {
+        document.querySelectorAll(".concept-card").forEach((card) => {
+          card.addEventListener("pointermove", (e) => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+            card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

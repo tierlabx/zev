@@ -1,0 +1,140 @@
+openapi: 3.0.3
+info:
+  title: Zev Dashboard & Agent Telemetry Aggregation Contract
+  version: 2.1.0
+  description: >
+    为 Zev v2.1「月雾霜瓷 × 墨曜丝绒」3D 实时交互拓扑沙盘仪表盘提供真实后端聚合指标。
+    现有 /api/system/dashboard/stats 保持完全不变；新增模块解耦只读接口 /api/agent/dashboard/summary，
+    避免 system 模块跨界查询 agent 数据表，严格遵守 Zev 单向分层与模块隔离架构。
+
+paths:
+  /api/agent/dashboard/summary:
+    get:
+      summary: 获取 Agent 子系统运行态势聚合摘要（近 7 天 + 当前实时态）
+      tags:
+        - AgentDashboard
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: 成功返回 Agent 运行态势聚合数据（统一走 pkg/response 包装）
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, msg, data]
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    $ref: "#/components/schemas/AgentDashboardSummaryRes"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    AgentDashboardTopItem:
+      type: object
+      required:
+        - agentId
+        - agentName
+        - runCount
+        - failedCount
+        - totalTokens
+        - avgDurationMs
+      properties:
+        agentId:
+          type: integer
+          format: int64
+        agentName:
+          type: string
+        runCount:
+          type: integer
+          format: int64
+          description: 近 7 天调用次数
+        failedCount:
+          type: integer
+          format: int64
+          description: 近 7 天失败次数
+        totalTokens:
+          type: integer
+          format: int64
+          description: 近 7 天累计消耗 Token
+        avgDurationMs:
+          type: integer
+          format: int64
+          description: 近 7 天平均执行耗时(ms)
+
+    AgentDashboardSummaryRes:
+      type: object
+      required:
+        - agentTotal
+        - providerTotal
+        - runTotal7d
+        - runningCount
+        - completedCount7d
+        - failedCount7d
+        - totalTokens7d
+        - avgDurationMs7d
+        - spanTotal7d
+        - toolSpanCount7d
+        - pendingApprovals
+        - topAgents
+      properties:
+        agentTotal:
+          type: integer
+          format: int64
+          description: 已配置智能体总数
+        providerTotal:
+          type: integer
+          format: int64
+          description: 已配置模型供应商总数
+        runTotal7d:
+          type: integer
+          format: int64
+          description: 近 7 天智能体运行总次数
+        runningCount:
+          type: integer
+          format: int64
+          description: 当前正在运行或等待审批的会话数
+        completedCount7d:
+          type: integer
+          format: int64
+          description: 近 7 天成功完成次数
+        failedCount7d:
+          type: integer
+          format: int64
+          description: 近 7 天执行失败次数
+        totalTokens7d:
+          type: integer
+          format: int64
+          description: 近 7 天累计 Token 消耗
+        avgDurationMs7d:
+          type: integer
+          format: int64
+          description: 近 7 天平均单次运行耗时(ms)
+        spanTotal7d:
+          type: integer
+          format: int64
+          description: 近 7 天执行轨迹 Span 总数
+        toolSpanCount7d:
+          type: integer
+          format: int64
+          description: 近 7 天工具调用 Span 次数
+        pendingApprovals:
+          type: integer
+          format: int64
+          description: 当前待人工审批事项数
+        topAgents:
+          type: array
+          description: 近 7 天调用量 Top 5 智能体
+          items:
+            $ref: "#/components/schemas/AgentDashboardTopItem"

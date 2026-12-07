@@ -1,0 +1,1954 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zev Design v2.1 · 月雾霜瓷 × 墨曜丝绒 视觉色卡</title>
+  <style>
+    :root {
+      color-scheme: light;
+      /* 10 阶零泛黄莫兰迪中性灰阶（B >= G >= R） */
+      --ink-50: #fdfdfe;
+      --ink-100: #fafbfd;
+      --ink-150: #f3f4f6;
+      --ink-200: #e9ecef;
+      --ink-300: #dde0e5;
+      --ink-400: #c5cad2;
+      --ink-500: #9ca2ae;
+      --ink-600: #727782;
+      --ink-700: #4a4e57;
+      --ink-800: #1f232b;
+      --ink-850: #171a20;
+      --ink-900: #181a1f;
+      --ink-950: #111317;
+
+      /* Light：月雾霜瓷 Morandi Silver Mist */
+      --canvas: #f3f4f6;
+      --surface: #fafbfd;
+      --surface-raised: #fdfdfe;
+      --surface-inset: #e9ecef;
+      --surface-glass: rgba(250, 251, 253, 0.82);
+      --surface-glass-strong: rgba(250, 251, 253, 0.94);
+
+      --ink: #181a1f;
+      --ink-secondary: #4a4e57;
+      --ink-muted: #727782;
+      --ink-faint: #9ca2ae;
+
+      --line: #dde0e5;
+      --line-strong: #c5cad2;
+      --glint: rgba(255, 255, 255, 0.94);
+
+      --accent: #181a1f;
+      --accent-hover: #2b2e36;
+      --accent-fg: #fafbfd;
+      --accent-soft: #e6e9ef;
+
+      /* 5 支清雅低饱和莫兰迪语义/拓扑色 */
+      --mist: #627d98;
+      --mist-soft: #e8eef4;
+      --sand: #9c8f7e;
+      --sand-soft: #f0eeeb;
+      --sage: #62877b;
+      --sage-soft: #e6efea;
+      --plum: #7f7796;
+      --plum-soft: #eceaf3;
+      --clay: #b26a6a;
+      --clay-soft: #f5e9e9;
+
+      /* 流澜 Logo 变量 */
+      --logo-ink: #181a1f;
+      --logo-mid: #4a4e57;
+      --logo-sheen: #9c8f7e;
+      --logo-sheen-bright: #e4ddd2;
+      --logo-ring: rgba(24, 26, 31, 0.16);
+
+      --canvas-aura:
+        radial-gradient(960px 540px at 12% -6%, rgba(98, 125, 152, 0.08), transparent 62%),
+        radial-gradient(880px 520px at 88% 2%, rgba(156, 143, 126, 0.06), transparent 60%);
+      --border-glow: rgba(156, 143, 126, 0.36);
+      --shadow-xs: 0 1px 2px rgba(17, 19, 23, 0.04);
+      --shadow-soft: 0 2px 10px rgba(17, 19, 23, 0.04), 0 14px 34px rgba(17, 19, 23, 0.06);
+      --shadow-panel: 0 4px 16px rgba(17, 19, 23, 0.05), 0 24px 54px rgba(17, 19, 23, 0.08);
+      --shadow-focus: 0 0 0 3px rgba(24, 26, 31, 0.14);
+
+      --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-data: "JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+      --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      /* Dark：墨曜丝绒 Morandi Ink Obsidian */
+      --canvas: #111317;
+      --surface: #171a20;
+      --surface-raised: #1f232b;
+      --surface-inset: #13161b;
+      --surface-glass: rgba(23, 26, 32, 0.80);
+      --surface-glass-strong: rgba(27, 31, 38, 0.92);
+
+      --ink: #eceef2;
+      --ink-secondary: #b3b8c2;
+      --ink-muted: #818794;
+      --ink-faint: #555b66;
+
+      --line: rgba(240, 242, 246, 0.09);
+      --line-strong: rgba(240, 242, 246, 0.18);
+      --glint: rgba(240, 242, 246, 0.12);
+
+      --accent: #eceef2;
+      --accent-hover: #f5f7fa;
+      --accent-fg: #111317;
+      --accent-soft: rgba(236, 238, 242, 0.10);
+
+      --mist: #87a5c2;
+      --mist-soft: rgba(135, 165, 194, 0.16);
+      --sand: #bfb3a2;
+      --sand-soft: rgba(191, 179, 162, 0.16);
+      --sage: #84ada0;
+      --sage-soft: rgba(132, 173, 160, 0.16);
+      --plum: #a29aba;
+      --plum-soft: rgba(162, 154, 186, 0.16);
+      --clay: #d18b8b;
+      --clay-soft: rgba(209, 139, 139, 0.17);
+
+      --logo-ink: #eceef2;
+      --logo-mid: #b3b8c2;
+      --logo-sheen: #bfb3a2;
+      --logo-sheen-bright: #f2ece3;
+      --logo-ring: rgba(236, 238, 242, 0.18);
+
+      --canvas-aura:
+        radial-gradient(960px 540px at 12% -6%, rgba(135, 165, 194, 0.08), transparent 62%),
+        radial-gradient(880px 520px at 88% 2%, rgba(191, 179, 162, 0.06), transparent 60%);
+      --border-glow: rgba(191, 179, 162, 0.30);
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+      --shadow-soft: 0 2px 12px rgba(0, 0, 0, 0.30), 0 16px 38px rgba(0, 0, 0, 0.38);
+      --shadow-panel: 0 8px 22px rgba(0, 0, 0, 0.42), 0 28px 60px rgba(0, 0, 0, 0.50);
+      --shadow-focus: 0 0 0 3px rgba(236, 238, 242, 0.22);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--canvas);
+      background-image: var(--canvas-aura);
+      background-attachment: fixed;
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 300ms var(--ease-silk), color 300ms var(--ease-silk);
+      min-height: 100vh;
+    }
+
+    .page {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 22px 28px 72px;
+    }
+
+    /* ============================================================
+       1. 顶部浮动眉栏（含定型「流澜 · Flow Z」动态内联 SVG Logo）
+       ============================================================ */
+    .topbar {
+      position: sticky;
+      top: 14px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      background: var(--surface-glass-strong);
+      backdrop-filter: blur(18px) saturate(1.08);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: inset 0 1px 0 var(--glint), var(--shadow-soft);
+      margin-bottom: 24px;
+      transition: background-color 300ms var(--ease-silk), border-color 300ms var(--ease-silk);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px 5px 7px;
+      border-radius: 12px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 200ms var(--ease-silk), background-color 200ms var(--ease-silk);
+    }
+
+    .brand-lockup:hover {
+      border-color: var(--line-strong);
+    }
+
+    .brand-wordmark {
+      font-size: 17px;
+      font-weight: 660;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .topbar-title {
+      font-size: 14.5px;
+      font-weight: 620;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .version-tag {
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      font-weight: 560;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--mist-soft);
+      color: var(--mist);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .topbar-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .channel-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      font-family: var(--font-data);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .channel-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sage);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 24%, transparent);
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 11px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 520;
+      padding: 6px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 200ms var(--ease-silk), color 200ms var(--ease-silk);
+    }
+
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface-raised);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(17, 19, 23, 0.08), inset 0 1px 0 var(--glint);
+    }
+
+    /* ============================================================
+       流澜 · Flow Z 内联 SVG 物理动效（严禁 <use>）
+       ============================================================ */
+    .zev-svg { display: block; overflow: visible; flex-shrink: 0; }
+
+    .logo-flow .flow-sheen {
+      stroke-dasharray: 28 160;
+      stroke-dashoffset: 36;
+      opacity: 0;
+      animation: flowKoiAmbient 3.2s var(--ease-silk) infinite;
+    }
+
+    .logo-flow .flow-under {
+      transition: transform 600ms var(--ease-silk);
+      transform-origin: 32px 32px;
+    }
+
+    .brand-lockup:hover .logo-flow .flow-sheen,
+    .logo-specimen:hover .logo-flow .flow-sheen {
+      animation: flowKoiSweep 1.05s var(--ease-silk) forwards;
+    }
+
+    .brand-lockup:hover .logo-flow .flow-under,
+    .logo-specimen:hover .logo-flow .flow-under {
+      transform: scale(1.02);
+    }
+
+    @keyframes flowKoiSweep {
+      0%   { stroke-dashoffset: 36; opacity: 0; }
+      14%  { opacity: 0.98; }
+      82%  { opacity: 0.92; }
+      100% { stroke-dashoffset: -136; opacity: 0; }
+    }
+
+    @keyframes flowKoiAmbient {
+      0%   { stroke-dashoffset: 36; opacity: 0; }
+      10%  { opacity: 0.92; }
+      44%  { stroke-dashoffset: -136; opacity: 0; }
+      100% { stroke-dashoffset: -136; opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .logo-flow .flow-sheen { animation: none !important; opacity: 0 !important; }
+    }
+
+    /* ============================================================
+       通用区块头与高定卡片
+       ============================================================ */
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding: 0 2px;
+    }
+
+    .section-kicker {
+      font-family: var(--font-data);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--mist);
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 640;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .section-desc {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin: 4px 0 0;
+    }
+
+    .section-meta {
+      font-family: var(--font-data);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 6px 11px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+
+    .panel {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: inset 0 1px 0 var(--glint), var(--shadow-soft);
+      transition: background-color 300ms var(--ease-silk), border-color 300ms var(--ease-silk);
+    }
+
+    /* ============================================================
+       顶部海拔层级与色温校准概览条
+       ============================================================ */
+    .elevation-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 1024px) {
+      .elevation-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .elev-card {
+      padding: 14px 15px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 180ms var(--ease-silk), border-color 180ms var(--ease-silk);
+    }
+
+    .elev-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+    }
+
+    .elev-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .elev-badge {
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--ink) 6%, transparent);
+    }
+
+    .elev-hex {
+      font-family: var(--font-data);
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .elev-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .elev-token {
+      font-family: var(--font-data);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* ============================================================
+       区块 1：10 阶零泛黄莫兰迪中性灰阶大块色卡网格
+       ============================================================ */
+    .neutral-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1220px) {
+      .neutral-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .neutral-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .swatch-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 var(--glint), var(--shadow-xs);
+      transition: transform 220ms var(--ease-silk), border-color 220ms var(--ease-silk), box-shadow 220ms var(--ease-silk);
+      text-align: left;
+      padding: 0;
+      color: inherit;
+      font-family: inherit;
+    }
+
+    .swatch-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--line-strong);
+      box-shadow: inset 0 1px 0 var(--glint), var(--shadow-panel);
+    }
+
+    .swatch-card:active {
+      transform: translateY(-1px) scale(0.99);
+    }
+
+    .swatch-card:focus-visible {
+      outline: none;
+      box-shadow: var(--shadow-focus);
+      border-color: var(--accent);
+    }
+
+    .swatch-well {
+      position: relative;
+      height: 112px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .swatch-well-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .swatch-step {
+      font-family: var(--font-data);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .copy-hint {
+      font-family: var(--font-data);
+      font-size: 10px;
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity 180ms ease, transform 180ms var(--ease-silk);
+    }
+
+    .swatch-card:hover .copy-hint {
+      opacity: 0.85;
+      transform: translateY(0);
+    }
+
+    .swatch-hex-large {
+      font-family: var(--font-data);
+      font-size: 17px;
+      font-weight: 640;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .swatch-body {
+      padding: 12px 13px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .swatch-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .swatch-name {
+      font-size: 13px;
+      font-weight: 620;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .swatch-role-tag {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .swatch-token {
+      font-family: var(--font-data);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .swatch-rgb {
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .swatch-contrast-row {
+      margin-top: auto;
+      padding-top: 7px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+    }
+
+    .wcag-pill {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      background: var(--surface-inset);
+      color: var(--ink-secondary);
+      border: 1px solid var(--line);
+    }
+
+    .wcag-pill.pass-aaa {
+      background: var(--sage-soft);
+      color: var(--sage);
+      border-color: color-mix(in srgb, var(--sage) 28%, transparent);
+    }
+
+    .wcag-pill.pass-aa {
+      background: var(--mist-soft);
+      color: var(--mist);
+      border-color: color-mix(in srgb, var(--mist) 28%, transparent);
+    }
+
+    /* ============================================================
+       区块 2：5 支莫兰迪情绪与拓扑能量色盘（主色 + 软底成对）
+       ============================================================ */
+    .morandi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1180px) {
+      .morandi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .morandi-grid { grid-template-columns: 1fr; }
+    }
+
+    .semantic-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: inset 0 1px 0 var(--glint), var(--shadow-soft);
+      transition: transform 220ms var(--ease-silk), border-color 220ms var(--ease-silk);
+    }
+
+    .semantic-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--line-strong);
+    }
+
+    .sem-main-chip {
+      appearance: none;
+      border: 0;
+      width: 100%;
+      height: 118px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+      color: #fafbfd;
+      font-family: inherit;
+      transition: filter 180ms ease;
+    }
+
+    .sem-main-chip:hover { filter: brightness(1.04); }
+
+    .sem-soft-chip {
+      appearance: none;
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      width: 100%;
+      padding: 10px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: filter 180ms ease;
+    }
+
+    .sem-soft-chip:hover { filter: brightness(0.98); }
+
+    .sem-meta {
+      padding: 13px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .sem-name {
+      font-size: 14px;
+      font-weight: 630;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .sem-en {
+      font-family: var(--font-data);
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .sem-usage {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .sem-tokens {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    /* ============================================================
+       区块 3：真实界面组件配色实景
+       ============================================================ */
+    .specimen-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 1.28fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 1040px) {
+      .specimen-grid { grid-template-columns: 1fr; }
+    }
+
+    .specimen-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .specimen-title {
+      font-size: 14px;
+      font-weight: 620;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .specimen-sub {
+      font-family: var(--font-data);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* 流澜 Logo 明暗实景卡 */
+    .logo-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .logo-specimen {
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface-inset);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .logo-specimen.dark-box {
+      background: #171a20;
+      border-color: rgba(240, 242, 246, 0.14);
+      color: #eceef2;
+      --logo-ink: #eceef2;
+      --logo-mid: #b3b8c2;
+      --logo-sheen: #bfb3a2;
+      --logo-sheen-bright: #f2ece3;
+      --logo-ring: rgba(236, 238, 242, 0.20);
+    }
+
+    .logo-specimen.light-box {
+      background: #fafbfd;
+      border-color: #dde0e5;
+      color: #181a1f;
+      --logo-ink: #181a1f;
+      --logo-mid: #4a4e57;
+      --logo-sheen: #9c8f7e;
+      --logo-sheen-bright: #e4ddd2;
+      --logo-ring: rgba(24, 26, 31, 0.18);
+    }
+
+    .logo-specimen-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-specimen-word {
+      font-size: 20px;
+      font-weight: 660;
+      letter-spacing: -0.03em;
+    }
+
+    .logo-specimen-tag {
+      font-family: var(--font-data);
+      font-size: 10.5px;
+      opacity: 0.72;
+      white-space: nowrap;
+    }
+
+    /* 按钮体系（含去亮蓝对比说明） */
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .zev-btn {
+      position: relative;
+      appearance: none;
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 540;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: transform 150ms var(--ease-silk), background-color 200ms var(--ease-silk), border-color 200ms ease, box-shadow 200ms ease;
+    }
+
+    .zev-btn:active { transform: scale(0.985); }
+    .zev-btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+
+    .zev-btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border: 1px solid transparent;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--shadow-xs);
+    }
+
+    .zev-btn-primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 22%, rgba(191, 179, 162, 0.28) 48%, transparent 72%);
+      transform: translateX(-120%);
+      transition: transform 640ms var(--ease-expo);
+      pointer-events: none;
+    }
+
+    .zev-btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .zev-btn-primary:hover::after {
+      transform: translateX(120%);
+    }
+
+    .zev-btn-secondary {
+      background: var(--surface-raised);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      box-shadow: inset 0 1px 0 var(--glint);
+    }
+
+    .zev-btn-secondary:hover {
+      border-color: var(--line-strong);
+      background: var(--surface);
+    }
+
+    .zev-btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+      border: 1px solid transparent;
+    }
+
+    .zev-btn-ghost:hover {
+      background: var(--surface-inset);
+      color: var(--ink);
+    }
+
+    .zev-btn-danger {
+      background: var(--clay);
+      color: #fafbfd;
+      border: 1px solid transparent;
+    }
+
+    .zev-btn-danger:hover { filter: brightness(1.06); }
+
+    .login-compare-box {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .compare-note {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .compare-note del {
+      font-family: var(--font-data);
+      color: var(--clay);
+      margin: 0 4px;
+      text-decoration-thickness: 1.5px;
+    }
+
+    /* 输入框与聚焦态 */
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .input-row { grid-template-columns: 1fr; }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 540;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .zev-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    }
+
+    .zev-input::placeholder { color: var(--ink-faint); }
+    .zev-input:focus,
+    .zev-input.is-focused-demo {
+      outline: none;
+      background: var(--surface-raised);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-focus);
+    }
+
+    /* 莫兰迪语义徽章行 */
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .morandi-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 560;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .morandi-badge .b-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* 模拟 ZevTable 高密度紧凑数据行 */
+    .zev-table-wrap {
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      background: var(--surface-raised);
+    }
+
+    .zev-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .zev-table thead th {
+      background: var(--surface-inset);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    .zev-table thead th.num,
+    .zev-table tbody td.num {
+      text-align: right;
+      font-family: var(--font-data);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zev-table tbody tr {
+      border-bottom: 1px solid var(--line);
+      transition: background-color 140ms ease;
+    }
+
+    .zev-table tbody tr:last-child { border-bottom: 0; }
+    .zev-table tbody tr:hover { background: var(--accent-soft); }
+
+    .zev-table tbody td {
+      padding: 9px 12px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .cell-muted { color: var(--ink-muted); font-family: var(--font-data); font-size: 11.5px; }
+
+    /* 莫兰迪游鱼微流线实景舞台 */
+    .koi-stage-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .koi-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .koi-legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .koi-toggle {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-inset);
+      border: 1px solid var(--line);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 540;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 180ms ease, border-color 180ms ease;
+    }
+
+    .koi-toggle:hover { border-color: var(--line-strong); color: var(--ink); }
+    .koi-toggle[aria-pressed="false"] { opacity: 0.44; }
+
+    .koi-bar {
+      width: 14px;
+      height: 3px;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+
+    .koi-canvas-box {
+      position: relative;
+      height: 156px;
+      border-radius: 15px;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(ellipse 70% 80% at 50% 50%, color-mix(in srgb, var(--mist) 8%, transparent), transparent 72%),
+        var(--surface-inset);
+      overflow: hidden;
+    }
+
+    #koi-flow-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--accent-fg);
+      font-size: 12.5px;
+      font-weight: 540;
+      box-shadow: 0 12px 32px rgba(17, 19, 23, 0.28);
+      transition: opacity 220ms var(--ease-silk), transform 220ms var(--ease-silk);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .toast code {
+      font-family: var(--font-data);
+      font-size: 12px;
+      opacity: 0.92;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- 顶部浮动眉栏：定型「流澜 · Flow Z」+ 亮/暗双模一键丝滑切换 -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-lockup" id="brand-lockup" title="Zev 官方品牌标志 · 流澜 Flow Z（悬停触发游鱼掠光）">
+          <!-- 直接内联 DOM 方案 01「流澜 · Flow Z」（严禁 <use>） -->
+          <svg class="zev-svg logo-flow" width="28" height="28" viewBox="0 0 64 64" fill="none" role="img" aria-label="Zev 流澜 Flow Z 标志">
+            <defs>
+              <linearGradient id="top-flow-ink" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="var(--logo-ink)" />
+                <stop offset="56%" stop-color="var(--logo-mid)" />
+                <stop offset="100%" stop-color="var(--logo-ink)" />
+              </linearGradient>
+              <linearGradient id="top-flow-sheen" x1="12" y1="14" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="var(--logo-sheen)" />
+                <stop offset="50%" stop-color="var(--logo-sheen-bright)" />
+                <stop offset="100%" stop-color="var(--logo-sheen)" />
+              </linearGradient>
+            </defs>
+            <path class="flow-under" d="M 15.5 23.8 C 25.5 22.8 34.5 22.8 40.5 23.2" stroke="var(--logo-ring)" stroke-width="2.2" stroke-linecap="round" />
+            <path class="flow-under" d="M 23.5 40.8 C 29.5 41.2 38.5 41.2 48.5 40.2" stroke="var(--logo-ring)" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M 12.5 16 C 24 14.2 38 14.2 48.2 14.8 C 52.2 15.1 53.5 18.4 50.6 21.4 L 13.4 42.6 C 10.5 45.6 11.8 48.9 15.8 49.2 C 26 49.8 40 49.8 51.5 48" stroke="url(#top-flow-ink)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round" />
+            <path class="flow-sheen" d="M 12.5 16 C 24 14.2 38 14.2 48.2 14.8 C 52.2 15.1 53.5 18.4 50.6 21.4 L 13.4 42.6 C 10.5 45.6 11.8 48.9 15.8 49.2 C 26 49.8 40 49.8 51.5 48" stroke="url(#top-flow-sheen)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="brand-wordmark">Zev</span>
+        </div>
+
+        <div class="brand-meta">
+          <h1 class="topbar-title">
+            月雾霜瓷 × 墨曜丝绒 · 交互式视觉色卡
+            <span class="version-tag">DESIGN v2.1</span>
+          </h1>
+          <p class="topbar-sub">零泛黄清透莫兰迪黑白灰 · 严格 B ≥ G ≥ R 色温校准 · 点击任意色卡即复制 Hex</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <span class="channel-pill" id="theme-indicator">
+          <span class="dot"></span>
+          <span id="indicator-text">B ≥ G ≥ R · 零黄偏校验通过</span>
+        </span>
+        <div class="segmented" role="group" aria-label="明暗主题切换">
+          <button class="seg-btn" id="btn-light" aria-pressed="true" type="button">月雾霜瓷 · 浅色</button>
+          <button class="seg-btn" id="btn-dark" aria-pressed="false" type="button">墨曜丝绒 · 深色</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 区块 1：10 阶零泛黄莫兰迪中性灰阶 + 海拔层级 -->
+    <section class="section" aria-labelledby="sec-neutral-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">01 · Neutral Scale &amp; Elevation</div>
+          <h2 class="section-title" id="sec-neutral-title">零泛黄莫兰迪中性灰阶（月雾霜瓷 × 墨曜丝绒）</h2>
+          <p class="section-desc">彻底去除米黄旧纸偏色，全灰阶严守 B ≥ G ≥ R 微冷银雾平衡，呼应登录页黑白双锦鲤的当代清透质感。</p>
+        </div>
+        <span class="section-meta" id="contrast-base-label">对比度基准：当前画布 #F3F4F6</span>
+      </div>
+
+      <!-- 当前主题 5 级表面海拔实景预览条 -->
+      <div class="elevation-strip" id="elevation-strip"></div>
+
+      <!-- 全套中性灰阶大块色卡 -->
+      <div class="neutral-grid" id="neutral-grid"></div>
+    </section>
+
+    <!-- 区块 2：5 支莫兰迪情绪与拓扑能量色盘 -->
+    <section class="section" aria-labelledby="sec-semantic-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">02 · Morandi Semantic &amp; Topology Energy</div>
+          <h2 class="section-title" id="sec-semantic-title">5 支低饱和莫兰迪语义与拓扑能量色盘</h2>
+          <p class="section-desc">同步降低土黄饱和度，以清雅灰调承托 Agent 编排流、工具算力、健康心跳、链路追踪与异常熔断；每支均含主色与柔浅底色（soft）。</p>
+        </div>
+        <span class="section-meta">点击主色块或软底色条均可复制色值</span>
+      </div>
+
+      <div class="morandi-grid" id="morandi-grid"></div>
+    </section>
+
+    <!-- 区块 3：真实界面组件配色实景 -->
+    <section class="section" aria-labelledby="sec-specimen-title">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">03 · Live UI Specimen</div>
+          <h2 class="section-title" id="sec-specimen-title">真实界面组件配色实景验证</h2>
+          <p class="section-desc">在同一页面中实景检验流澜 Logo、墨曜/月银主按钮（去亮蓝）、输入框聚焦态、莫兰迪语义徽章、紧凑表格与游鱼拓扑微流线。</p>
+        </div>
+        <span class="section-meta">切换右上角明/暗模式实时核对双模质感</span>
+      </div>
+
+      <div class="specimen-grid">
+        <!-- 左实景卡：流澜 Logo 双态 + 按钮与表单控件 -->
+        <div class="panel">
+          <div class="specimen-head">
+            <h3 class="specimen-title">流澜 · Flow Z 实景、墨曜主按钮与输入框聚焦态</h3>
+            <span class="specimen-sub">Logo 定型 · 零默认亮蓝</span>
+          </div>
+
+          <div class="logo-pair">
+            <div class="logo-specimen light-box" title="月雾霜瓷浅色实景 · 悬停触发燕麦铂银掠光">
+              <div class="logo-specimen-left">
+                <svg class="zev-svg logo-flow" width="34" height="34" viewBox="0 0 64 64" fill="none" role="img" aria-label="Zev 浅色流澜标志">
+                  <defs>
+                    <linearGradient id="spec-light-ink" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="var(--logo-ink)" />
+                      <stop offset="56%" stop-color="var(--logo-mid)" />
+                      <stop offset="100%" stop-color="var(--logo-ink)" />
+                    </linearGradient>
+                    <linearGradient id="spec-light-sheen" x1="12" y1="14" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="var(--logo-sheen)" />
+                      <stop offset="50%" stop-color="var(--logo-sheen-bright)" />
+                      <stop offset="100%" stop-color="var(--logo-sheen)" />
+                    </linearGradient>
+                  </defs>
+                  <path class="flow-under" d="M 15.5 23.8 C 25.5 22.8 34.5 22.8 40.5 23.2" stroke="var(--logo-ring)" stroke-width="2.2" stroke-linecap="round" />
+                  <path class="flow-under" d="M 23.5 40.8 C 29.5 41.2 38.5 41.2 48.5 40.2" stroke="var(--logo-ring)" stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M 12.5 16 C 24 14.2 38 14.2 48.2 14.8 C 52.2 15.1 53.5 18.4 50.6 21.4 L 13.4 42.6 C 10.5 45.6 11.8 48.9 15.8 49.2 C 26 49.8 40 49.8 51.5 48" stroke="url(#spec-light-ink)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <path class="flow-sheen" d="M 12.5 16 C 24 14.2 38 14.2 48.2 14.8 C 52.2 15.1 53.5 18.4 50.6 21.4 L 13.4 42.6 C 10.5 45.6 11.8 48.9 15.8 49.2 C 26 49.8 40 49.8 51.5 48" stroke="url(#spec-light-sheen)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="logo-specimen-word">Zev</span>
+              </div>
+              <span class="logo-specimen-tag">Light · #FAFBFD</span>
+            </div>
+
+            <div class="logo-specimen dark-box" title="墨曜丝绒深色实景 · 悬停触发燕麦铂银掠光">
+              <div class="logo-specimen-left">
+                <svg class="zev-svg logo-flow" width="34" height="34" viewBox="0 0 64 64" fill="none" role="img" aria-label="Zev 深色流澜标志">
+                  <defs>
+                    <linearGradient id="spec-dark-ink" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="var(--logo-ink)" />
+                      <stop offset="56%" stop-color="var(--logo-mid)" />
+                      <stop offset="100%" stop-color="var(--logo-ink)" />
+                    </linearGradient>
+                    <linearGradient id="spec-dark-sheen" x1="12" y1="14" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="var(--logo-sheen)" />
+                      <stop offset="50%" stop-color="var(--logo-sheen-bright)" />
+                      <stop offset="100%" stop-color="var(--logo-sheen)" />
+                    </linearGradient>
+                  </defs>
+                  <path class="flow-under" d="M 15.5 23.8 C 25.5 22.8 34.5 22.8 40.5 23.2" stroke="var(--logo-ring)" stroke-width="2.2" stroke-linecap="round" />
+                  <path class="flow-under" d="M 23.5 40.8 C 29.5 41.2 38.5 41.2 48.5 40.2" stroke="var(--logo-ring)" stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M 12.5 16 C 24 14.2 38 14.2 48.2 14.8 C 52.2 15.1 53.5 18.4 50.6 21.4 L 13.4 42.6 C 10.5 45.6 11.8 48.9 15.8 49.2 C 26 49.8 40 49.8 51.5 48" stroke="url(#spec-dark-ink)" stroke-width="9.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <path class="flow-sheen" d="M 12.5 16 C 24 14.2 38 14.2 48.2 14.8 C 52.2 15.1 53.5 18.4 50.6 21.4 L 13.4 42.6 C 10.5 45.6 11.8 48.9 15.8 49.2 C 26 49.8 40 49.8 51.5 48" stroke="url(#spec-dark-sheen)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="logo-specimen-word">Zev</span>
+              </div>
+              <span class="logo-specimen-tag">Dark · #171A20</span>
+            </div>
+          </div>
+
+          <div class="login-compare-box">
+            <div class="compare-note">
+              登录主按钮已彻底移除<del>#2563EB 亮蓝</del>，改用墨曜/月银高定主按钮 + 燕麦铂银丝绸扫光
+            </div>
+            <button class="zev-btn zev-btn-primary" type="button">登录 Zev 工作台</button>
+          </div>
+
+          <div class="btn-row">
+            <button class="zev-btn zev-btn-primary" type="button">新建智能体编排</button>
+            <button class="zev-btn zev-btn-secondary" type="button">导出审计快照</button>
+            <button class="zev-btn zev-btn-ghost" type="button">取消筛选</button>
+            <button class="zev-btn zev-btn-danger" type="button">触发熔断回退</button>
+          </div>
+
+          <div class="input-row">
+            <div>
+              <label class="field-label" for="demo-input-1">常规输入框（Surface Inset）</label>
+              <input class="zev-input" id="demo-input-1" type="text" placeholder="检索智能体 ID、节点或链路..." />
+            </div>
+            <div>
+              <label class="field-label" for="demo-input-2">聚焦态示范（墨曜/月银焦点环）</label>
+              <input class="zev-input is-focused-demo" id="demo-input-2" type="text" value="zev-agent-orchestrator-01" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 右实景卡：莫兰迪语义徽章 + 模拟 ZevTable 高密度数据行 -->
+        <div class="panel">
+          <div class="specimen-head">
+            <h3 class="specimen-title">莫兰迪语义徽章与 ZevTable 高密度数据行</h3>
+            <span class="specimen-sub">Compact 38px · tabular-nums</span>
+          </div>
+
+          <div class="badge-row">
+            <span class="morandi-badge" style="color:var(--sage);background:var(--sage-soft);border-color:color-mix(in srgb, var(--sage) 24%, transparent);">
+              <span class="b-dot" style="background:var(--sage);"></span>在线健康
+            </span>
+            <span class="morandi-badge" style="color:var(--mist);background:var(--mist-soft);border-color:color-mix(in srgb, var(--mist) 24%, transparent);">
+              <span class="b-dot" style="background:var(--mist);"></span>Agent 编排中
+            </span>
+            <span class="morandi-badge" style="color:var(--sand);background:var(--sand-soft);border-color:color-mix(in srgb, var(--sand) 26%, transparent);">
+              <span class="b-dot" style="background:var(--sand);"></span>工具算力调度
+            </span>
+            <span class="morandi-badge" style="color:var(--plum);background:var(--plum-soft);border-color:color-mix(in srgb, var(--plum) 24%, transparent);">
+              <span class="b-dot" style="background:var(--plum);"></span>事件审计追踪
+            </span>
+            <span class="morandi-badge" style="color:var(--clay);background:var(--clay-soft);border-color:color-mix(in srgb, var(--clay) 24%, transparent);">
+              <span class="b-dot" style="background:var(--clay);"></span>上游熔断告警
+            </span>
+          </div>
+
+          <div class="zev-table-wrap">
+            <table class="zev-table" aria-label="ZevTable 紧凑数据行预览">
+              <thead>
+                <tr>
+                  <th>枢纽节点</th>
+                  <th>流向角色</th>
+                  <th>运行状态</th>
+                  <th class="num">P95 延迟</th>
+                  <th class="num">最近心跳</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>编排中枢</strong></td>
+                  <td class="cell-muted">core-gateway</td>
+                  <td>
+                    <span class="morandi-badge" style="color:var(--sage);background:var(--sage-soft);">
+                      <span class="b-dot" style="background:var(--sage);"></span>健康
+                    </span>
+                  </td>
+                  <td class="num">14 ms</td>
+                  <td class="num cell-muted">12s 前</td>
+                </tr>
+                <tr>
+                  <td><strong>策略智能体</strong></td>
+                  <td class="cell-muted">agent-planner</td>
+                  <td>
+                    <span class="morandi-badge" style="color:var(--mist);background:var(--mist-soft);">
+                      <span class="b-dot" style="background:var(--mist);"></span>编排中
+                    </span>
+                  </td>
+                  <td class="num">42 ms</td>
+                  <td class="num cell-muted">28s 前</td>
+                </tr>
+                <tr>
+                  <td><strong>工具算力池</strong></td>
+                  <td class="cell-muted">mcp-sandbox</td>
+                  <td>
+                    <span class="morandi-badge" style="color:var(--sand);background:var(--sand-soft);">
+                      <span class="b-dot" style="background:var(--sand);"></span>轻载提醒
+                    </span>
+                  </td>
+                  <td class="num">28 ms</td>
+                  <td class="num cell-muted">1m 前</td>
+                </tr>
+                <tr>
+                  <td><strong>熔断哨兵</strong></td>
+                  <td class="cell-muted">guard-fallback</td>
+                  <td>
+                    <span class="morandi-badge" style="color:var(--clay);background:var(--clay-soft);">
+                      <span class="b-dot" style="background:var(--clay);"></span>已回退 4 次
+                    </span>
+                  </td>
+                  <td class="num">63 ms</td>
+                  <td class="num cell-muted">4m 前</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部全宽实景卡：莫兰迪游鱼微流线预览 -->
+      <div class="panel koi-stage-panel">
+        <div class="koi-toolbar">
+          <div>
+            <h3 class="specimen-title">莫兰迪游鱼微流线预览（拓扑能量色实景）</h3>
+            <span class="specimen-sub">呼应登录页黑白双锦鲤水脉 · 点击右侧图例可单独显隐各条流线</span>
+          </div>
+          <div class="koi-legend" id="koi-legend"></div>
+        </div>
+        <div class="koi-canvas-box">
+          <canvas id="koi-flow-canvas" aria-label="莫兰迪游鱼微流线实时预览画布"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 精致复制提示 Toast -->
+  <div class="toast" id="copy-toast" role="status" aria-live="polite">
+    <span class="toast-dot" id="toast-dot"></span>
+    <span id="toast-msg">已复制</span>
+    <code id="toast-code"></code>
+  </div>
+
+  <script>
+    (() => {
+      const NEUTRAL_SCALE = [
+        { step: "50",  hex: "#FDFDFE", name: "霜瓷高光白", token: "--color-ink-50",  role: "浅色高光 / 悬浮亮面" },
+        { step: "100", hex: "#FAFBFD", name: "微冷柔瓷白", token: "--color-ink-100", role: "浅色基础面板 Surface" },
+        { step: "150", hex: "#F3F4F6", name: "月雾霜瓷灰", token: "--color-ink-150", role: "浅色整页画布 Canvas" },
+        { step: "200", hex: "#E9ECEF", name: "银雾嵌入槽", token: "--color-ink-200", role: "输入框与 KPI 底槽 Inset" },
+        { step: "300", hex: "#DDE0E5", name: "霜银发丝线", token: "--color-ink-300", role: "浅色 1px 主边框 Line" },
+        { step: "400", hex: "#C5CAD2", name: "强调霜银线", token: "--color-ink-400", role: "悬浮与聚焦前边框" },
+        { step: "500", hex: "#9CA2AE", name: "浅月雾灰",   token: "--color-ink-500", role: "浅色微弱提示 / 禁用态" },
+        { step: "600", hex: "#727782", name: "烟银辅助灰", token: "--color-ink-600", role: "浅色辅助说明 / 时间戳" },
+        { step: "700", hex: "#4A4E57", name: "深烟银灰",   token: "--color-ink-700", role: "浅色次级正文 Secondary" },
+        { step: "800", hex: "#1F232B", name: "曜石浮面",   token: "--color-ink-800", role: "深色悬浮层 Raised" },
+        { step: "850", hex: "#171A20", name: "墨曜暗面",   token: "--color-ink-850", role: "深色基础面板 Surface" },
+        { step: "900", hex: "#181A1F", name: "墨曜主墨",   token: "--color-ink-900", role: "浅色主文字 / 主按钮" },
+        { step: "950", hex: "#111317", name: "墨曜丝绒",   token: "--color-ink-950", role: "深色整页画布 Canvas" },
+      ];
+
+      const DARK_INK_EXTRAS = [
+        { step: "D-Ink",  hex: "#ECEEF2", name: "羊脂月银", token: "--color-ink (dark)",           role: "深色主文字 / 主按钮" },
+        { step: "D-Sec",  hex: "#B3B8C2", name: "月银次文", token: "--color-ink-secondary (dark)", role: "深色次级正文" },
+      ];
+
+      const ELEVATIONS = {
+        light: [
+          { lv: "E0 画布", name: "月雾霜瓷", token: "--color-canvas",         hex: "#F3F4F6", bg: "#F3F4F6" },
+          { lv: "E1 基础", name: "微冷瓷白", token: "--color-surface",        hex: "#FAFBFD", bg: "#FAFBFD" },
+          { lv: "E2 嵌槽", name: "银雾凹槽", token: "--color-surface-inset",  hex: "#E9ECEF", bg: "#E9ECEF" },
+          { lv: "E3 浮面", name: "霜瓷高光", token: "--color-surface-raised", hex: "#FDFDFE", bg: "#FDFDFE" },
+          { lv: "焦点墨色", name: "墨曜主色", token: "--color-accent",         hex: "#181A1F", bg: "#181A1F", invert: true },
+        ],
+        dark: [
+          { lv: "E0 画布", name: "墨曜丝绒", token: "--color-canvas",         hex: "#111317", bg: "#111317" },
+          { lv: "E1 基础", name: "墨曜暗面", token: "--color-surface",        hex: "#171A20", bg: "#171A20" },
+          { lv: "E2 嵌槽", name: "曜石深槽", token: "--color-surface-inset",  hex: "#13161B", bg: "#13161B" },
+          { lv: "E3 浮面", name: "曜石浮面", token: "--color-surface-raised", hex: "#1F232B", bg: "#1F232B" },
+          { lv: "焦点月银", name: "羊脂月银", token: "--color-accent",         hex: "#ECEEF2", bg: "#ECEEF2", invert: true },
+        ],
+      };
+
+      const MORANDI_PALETTE = [
+        {
+          key: "mist",
+          name: "雾霾蓝灰",
+          en: "Mist Blue",
+          token: "--color-morandi-mist",
+          softToken: "--color-morandi-mist-soft",
+          light: "#627D98",
+          lightSoft: "#E8EEF4",
+          dark: "#87A5C2",
+          darkSoft: "rgba(135,165,194,0.16)",
+          darkSoftHex: "#242E39",
+          usage: "Agent 编排流、主路由、信息提示与登录趋势。",
+        },
+        {
+          key: "sand",
+          name: "燕麦铂银",
+          en: "Platinum Sand",
+          token: "--color-morandi-sand",
+          softToken: "--color-morandi-sand-soft",
+          light: "#9C8F7E",
+          lightSoft: "#F0EEEB",
+          dark: "#BFB3A2",
+          darkSoft: "rgba(191,179,162,0.16)",
+          darkSoftHex: "#2D2C2B",
+          usage: "工具算力流、高定掠光、轻度退化提醒与业务操作。",
+        },
+        {
+          key: "sage",
+          name: "烟青鼠尾草",
+          en: "Smoke Sage",
+          token: "--color-morandi-sage",
+          softToken: "--color-morandi-sage-soft",
+          light: "#62877B",
+          lightSoft: "#E6EFEA",
+          dark: "#84ADA0",
+          darkSoft: "rgba(132,173,160,0.16)",
+          darkSoftHex: "#232F2D",
+          usage: "健康在线、运行成功、完成态与 24h 正常心跳。",
+        },
+        {
+          key: "plum",
+          name: "暮雾灰紫",
+          en: "Dusk Plum",
+          token: "--color-morandi-plum",
+          softToken: "--color-morandi-plum-soft",
+          light: "#7F7796",
+          lightSoft: "#ECEAF3",
+          dark: "#A29ABA",
+          darkSoft: "rgba(162,154,186,0.16)",
+          darkSoftHex: "#292935",
+          usage: "事件总线、链路追踪与系统审计持久化流向。",
+        },
+        {
+          key: "clay",
+          name: "灰玫瑰陶红",
+          en: "Rose Clay",
+          token: "--color-morandi-clay",
+          softToken: "--color-morandi-clay-soft",
+          light: "#B26A6A",
+          lightSoft: "#F5E9E9",
+          dark: "#D18B8B",
+          darkSoft: "rgba(209,139,139,0.17)",
+          darkSoftHex: "#34272A",
+          usage: "异常故障、失败趋势、熔断回退与高危破坏操作。",
+        },
+      ];
+
+      let currentTheme = "light";
+      let toastTimer = null;
+
+      function hexToRgb(hex) {
+        const clean = hex.replace("#", "").trim();
+        return [
+          parseInt(clean.slice(0, 2), 16),
+          parseInt(clean.slice(2, 4), 16),
+          parseInt(clean.slice(4, 6), 16),
+        ];
+      }
+
+      function relativeLuminance(rgb) {
+        const toLin = (c) => {
+          const s = c / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * toLin(rgb[0]) + 0.7152 * toLin(rgb[1]) + 0.0722 * toLin(rgb[2]);
+      }
+
+      function contrastRatio(hexA, hexB) {
+        const l1 = relativeLuminance(hexToRgb(hexA));
+        const l2 = relativeLuminance(hexToRgb(hexB));
+        const lighter = Math.max(l1, l2);
+        const darker = Math.min(l1, l2);
+        return (lighter + 0.05) / (darker + 0.05);
+      }
+
+      function showToast(label, colorVal, swatchColor) {
+        const toast = document.getElementById("copy-toast");
+        document.getElementById("toast-dot").style.background = swatchColor || colorVal;
+        document.getElementById("toast-msg").textContent = `已复制 ${label}`;
+        document.getElementById("toast-code").textContent = colorVal;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+      }
+
+      function copyColor(value, label, swatchColor) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).catch(() => {});
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = value;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (_) {}
+          document.body.removeChild(ta);
+        }
+        showToast(label, value, swatchColor);
+      }
+
+      function renderElevations() {
+        const items = ELEVATIONS[currentTheme];
+        const root = document.getElementById("elevation-strip");
+        root.innerHTML = items.map((it) => {
+          const fg = it.invert ? (currentTheme === "light" ? "#FAFBFD" : "#111317") : "var(--ink)";
+          const sub = it.invert ? (currentTheme === "light" ? "rgba(250,251,253,0.72)" : "rgba(17,19,23,0.68)") : "var(--ink-muted)";
+          return `
+            <div class="elev-card" data-copy="${it.hex}" data-label="${it.name}" style="background:${it.bg};color:${fg};">
+              <div class="elev-top">
+                <span class="elev-badge" style="color:${fg};background:${it.invert ? "rgba(128,136,152,0.22)" : ""};">${it.lv}</span>
+                <span class="elev-hex" style="color:${sub};">${it.hex}</span>
+              </div>
+              <div class="elev-name" style="color:${fg};">${it.name}</div>
+              <div class="elev-token" style="color:${sub};">${it.token}</div>
+            </div>
+          `;
+        }).join("");
+
+        root.querySelectorAll(".elev-card").forEach((el) => {
+          el.addEventListener("click", () => copyColor(el.dataset.copy, el.dataset.label, el.dataset.copy));
+        });
+      }
+
+      function renderNeutralGrid() {
+        const baseBg = currentTheme === "light" ? "#F3F4F6" : "#111317";
+        document.getElementById("contrast-base-label").textContent =
+          `对比度基准：当前画布 ${baseBg}（${currentTheme === "light" ? "月雾霜瓷" : "墨曜丝绒"}）`;
+
+        const list = [...NEUTRAL_SCALE, ...DARK_INK_EXTRAS];
+        const root = document.getElementById("neutral-grid");
+
+        root.innerHTML = list.map((item) => {
+          const rgb = hexToRgb(item.hex);
+          const lum = relativeLuminance(rgb);
+          const onWellFg = lum > 0.42 ? "#181A1F" : "#ECEEF2";
+          const onWellPillBg = lum > 0.42 ? "rgba(24,26,31,0.08)" : "rgba(236,238,242,0.14)";
+          const ratio = contrastRatio(item.hex, baseBg);
+          const ratioStr = `${ratio.toFixed(2)}:1`;
+          const wcagClass = ratio >= 7 ? "pass-aaa" : (ratio >= 4.5 ? "pass-aa" : "");
+          const wcagLabel = ratio >= 7 ? "AAA" : (ratio >= 4.5 ? "AA" : (ratio >= 3 ? "UI 3:1" : "表面/线条"));
+          const coolOk = rgb[2] >= rgb[1] && rgb[1] >= rgb[0];
+
+          return `
+            <button class="swatch-card" type="button" data-hex="${item.hex}" data-name="${item.name}">
+              <div class="swatch-well" style="background:${item.hex};color:${onWellFg};">
+                <div class="swatch-well-top">
+                  <span class="swatch-step" style="background:${onWellPillBg};color:${onWellFg};">${item.step}</span>
+                  <span class="copy-hint">点击复制</span>
+                </div>
+                <div class="swatch-hex-large">${item.hex}</div>
+              </div>
+              <div class="swatch-body">
+                <div class="swatch-title-row">
+                  <span class="swatch-name">${item.name}</span>
+                  <span class="swatch-role-tag">${coolOk ? "B≥G≥R" : "中性"}</span>
+                </div>
+                <div class="swatch-token">${item.token}</div>
+                <div class="swatch-rgb">
+                  <span>RGB ${rgb.join(", ")}</span>
+                </div>
+                <div class="swatch-contrast-row">
+                  <span>对比 ${ratioStr}</span>
+                  <span class="wcag-pill ${wcagClass}">${wcagLabel}</span>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        root.querySelectorAll(".swatch-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            copyColor(card.dataset.hex, card.dataset.name, card.dataset.hex);
+          });
+        });
+      }
+
+      function renderMorandiGrid() {
+        const isDark = currentTheme === "dark";
+        const baseBg = isDark ? "#111317" : "#FAFBFD";
+        const root = document.getElementById("morandi-grid");
+
+        root.innerHTML = MORANDI_PALETTE.map((m) => {
+          const activeHex = isDark ? m.dark : m.light;
+          const activeSoft = isDark ? m.darkSoft : m.lightSoft;
+          const activeSoftDisplay = isDark ? m.darkSoft : m.lightSoft;
+          const rgb = hexToRgb(activeHex);
+          const lum = relativeLuminance(rgb);
+          const textColor = lum > 0.42 ? "#111317" : "#FAFBFD";
+          const ratio = contrastRatio(activeHex, baseBg).toFixed(2);
+
+          return `
+            <article class="semantic-card">
+              <button class="sem-main-chip" type="button" data-copy="${activeHex}" data-label="${m.name}" style="background:${activeHex};color:${textColor};">
+                <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                  <span style="font-family:var(--font-data);font-size:11px;font-weight:600;opacity:0.86;">${isDark ? "DARK ACTIVE" : "LIGHT ACTIVE"}</span>
+                  <span style="font-family:var(--font-data);font-size:10.5px;opacity:0.84;">${ratio}:1</span>
+                </div>
+                <div>
+                  <div style="font-family:var(--font-data);font-size:18px;font-weight:650;letter-spacing:-0.02em;">${activeHex}</div>
+                  <div style="font-family:var(--font-data);font-size:10.5px;opacity:0.82;">RGB ${rgb.join(", ")}</div>
+                </div>
+              </button>
+
+              <button class="sem-soft-chip" type="button" data-copy="${activeSoft}" data-label="${m.name} Soft" data-swatch="${activeHex}" style="background:${activeSoft};color:${activeHex};">
+                <span style="font-size:11px;font-weight:600;white-space:nowrap;">soft 柔底</span>
+                <span style="font-family:var(--font-data);font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap;">${activeSoftDisplay}</span>
+              </button>
+
+              <div class="sem-meta">
+                <div class="sem-name">
+                  <span>${m.name}</span>
+                  <span class="sem-en">${m.en}</span>
+                </div>
+                <p class="sem-usage">${m.usage}</p>
+                <div class="sem-tokens">
+                  <span>${m.token}</span>
+                  <span>浅 ${m.light} · 深 ${m.dark}</span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        root.querySelectorAll("button[data-copy]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            copyColor(btn.dataset.copy, btn.dataset.label, btn.dataset.swatch || btn.dataset.copy);
+          });
+        });
+      }
+
+      /* ============================================================
+         莫兰迪游鱼微流线 Canvas 实景预览（带图例显隐 & 失焦自动休眠）
+         ============================================================ */
+      const FLOWS = [
+        { key: "mist", label: "Agent 编排流", yRatio: 0.24, amp: 14, speed: 0.24, visible: true },
+        { key: "sand", label: "工具算力流",   yRatio: 0.42, amp: 16, speed: 0.21, visible: true },
+        { key: "sage", label: "健康心跳流",   yRatio: 0.59, amp: 12, speed: 0.19, visible: true },
+        { key: "plum", label: "事件追踪流",   yRatio: 0.74, amp: 13, speed: 0.22, visible: true },
+        { key: "clay", label: "异常回退流",   yRatio: 0.87, amp: 9,  speed: 0.27, visible: true },
+      ];
+
+      function renderKoiLegend() {
+        const root = document.getElementById("koi-legend");
+        root.innerHTML = FLOWS.map((f) => `
+          <button class="koi-toggle" type="button" data-flow="${f.key}" aria-pressed="${f.visible}">
+            <span class="koi-bar" style="background:var(--${f.key});"></span>
+            <span>${f.label}</span>
+          </button>
+        `).join("");
+
+        root.querySelectorAll(".koi-toggle").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = FLOWS.find((item) => item.key === btn.dataset.flow);
+            if (!target) return;
+            target.visible = !target.visible;
+            btn.setAttribute("aria-pressed", String(target.visible));
+          });
+        });
+      }
+
+      const koiCanvas = document.getElementById("koi-flow-canvas");
+      const koiCtx = koiCanvas.getContext("2d");
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let cw = 1200, ch = 156;
+
+      function resizeKoi() {
+        const rect = koiCanvas.parentElement.getBoundingClientRect();
+        cw = Math.max(300, rect.width);
+        ch = Math.max(120, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        koiCanvas.width = Math.round(cw * dpr);
+        koiCanvas.height = Math.round(ch * dpr);
+        koiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      new ResizeObserver(resizeKoi).observe(koiCanvas.parentElement);
+      resizeKoi();
+
+      function getFlowRgb(key) {
+        const isDark = currentTheme === "dark";
+        const map = {
+          mist: isDark ? [135, 165, 194] : [98, 125, 152],
+          sand: isDark ? [191, 179, 162] : [156, 143, 126],
+          sage: isDark ? [132, 173, 160] : [98, 135, 123],
+          plum: isDark ? [162, 154, 186] : [127, 119, 150],
+          clay: isDark ? [209, 139, 139] : [178, 106, 106],
+        };
+        return map[key] || [98, 125, 152];
+      }
+
+      function drawKoiStreams(tSec) {
+        koiCtx.clearRect(0, 0, cw, ch);
+        const isDark = currentTheme === "dark";
+        const padX = 28;
+        const spanW = cw - padX * 2;
+
+        // 微妙水墨参考节点圆环（左右端点）
+        FLOWS.forEach((f, idx) => {
+          if (!f.visible) return;
+          const rgb = getFlowRgb(f.key);
+          const baseY = ch * f.yRatio;
+          const evalY = (u) => baseY + Math.sin(u * Math.PI * 2 + idx * 0.9 + tSec * 0.55) * f.amp * Math.sin(u * Math.PI);
+
+          // 柔和基础流轨
+          koiCtx.beginPath();
+          const steps = 48;
+          for (let s = 0; s <= steps; s++) {
+            const u = s / steps;
+            const x = padX + u * spanW;
+            const y = evalY(u);
+            if (s === 0) koiCtx.moveTo(x, y);
+            else koiCtx.lineTo(x, y);
+          }
+          koiCtx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${isDark ? 0.24 : 0.30})`;
+          koiCtx.lineWidth = 1.3;
+          koiCtx.stroke();
+
+          // 端点锚点小圆
+          [0, 1].forEach((endU) => {
+            koiCtx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.75)`;
+            koiCtx.beginPath();
+            koiCtx.arc(padX + endU * spanW, evalY(endU), 3, 0, Math.PI * 2);
+            koiCtx.fill();
+          });
+
+          // 游鱼渐隐彗尾
+          for (let k = 0; k < 2; k++) {
+            const headU = ((tSec * f.speed) + idx * 0.19 + k * 0.5) % 1;
+            const tailSteps = 18;
+            const tailLen = 0.14;
+            let prev = null;
+            for (let s = 0; s <= tailSteps; s++) {
+              const frac = s / tailSteps;
+              const u = headU - frac * tailLen;
+              if (u < 0 || u > 1) { prev = null; continue; }
+              const pt = { x: padX + u * spanW, y: evalY(u) };
+              if (prev) {
+                const prof = Math.pow(1 - frac, 1.5);
+                koiCtx.beginPath();
+                koiCtx.moveTo(prev.x, prev.y);
+                koiCtx.lineTo(pt.x, pt.y);
+                koiCtx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(prof * 0.94).toFixed(3)})`;
+                koiCtx.lineWidth = Math.max(0.8, 3.8 * prof);
+                koiCtx.lineCap = "round";
+                koiCtx.stroke();
+              }
+              if (s === 0) {
+                const g = koiCtx.createRadialGradient(pt.x, pt.y, 0.5, pt.x, pt.y, 8);
+                g.addColorStop(0, isDark ? "rgba(242,245,250,0.95)" : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.95)`);
+                g.addColorStop(0.5, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.42)`);
+                g.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+                koiCtx.fillStyle = g;
+                koiCtx.beginPath();
+                koiCtx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+                koiCtx.fill();
+              }
+              prev = pt;
+            }
+          }
+        });
+      }
+
+      let rafId = null;
+      let pageVisible = !document.hidden;
+      const startTime = performance.now();
+
+      function loop(now) {
+        rafId = null;
+        if (!pageVisible) return;
+        const sec = reducedMotion ? 1.4 : (now - startTime) / 1000;
+        drawKoiStreams(sec);
+        if (!reducedMotion) rafId = requestAnimationFrame(loop);
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        pageVisible = !document.hidden;
+        if (pageVisible && rafId == null) rafId = requestAnimationFrame(loop);
+      });
+
+      /* 主题切换 */
+      const btnLight = document.getElementById("btn-light");
+      const btnDark = document.getElementById("btn-dark");
+      function setTheme(theme) {
+        currentTheme = theme;
+        document.documentElement.setAttribute("data-theme", theme);
+        btnLight.setAttribute("aria-pressed", String(theme === "light"));
+        btnDark.setAttribute("aria-pressed", String(theme === "dark"));
+        renderElevations();
+        renderNeutralGrid();
+        renderMorandiGrid();
+        if (reducedMotion) drawKoiStreams(1.4);
+      }
+
+      btnLight.addEventListener("click", () => setTheme("light"));
+      btnDark.addEventListener("click", () => setTheme("dark"));
+
+      /* 初始化 */
+      renderKoiLegend();
+      setTheme("light");
+      rafId = requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
