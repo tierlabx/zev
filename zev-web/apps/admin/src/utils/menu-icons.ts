@@ -10,7 +10,18 @@ import { MessageSquare } from "@zev/ui/components/animate-ui/icons/message-squar
 import { Settings } from "@zev/ui/components/animate-ui/icons/settings";
 import { ShieldCheck } from "@zev/ui/components/animate-ui/icons/shield-check";
 import { Users } from "@zev/ui/components/animate-ui/icons/users";
-import { Bot, Building2, Cpu, Database, FlaskConical, Sparkles, Terminal } from "lucide-react";
+import {
+	Bot,
+	Building2,
+	Cloud,
+	Cpu,
+	Database,
+	FlaskConical,
+	FolderOpen,
+	HardDrive,
+	Sparkles,
+	Terminal,
+} from "lucide-react";
 import type { ComponentType } from "react";
 
 /**
@@ -52,6 +63,9 @@ const iconMap: Record<string, MenuIcon> = {
 	activity: Activity,
 	flask: FlaskConical,
 	sparkles: Sparkles,
+	"hard-drive": HardDrive,
+	"folder-open": FolderOpen,
+	cloud: Cloud,
 };
 
 /**
@@ -82,6 +96,9 @@ export const MENU_ICON_OPTIONS: readonly MenuIconOption[] = [
 	{ name: "scroll-text", icon: FileText },
 	{ name: "log-in", icon: LogIn },
 	{ name: "database", icon: Database },
+	{ name: "hard-drive", icon: HardDrive },
+	{ name: "folder-open", icon: FolderOpen },
+	{ name: "cloud", icon: Cloud },
 ];
 
 /**

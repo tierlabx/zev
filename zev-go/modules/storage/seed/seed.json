@@ -1,0 +1,159 @@
+{
+  "grant_roles": ["admin"],
+  "menus": [
+    {
+      "id": 60,
+      "parent_id": 0,
+      "name": "文件存储",
+      "path": "/storage",
+      "component": "Layout",
+      "icon": "hard-drive",
+      "sort": 4,
+      "type": "M",
+      "perms": ""
+    },
+    {
+      "id": 61,
+      "parent_id": 60,
+      "name": "文件中心",
+      "path": "files",
+      "component": "storage/files/index",
+      "icon": "folder-open",
+      "sort": 1,
+      "type": "C",
+      "perms": "storage:file:list"
+    },
+    {
+      "id": 62,
+      "parent_id": 60,
+      "name": "存储配置",
+      "path": "config",
+      "component": "storage/config/index",
+      "icon": "database",
+      "sort": 2,
+      "type": "C",
+      "perms": "storage:config:list"
+    },
+    {
+      "id": 63,
+      "parent_id": 61,
+      "name": "上传文件",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 1,
+      "type": "F",
+      "perms": "storage:file:upload"
+    },
+    {
+      "id": 64,
+      "parent_id": 61,
+      "name": "编辑文件",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 2,
+      "type": "F",
+      "perms": "storage:file:update"
+    },
+    {
+      "id": 65,
+      "parent_id": 61,
+      "name": "删除文件",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 3,
+      "type": "F",
+      "perms": "storage:file:delete"
+    },
+    {
+      "id": 66,
+      "parent_id": 61,
+      "name": "下载与分享",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 4,
+      "type": "F",
+      "perms": "storage:file:download"
+    },
+    {
+      "id": 67,
+      "parent_id": 61,
+      "name": "文件夹管理",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 5,
+      "type": "F",
+      "perms": "storage:folder:manage"
+    },
+    {
+      "id": 68,
+      "parent_id": 61,
+      "name": "标签管理",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 6,
+      "type": "F",
+      "perms": "storage:tag:manage"
+    },
+    {
+      "id": 69,
+      "parent_id": 62,
+      "name": "新增存储配置",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 1,
+      "type": "F",
+      "perms": "storage:config:create"
+    },
+    {
+      "id": 70,
+      "parent_id": 62,
+      "name": "修改存储配置",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 2,
+      "type": "F",
+      "perms": "storage:config:update"
+    },
+    {
+      "id": 71,
+      "parent_id": 62,
+      "name": "删除存储配置",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 3,
+      "type": "F",
+      "perms": "storage:config:delete"
+    },
+    {
+      "id": 72,
+      "parent_id": 62,
+      "name": "切换默认存储",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 4,
+      "type": "F",
+      "perms": "storage:config:default"
+    },
+    {
+      "id": 73,
+      "parent_id": 62,
+      "name": "连通性测试与CORS",
+      "path": "",
+      "component": "",
+      "icon": "",
+      "sort": 5,
+      "type": "F",
+      "perms": "storage:config:ping"
+    }
+  ]
+}

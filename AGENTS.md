@@ -19,7 +19,7 @@ ZEV 是采用**墨韵莫兰迪黑白灰流体美学**（详见根目录 [DESIGN.
 2. **前端禁止硬刷新与原生弹窗**：严禁 `window.alert/confirm/prompt`（用 `@/hooks/use-confirm` 与 `sonner`）；登录/登出/401 必须走 [session.ts](zev-web/apps/admin/src/router/session.ts) 无刷新切换。
 3. **UI 与组件库红线**：所有视觉、配色、排版、动效与品牌规范以 [DESIGN.md](DESIGN.md) 为唯一标准；`pages/` 内严禁顶部无意义正副标题；基于 Radix 的弹出层严禁传入 `forceMount`；锁定 Tailwind CSS v4（禁止 `tailwind.config.*` 与 `shadcn add chart`）。
 4. **多语言与类型安全**：禁止 `any`；`zh-CN.ts` 与 `en-US.ts` 通过 `LocaleSchema` 强对齐。
-5. **前后端路由同步**：各模块 `modules/*/seed/seed.json`（如 [system/seed.json](zev-go/modules/system/seed/seed.json)、[agent/seed.json](zev-go/modules/agent/seed/seed.json)）中的页面组件必须在 [components.tsx](zev-web/apps/admin/src/router/components.tsx) 注册。
+5. **前后端路由同步**：各模块 `modules/*/seed/seed.json`（如 [system/seed.json](zev-go/modules/system/seed/seed.json)、[agent/seed.json](zev-go/modules/agent/seed/seed.json)、[storage/seed.json](zev-go/modules/storage/seed/seed.json)）中的页面组件必须在 [components.tsx](zev-web/apps/admin/src/router/components.tsx) 注册。
 
 ## 按需查阅文档导航（单一事实来源）
 
@@ -28,6 +28,7 @@ ZEV 是采用**墨韵莫兰迪黑白灰流体美学**（详见根目录 [DESIGN.
 | [视觉与动效设计语言](DESIGN.md) | **唯一视觉宪法**：莫兰迪墨韵色阶、Token、排版、动效物理、组件与 3D 沙盘设计标准 |
 | [前后端工程规范细则](.agents/rules/code.md) | 框架用法、Animate UI 防踩坑、ZevTable 布局与列固定、后端 `pkg/` 基类用法 |
 | [系统架构与 Harness 守卫手册](docs/architecture/system-map.md) | 理解模块注册、动态路由链路、9 条守卫规则与豁免语法时 |
+| [文件与对象存储架构手册](docs/architecture/storage-module.md) | 理解多对象存储驱动、RustFS/S3 接入、分片续传与 `<FilePickerDialog>` 复用时 |
 | [Agent 子系统架构蓝图](docs/architecture/agent-module-blueprint.md) | 规划或实施 ZEV 业务侧 Agent Harness 模块时 |
 | [长任务账本模板](docs/exec-plans/TEMPLATE.md) | 跨会话大型需求需要持久化进度与交接状态时 |
 

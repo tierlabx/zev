@@ -28,3 +28,5 @@ zev-go/tmp/
 storybook-static/
 .env
 .env.local
+storage_data/
+zev-go/storage_data/

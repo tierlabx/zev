@@ -35,6 +35,8 @@ flowchart LR
 | [pkg/middleware](../../zev-go/pkg/middleware/rbac.go) | JWT 认证、RBAC 权限校验、DataScope 上下文注入、异步操作日志 |
 | [pkg/noticehub](../../zev-go/pkg/noticehub/hub.go) | 基于内存与 SSE 的实时消息推送中心 |
 | [pkg/logger](../../zev-go/pkg/logger/logger.go) | `slog` 结构化日志、请求链路 `RequestID` 与敏感字段脱敏 |
+| [pkg/secret](../../zev-go/pkg/secret/secret.go) | AES-256-GCM 凭据加密、密钥脱敏展示与 HMAC 签名校验 |
+| [pkg/storage](../../zev-go/pkg/storage/manager.go) | 通用对象存储抽象（Local + S3 兼容驱动与版本化热切换管理器，详见 [storage-module.md](./storage-module.md)） |
 
 ---
 

@@ -1,6 +1,7 @@
 import { Navigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getUserInfoApi } from "@/api/system/auth";
+import { UploadFloatingTray } from "@/components/storage";
 import { useI18n } from "@/i18n";
 import { clearSessionAndRedirectToLogin, invalidateRouter, syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
@@ -68,6 +69,7 @@ export default function DashboardLayout() {
 				<TagsView />
 				<Main />
 			</div>
+			<UploadFloatingTray />
 		</div>
 	);
 }

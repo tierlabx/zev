@@ -23,6 +23,7 @@ func TestModularSeedManifestsAndRegistration(t *testing.T) {
 	paths := []string{
 		filepath.Join("..", "seed", "seed.json"),
 		filepath.Join("..", "..", "agent", "seed", "seed.json"),
+		filepath.Join("..", "..", "storage", "seed", "seed.json"),
 	}
 	seenMenuIDs := make(map[uint]string)
 	for _, p := range paths {

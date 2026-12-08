@@ -35,41 +35,42 @@ Zev 是一个现代化的前后端分离项目，采用 Go 语言作为强大的
 
 ## 🛠️ 快速开始 (使用 Docker Compose)
 
-本项目提供 **开发模式 (`dev`)** 与 **生产模式 (`prod`)** 两套 Docker Compose 编排方案，基于根路径 `docker-compose.yml` 底座自动组合。
+本项目通过根目录 [docker-compose.yml](./docker-compose.yml) 自动组合 [base](./docker-compose.base.yml) + [dev](./docker-compose.dev.yml) / [prod](./docker-compose.prod.yml) 编排。**无论是开发模式还是生产模式，也无论使用本地存储、自建 RustFS 还是公有云 S3，只需修改 `.env` 中的开关并执行同一条命令**：
 
-### 1. 前提条件
-请确保本地已安装 [Docker](https://www.docker.com/) 和 [Docker Compose](https://docs.docker.com/compose/)。如需自定义端口、密钥或国内镜像加速（`GOPROXY` / `NPM_REGISTRY`），可先复制环境变量模板：
-
+### 1. 复制并配置 `.env`
 ```bash
 cp .env.example .env
 ```
 
-### 2. 开发模式 (dev)
-直接运行默认命令即可自动加载 `docker-compose.yml` 与 `docker-compose.override.yml`，启动包含热重载前后端、PostgreSQL 与 Storybook 组件工作台在内的完整开发环境：
+重点关注 `.env` 顶部的两个核心开关：
 
+| 变量 | 可选值 | 说明 |
+| :--- | :--- | :--- |
+| `APP_ENV` | `dev`（默认）/ `prod` | `dev` 启动热重载前后端 + Storybook；`prod` 启动 Nginx 生产镜像并隔离开发端口 |
+| `STORAGE_PROVIDER` | `local`（默认）/ `rustfs` / `s3` | `local` 使用本地卷；`rustfs` 自动拉起 RustFS 对象存储容器；`s3` 对接外部 OSS/COS/R2/AWS S3 |
+
+> **生产安全提示**：将 `APP_ENV` 设为 `prod` 前，务必修改 `.env` 中的 `DB_PASSWORD`、`JWT_SECRET` 与 `APP_SECRET_KEY`。
+
+### 2. 一键启动
 ```bash
 docker compose up -d
 ```
+（若切换了 `APP_ENV` 或升级代码后需重建生产镜像，可执行 `docker compose up -d --build`）
 
-容器启动完成后，可通过以下地址访问各服务：
-- **前端页面 (Vite HMR)**: [http://localhost:5173](http://localhost:5173)
-- **Storybook 组件预览台**: [http://localhost:6006](http://localhost:6006)
-- **后端 API 服务 (Air 热重载)**: [http://localhost:8080](http://localhost:8080)
-- **Swagger 接口文档**: [http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
-- **PostgreSQL 数据库**: 端口映射在 `5432`（用户/库名详见 `.env.example`）。
+### 3. 各模式访问地址
 
-> **提示**：当在宿主机对 `zev-web` 增删 npm 依赖后，请执行 `docker compose up -d --build --renew-anon-volumes frontend storybook` 以刷新容器内的 `node_modules` 匿名卷。
+- **开发模式（`APP_ENV=dev`）**：
+  - **前端页面 (Vite HMR)**: [http://localhost:5173](http://localhost:5173)
+  - **Storybook 组件预览台**: [http://localhost:6006](http://localhost:6006)
+  - **后端 API 服务 (Air 热重载)**: [http://localhost:8080](http://localhost:8080)
+  - **Swagger 接口文档**: [http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
+  - **PostgreSQL 数据库**: `5432`
+  - **RustFS（仅 `STORAGE_PROVIDER=rustfs` 时启动）**: S3 API `http://localhost:9000` / Web 控制台 `http://localhost:9001`
+  - > 当在宿主机对 `zev-web` 增删 npm 依赖后，请执行 `docker compose up -d --build --renew-anon-volumes frontend storybook` 以刷新容器内 `node_modules` 匿名卷。
+- **生产模式（`APP_ENV=prod`）**：
+  - **统一入口 (Nginx)**: [http://localhost:80](http://localhost:80)（端口可通过 `.env` 中 `WEB_PORT` 调整）
+  - **内置反向代理**: Nginx 托管前端构建产物，并将 `/api/`、`/api/storage/`（大文件流式传输与 Range）与 `/api/system/notice/stream`（SSE 长连接）代理至内部 `backend:8080`。
+  - **RustFS（仅 `STORAGE_PROVIDER=rustfs` 时启动）**: 默认仅映射 `127.0.0.1:9000` 供宿主机反向代理转发 HTTPS 域名（直连可修改 `.env` 中 `RUSTFS_BIND_HOST=0.0.0.0`）。
+  - **网络隔离与安全**: 不启动 Storybook，不挂载宿主机源码，PostgreSQL (`5432`) 与 Go 后端 (`8080`) 仅在内部网络互通，默认关闭 Swagger 文档暴露（可通过 `ENABLE_SWAGGER=true` 按需开启）。
 
-### 3. 生产模式 (prod)
-生产环境请务必先复制 `.env.example` 为 `.env` 并修改 `DB_PASSWORD` 与 `JWT_SECRET`，然后显式指定 `docker-compose.prod.yml` 启动：
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-```
-
-生产模式特性与访问方式：
-- **统一入口 (Nginx)**: [http://localhost:80](http://localhost:80)（端口可通过 `.env` 中 `WEB_PORT` 调整）
-- **内置反向代理**: Nginx 托管前端构建产物，并将 `/api/` 与 `/api/system/notice/stream`（SSE 长连接）代理至内部 `backend:8080`
-- **网络隔离与安全**: 不启动 Storybook，不挂载宿主机源码，PostgreSQL (`5432`) 与 Go 后端 (`8080`) 仅在内部网络互通，默认关闭 Swagger 文档暴露（可通过 `ENABLE_SWAGGER=true` 按需开启）。
-
-> **注意**：如果希望在宿主机本地（而非 Docker 容器内）进行独立开发，请分别进入 `zev-go` 和 `zev-web` 目录，按照各自 `README.md` 提供的本地开发指南启动服务。
+> **本地独立开发**：如果希望在宿主机本地（而非 Docker 容器内）独立启动前后端，请分别进入 `zev-go` 和 `zev-web` 目录按各自 `README.md` 启动。更多对象存储配置、多渠道热切换与通用组件用法详见 [文件存储架构手册](./docs/architecture/storage-module.md)。

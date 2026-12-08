@@ -1,4 +1,4 @@
-# 开发模式覆盖配置（执行 `docker compose up -d` 自动生效）
+# 开发模式覆盖配置（在 .env 设置 APP_ENV=dev 时自动加载，执行 `docker compose up -d` 即可）
 services:
   db:
     ports:
@@ -71,6 +71,12 @@ services:
     restart: "no"
     networks:
       - zev-net
+
+  rustfs:
+    ports:
+      - "${RUSTFS_API_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    restart: "no"
 
 volumes:
   go-mod-cache:

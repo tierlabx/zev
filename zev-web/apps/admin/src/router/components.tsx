@@ -16,6 +16,8 @@ const AgentWorkspace = lazyRouteComponent(() => import("@/pages/agent/workspace"
 const AgentPlayground = lazyRouteComponent(() => import("@/pages/agent/playground"));
 const AgentTraces = lazyRouteComponent(() => import("@/pages/agent/traces"));
 const AgentEvals = lazyRouteComponent(() => import("@/pages/agent/evals"));
+const StorageFiles = lazyRouteComponent(() => import("@/pages/storage/files"));
+const StorageConfig = lazyRouteComponent(() => import("@/pages/storage/config"));
 const AiChat = lazyRouteComponent(() => import("@/pages/ai-chat"));
 const Forbidden = lazyRouteComponent(() => import("@/pages/Forbidden"));
 const NotFound = lazyRouteComponent(() => import("@/pages/NotFound"));
@@ -42,6 +44,8 @@ export const componentMap: Record<string, RouteComponent> = {
 	"agent/playground/index": AgentPlayground,
 	"agent/traces/index": AgentTraces,
 	"agent/evals/index": AgentEvals,
+	"storage/files/index": StorageFiles,
+	"storage/config/index": StorageConfig,
 	"ai-chat/index": AiChat,
 };
 

@@ -226,6 +226,28 @@ func resolveModuleAndAction(method, path string) (module, action string) {
 		module = "操作日志"
 	case strings.Contains(path, "/system/log/login"):
 		module = "登录日志"
+	case strings.Contains(path, "/storage/config/default"):
+		return "存储配置", "切换默认存储"
+	case strings.Contains(path, "/storage/config/cors"):
+		return "存储配置", "配置存储CORS"
+	case strings.Contains(path, "/storage/config/ping"):
+		return "存储配置", "探活测试"
+	case strings.Contains(path, "/storage/config"):
+		module = "存储配置"
+	case strings.Contains(path, "/storage/folder"):
+		module = "文件夹管理"
+	case strings.Contains(path, "/storage/tag"):
+		module = "文件标签"
+	case strings.Contains(path, "/storage/upload"):
+		module = "分片上传"
+	case strings.Contains(path, "/storage/file/empty-trash"):
+		return "文件中心", "清空回收站"
+	case strings.Contains(path, "/storage/file/restore"):
+		return "文件中心", "还原文件"
+	case strings.Contains(path, "/storage/file/permanent"):
+		return "文件中心", "彻底删除"
+	case strings.Contains(path, "/storage/file"):
+		module = "文件中心"
 	default:
 		module = "系统管理"
 	}

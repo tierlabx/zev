@@ -1,4 +1,4 @@
-# 生产模式覆盖配置（执行 `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` 启动）
+# 生产模式覆盖配置（在 .env 设置 APP_ENV=prod 后，直接执行 `docker compose up -d --build` 即可）
 services:
   db:
     logging:
@@ -40,6 +40,17 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  rustfs:
+    ports:
+      # 生产默认仅绑定本机供宿主机反向代理转发 HTTPS 域名；如需直连可设置 RUSTFS_BIND_HOST=0.0.0.0
+      - "${RUSTFS_BIND_HOST:-127.0.0.1}:${RUSTFS_API_PORT:-9000}:9000"
     logging:
       driver: json-file
       options:
