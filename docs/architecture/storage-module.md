@@ -43,15 +43,15 @@ flowchart LR
 
 ## 2. Docker 单命令部署与存储模式选择
 
-在根目录 `.env` 中仅需设置 **`APP_ENV`** 与 **`STORAGE_PROVIDER`**，然后统一执行 **`docker compose up -d`**：
+在根目录 `.env` 中配置 **`COMPOSE_FILE`**（开发/生产）与 **`STORAGE_PROVIDER`**（存储渠道），然后统一执行 **`docker compose up -d`**：
 
-| `APP_ENV` | `STORAGE_PROVIDER` | 实际启用的容器 | 说明 |
+| 运行模式（`COMPOSE_FILE`） | `STORAGE_PROVIDER` | 实际启用的容器 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `dev` | `local` | `db`, `backend`, `frontend`, `storybook` | 开发默认模式，使用本地卷 `storage-data` 开箱即用 |
-| `dev` | `rustfs` | `db`, `backend`, `frontend`, `storybook`, `rustfs` | 开发模式 + 自建 RustFS（暴露 API `9000` 与控制台 `9001`） |
-| `prod` | `local` | `db`, `backend`, `frontend` | 生产轻量模式，Nginx 统一入口 `WEB_PORT`（默认 `80`） |
-| `prod` | `rustfs` | `db`, `backend`, `frontend`, `rustfs` | 生产模式 + 自建 RustFS（`9000` 默认绑定 `RUSTFS_BIND_HOST=127.0.0.1` 供反代） |
-| `prod` | `s3` | `db`, `backend`, `frontend` | 生产模式 + 外部公有云对象存储（阿里云 OSS / COS / R2 / AWS S3） |
+| 开发（`docker-compose.yml:docker-compose.override.yml`） | `local` | `db`, `backend`, `frontend`, `storybook` | 开发默认模式，使用本地卷 `storage-data` 开箱即用 |
+| 开发（`docker-compose.yml:docker-compose.override.yml`） | `rustfs` | `db`, `backend`, `frontend`, `storybook`, `rustfs` | 开发模式 + 自建 RustFS（暴露 API `9000` 与控制台 `9001`） |
+| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `local` | `db`, `backend`, `frontend` | 生产轻量模式，Nginx 统一入口 `WEB_PORT`（默认 `80`） |
+| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `rustfs` | `db`, `backend`, `frontend`, `rustfs` | 生产模式 + 自建 RustFS（`9000` 默认绑定 `RUSTFS_BIND_HOST=127.0.0.1` 供反代） |
+| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `s3` | `db`, `backend`, `frontend` | 生产模式 + 外部公有云对象存储（阿里云 OSS / COS / R2 / AWS S3） |
 
 ### 首次启动自动引导（不覆盖后续人工切换）
 当数据库 `storage_configs` 表为空时，后端 `ConfigService.EnsureDefaultConfig` 会自动读取 `.env` 初始化初始渠道：

@@ -1,4 +1,4 @@
-# 开发模式覆盖配置（在 .env 设置 APP_ENV=dev 时自动加载，执行 `docker compose up -d` 即可）
+# 开发模式覆盖配置（在 .env 设置 COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml 时启用，执行 `docker compose up -d` 即可）
 services:
   db:
     ports:

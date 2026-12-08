@@ -35,7 +35,7 @@ Zev 是一个现代化的前后端分离项目，采用 Go 语言作为强大的
 
 ## 🛠️ 快速开始 (使用 Docker Compose)
 
-本项目通过根目录 [docker-compose.yml](./docker-compose.yml) 自动组合 [base](./docker-compose.base.yml) + [dev](./docker-compose.dev.yml) / [prod](./docker-compose.prod.yml) 编排。**无论是开发模式还是生产模式，也无论使用本地存储、自建 RustFS 还是公有云 S3，只需修改 `.env` 中的开关并执行同一条命令**：
+本项目采用纯静态 [docker-compose.yml](./docker-compose.yml)（共享底座）+ [docker-compose.override.yml](./docker-compose.override.yml)（开发） / [docker-compose.prod.yml](./docker-compose.prod.yml)（生产）标准结构。**无论是开发模式还是生产模式，也无论使用本地存储、自建 RustFS 还是公有云 S3，只需修改 `.env` 中的开关并执行同一条命令**：
 
 ### 1. 复制并配置 `.env`
 ```bash
@@ -46,20 +46,20 @@ cp .env.example .env
 
 | 变量 | 可选值 | 说明 |
 | :--- | :--- | :--- |
-| `APP_ENV` | `dev`（默认）/ `prod` | `dev` 启动热重载前后端 + Storybook；`prod` 启动 Nginx 生产镜像并隔离开发端口 |
+| `COMPOSE_FILE` | `docker-compose.yml:docker-compose.override.yml`（默认开发） / `docker-compose.yml:docker-compose.prod.yml`（生产） | 在 `.env` 中解注对应行即可切换开发/生产编排 |
 | `STORAGE_PROVIDER` | `local`（默认）/ `rustfs` / `s3` | `local` 使用本地卷；`rustfs` 自动拉起 RustFS 对象存储容器；`s3` 对接外部 OSS/COS/R2/AWS S3 |
 
-> **生产安全提示**：将 `APP_ENV` 设为 `prod` 前，务必修改 `.env` 中的 `DB_PASSWORD`、`JWT_SECRET` 与 `APP_SECRET_KEY`。
+> **生产安全提示**：切换为生产模式前，务必修改 `.env` 中的 `DB_PASSWORD`、`JWT_SECRET` 与 `APP_SECRET_KEY`。
 
 ### 2. 一键启动
 ```bash
 docker compose up -d
 ```
-（若切换了 `APP_ENV` 或升级代码后需重建生产镜像，可执行 `docker compose up -d --build`）
+（若切换了生产编排或升级代码后需重建镜像，可执行 `docker compose up -d --build`）
 
 ### 3. 各模式访问地址
 
-- **开发模式（`APP_ENV=dev`）**：
+- **开发模式（默认 `docker-compose.override.yml`）**：
   - **前端页面 (Vite HMR)**: [http://localhost:5173](http://localhost:5173)
   - **Storybook 组件预览台**: [http://localhost:6006](http://localhost:6006)
   - **后端 API 服务 (Air 热重载)**: [http://localhost:8080](http://localhost:8080)
@@ -67,7 +67,7 @@ docker compose up -d
   - **PostgreSQL 数据库**: `5432`
   - **RustFS（仅 `STORAGE_PROVIDER=rustfs` 时启动）**: S3 API `http://localhost:9000` / Web 控制台 `http://localhost:9001`
   - > 当在宿主机对 `zev-web` 增删 npm 依赖后，请执行 `docker compose up -d --build --renew-anon-volumes frontend storybook` 以刷新容器内 `node_modules` 匿名卷。
-- **生产模式（`APP_ENV=prod`）**：
+- **生产模式（`COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml`）**：
   - **统一入口 (Nginx)**: [http://localhost:80](http://localhost:80)（端口可通过 `.env` 中 `WEB_PORT` 调整）
   - **内置反向代理**: Nginx 托管前端构建产物，并将 `/api/`、`/api/storage/`（大文件流式传输与 Range）与 `/api/system/notice/stream`（SSE 长连接）代理至内部 `backend:8080`。
   - **RustFS（仅 `STORAGE_PROVIDER=rustfs` 时启动）**: 默认仅映射 `127.0.0.1:9000` 供宿主机反向代理转发 HTTPS 域名（直连可修改 `.env` 中 `RUSTFS_BIND_HOST=0.0.0.0`）。

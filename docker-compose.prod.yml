@@ -1,4 +1,4 @@
-# 生产模式覆盖配置（在 .env 设置 APP_ENV=prod 后，直接执行 `docker compose up -d --build` 即可）
+# 生产模式覆盖配置（在 .env 设置 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml 后，直接执行 `docker compose up -d --build` 即可）
 services:
   db:
     logging:

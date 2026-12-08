@@ -25,7 +25,8 @@
 - [x] 任务 4：实现 `zev-go/modules/storage`（Entity / DTO / Service / Controller / Seed / Init / 审计日志适配）与单测（验收：`go test ./...` 与 `archcheck` 通过）
 - [x] 任务 5：实现前端存储 API、Zustand 上传队列（含纯 TS 增量 SHA-256 兜底）、悬浮托盘、预览器、`<FilePickerDialog>`、存储配置页、文件中心页与双语词条（验收：`pnpm lint` 与 `pnpm --filter admin build` 通过）
 - [x] 任务 6：运行 `node scripts/harness/cli.mjs check` 与 `node scripts/harness/cli.mjs verify` 全量闭环验收
-- [x] 任务 7：完成 Docker Compose `.env` 统一单命令编排（`APP_ENV` + `STORAGE_PROVIDER`）、生产 Nginx 大文件流式代理、后端首次启动自动引导以及 Swagger 与架构手册全量同步
+- [x] 任务 7：完成 Docker Compose `.env` 统一单命令编排（`COMPOSE_FILE` + `STORAGE_PROVIDER`）、生产 Nginx 大文件流式代理、后端首次启动自动引导以及 Swagger 与架构手册全量同步
+- [x] 任务 8：移除动态 `include` 变量路径并还原为纯静态三文件 Compose + `.env` 原生 `COMPOSE_FILE` 编排，消除 Docker Compose GUI (Kiri) 变量校验警告
 
 ## 3. 关键决策与踩坑记录
 
@@ -44,7 +45,7 @@ node scripts/harness/cli.mjs entropy -> 0 error, 0 warn (ENTROPY-DOC-LINKS / ENT
   - go test ./...: PASS
   - pnpm lint (biome check + tsc -b): PASS
   - pnpm run typecheck: PASS
-  - docker compose config: 4 种组合 (dev+local / dev+rustfs / prod+s3 / prod+rustfs) 均校验通过
+  - docker compose config: 4 种组合 (dev+local / dev+rustfs / prod+s3 / prod+rustfs) 均校验通过（静态 COMPOSE_FILE + COMPOSE_PROFILES 兼容 Kiri）
 ```
 
 ## Session Handoff
