@@ -8,7 +8,7 @@
       "path": "/storage",
       "component": "Layout",
       "icon": "hard-drive",
-      "sort": 4,
+      "sort": 2,
       "type": "M",
       "perms": ""
     },

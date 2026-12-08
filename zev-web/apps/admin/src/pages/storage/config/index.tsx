@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
-import { Card } from "@zev/ui/components/card";
 import { Input } from "@zev/ui/components/input";
 import { Activity, Edit, Globe, Plus, Star, Trash2, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
@@ -200,19 +199,18 @@ export default function StorageConfigPage() {
 			},
 			{
 				id: "actions",
-				header: t("common.actions"),
-				size: 210,
+				header: () => <div className="text-right">{t("common.actions")}</div>,
+				size: 250,
 				meta: { fixed: "right" },
 				cell: ({ row }) => {
 					const item = row.original;
 					return (
-						<div className="flex items-center gap-1">
+						<div className="flex justify-end space-x-2">
 							{!item.is_default && item.status === 0 ? (
 								<Auth permission="storage:config:default">
 									<Button
-										variant="ghost"
+										variant="outline"
 										size="icon"
-										className="h-8 w-8"
 										title={t("storage.config.setDefault")}
 										onClick={() => setDefaultMutation.mutate(item.id)}
 									>
@@ -222,9 +220,8 @@ export default function StorageConfigPage() {
 							) : null}
 							<Auth permission="storage:config:ping">
 								<Button
-									variant="ghost"
+									variant="outline"
 									size="icon"
-									className="h-8 w-8"
 									title={t("storage.config.ping")}
 									disabled={pingingId === item.id}
 									onClick={() => void handlePing(item)}
@@ -235,9 +232,8 @@ export default function StorageConfigPage() {
 							{item.driver === "s3" ? (
 								<Auth permission="storage:config:ping">
 									<Button
-										variant="ghost"
+										variant="outline"
 										size="icon"
-										className="h-8 w-8"
 										title={t("storage.config.configCors")}
 										disabled={corsingId === item.id}
 										onClick={() => void handleConfigureCORS(item)}
@@ -248,9 +244,8 @@ export default function StorageConfigPage() {
 							) : null}
 							<Auth permission="storage:config:update">
 								<Button
-									variant="ghost"
+									variant="outline"
 									size="icon"
-									className="h-8 w-8"
 									title={t("common.edit")}
 									onClick={() => {
 										setEditing(item);
@@ -262,9 +257,8 @@ export default function StorageConfigPage() {
 							</Auth>
 							<Auth permission="storage:config:delete">
 								<Button
-									variant="ghost"
+									variant="destructive"
 									size="icon"
-									className="h-8 w-8 text-destructive hover:text-destructive"
 									title={t("common.delete")}
 									disabled={item.is_default}
 									onClick={() => handleDelete(item)}
@@ -282,76 +276,74 @@ export default function StorageConfigPage() {
 
 	return (
 		<div className="flex-1 flex flex-col space-y-4 min-h-0">
-			<Card className="flex-1 flex flex-col p-4 min-h-0">
-				<ZevTable
-					className="flex-1 min-h-0"
-					columns={columns}
-					data={data?.list || []}
-					isLoading={isLoading}
-					pagination={true}
-					page={page}
-					pageSize={pageSize}
-					total={data?.total || 0}
-					onPageChange={setPage}
-					onPageSizeChange={setPageSize}
-					toolbarLeft={
-						<>
-							<Input
-								value={keyword}
-								onChange={(e) => {
-									setKeyword(e.target.value);
-									setPage(1);
-								}}
-								placeholder={t("storage.config.searchPlaceholder")}
-								className="h-8 w-64"
-							/>
-							<TableFacetedFilter
-								title={t("storage.config.allDrivers")}
-								value={driver}
-								onChange={(val) => {
-									setDriver(val);
-									setPage(1);
-								}}
-								options={[
-									{ label: t("storage.config.driverLocal"), value: "local" },
-									{ label: t("storage.config.driverS3"), value: "s3" },
-								]}
-							/>
-							{keyword || driver !== "all" ? (
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									className="h-8 px-2 text-xs"
-									onClick={() => {
-										setKeyword("");
-										setDriver("all");
-										setPage(1);
-									}}
-								>
-									{t("table.resetFilters")}
-									<X className="ml-1.5 h-3.5 w-3.5" />
-								</Button>
-							) : null}
-						</>
-					}
-					toolbarRight={
-						<Auth permission="storage:config:create">
+			<ZevTable
+				className="flex-1 min-h-0"
+				columns={columns}
+				data={data?.list || []}
+				isLoading={isLoading}
+				pagination={true}
+				page={page}
+				pageSize={pageSize}
+				total={data?.total || 0}
+				onPageChange={setPage}
+				onPageSizeChange={setPageSize}
+				toolbarLeft={
+					<>
+						<Input
+							value={keyword}
+							onChange={(e) => {
+								setKeyword(e.target.value);
+								setPage(1);
+							}}
+							placeholder={t("storage.config.searchPlaceholder")}
+							className="h-8 w-64"
+						/>
+						<TableFacetedFilter
+							title={t("storage.config.allDrivers")}
+							value={driver}
+							onChange={(val) => {
+								setDriver(val);
+								setPage(1);
+							}}
+							options={[
+								{ label: t("storage.config.driverLocal"), value: "local" },
+								{ label: t("storage.config.driverS3"), value: "s3" },
+							]}
+						/>
+						{keyword || driver !== "all" ? (
 							<Button
+								type="button"
+								variant="ghost"
 								size="sm"
-								className="h-8"
+								className="h-8 px-2 text-xs"
 								onClick={() => {
-									setEditing(null);
-									setDialogOpen(true);
+									setKeyword("");
+									setDriver("all");
+									setPage(1);
 								}}
 							>
-								<Plus className="mr-1.5 h-3.5 w-3.5" />
-								{t("storage.config.addTitle")}
+								{t("table.resetFilters")}
+								<X className="ml-1.5 h-3.5 w-3.5" />
 							</Button>
-						</Auth>
-					}
-				/>
-			</Card>
+						) : null}
+					</>
+				}
+				toolbarRight={
+					<Auth permission="storage:config:create">
+						<Button
+							size="sm"
+							className="h-8"
+							onClick={() => {
+								setEditing(null);
+								setDialogOpen(true);
+							}}
+						>
+							<Plus className="mr-1.5 h-3.5 w-3.5" />
+							{t("storage.config.addTitle")}
+						</Button>
+					</Auth>
+				}
+			/>
 
 			<ConfigFormDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} onSuccess={refreshAll} />
 			<ConfirmDialog />

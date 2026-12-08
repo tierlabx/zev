@@ -166,95 +166,87 @@ export function FileTableView({
 			},
 			{
 				id: "actions",
-				header: t("common.actions"),
-				size: 190,
+				header: () => <div className="text-right">{t("common.actions")}</div>,
+				size: 290,
 				meta: { fixed: "right" },
 				cell: ({ row }) => {
 					const file = row.original;
 					return (
-						<div className="flex items-center gap-0.5">
+						<div className="flex justify-end space-x-2">
 							{!onlyTrashed ? (
 								<>
 									<Button
-										variant="ghost"
+										variant="outline"
 										size="icon"
-										className="h-7 w-7"
 										title={t("storage.files.preview")}
 										onClick={() => onPreview(file)}
 									>
-										<Eye className="h-3.5 w-3.5" />
+										<Eye className="h-4 w-4" />
 									</Button>
 									<Auth permission="storage:file:download">
 										<Button
-											variant="ghost"
+											variant="outline"
 											size="icon"
-											className="h-7 w-7"
 											title={t("storage.files.download")}
 											onClick={() => onDownload(file)}
 										>
-											<Download className="h-3.5 w-3.5" />
+											<Download className="h-4 w-4" />
 										</Button>
 										<Button
-											variant="ghost"
+											variant="outline"
 											size="icon"
-											className="h-7 w-7"
 											title={t("storage.files.copyLink")}
 											onClick={() => onCopyLink(file)}
 										>
-											<Copy className="h-3.5 w-3.5" />
+											<Copy className="h-4 w-4" />
 										</Button>
 									</Auth>
 									<Auth permission="storage:file:update">
 										<Button
-											variant="ghost"
+											variant="outline"
 											size="icon"
-											className="h-7 w-7"
 											title={t("storage.files.rename")}
 											onClick={() => onRename(file)}
 										>
-											<Edit className="h-3.5 w-3.5" />
+											<Edit className="h-4 w-4" />
 										</Button>
 									</Auth>
 									<Button
-										variant="ghost"
+										variant="outline"
 										size="icon"
-										className="h-7 w-7"
 										title={t("storage.files.details")}
 										onClick={() => onShowDetail(file)}
 									>
-										<Info className="h-3.5 w-3.5" />
+										<Info className="h-4 w-4" />
 									</Button>
 									<Auth permission="storage:file:delete">
 										<Button
-											variant="ghost"
+											variant="destructive"
 											size="icon"
-											className="h-7 w-7 text-destructive hover:text-destructive"
 											title={t("storage.files.moveToTrash")}
 											onClick={() => onSoftDelete(file)}
 										>
-											<Trash2 className="h-3.5 w-3.5" />
+											<Trash2 className="h-4 w-4" />
 										</Button>
 									</Auth>
 								</>
 							) : (
 								<Auth permission="storage:file:delete">
 									<Button
-										variant="ghost"
+										variant="outline"
 										size="icon"
-										className="h-7 w-7"
 										title={t("storage.files.restore")}
 										onClick={() => onRestore(file)}
 									>
-										<RotateCcw className="h-3.5 w-3.5" />
+										<RotateCcw className="h-4 w-4" />
 									</Button>
 									<Button
-										variant="ghost"
+										variant="destructive"
 										size="icon"
-										className="h-7 w-7 text-destructive hover:text-destructive"
 										title={t("storage.files.permanentDelete")}
 										onClick={() => onPermanentDelete(file)}
 									>
-										<Trash2 className="h-3.5 w-3.5" />
+										<Trash2 className="h-4 w-4" />
 									</Button>
 								</Auth>
 							)}
@@ -287,6 +279,7 @@ export function FileTableView({
 			columns={columns}
 			data={files}
 			isLoading={isLoading}
+			showToolbar={false}
 			pagination={true}
 			page={page}
 			pageSize={pageSize}

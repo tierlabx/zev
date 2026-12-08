@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
-import { Card } from "@zev/ui/components/card";
 import { Input } from "@zev/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@zev/ui/components/select";
 import {
@@ -38,6 +37,7 @@ import {
 } from "@/api/storage";
 import { Auth } from "@/components/auth";
 import { FilePreviewModal, triggerDownload, useUploadStore } from "@/components/storage";
+import { Pagination } from "@/components/zev-table/pagination";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useI18n } from "@/i18n";
 import {
@@ -72,7 +72,7 @@ export default function StorageFilesPage() {
 
 	const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 	const [page, setPage] = useState(1);
-	const [pageSize, setPageSize] = useState(24);
+	const [pageSize, setPageSize] = useState(20);
 	const [keyword, setKeyword] = useState("");
 	const [debouncedKeyword] = useDebounce(keyword, 300);
 	const [folderId, setFolderId] = useState<number | undefined>(undefined);
@@ -157,7 +157,6 @@ export default function StorageFilesPage() {
 
 	const files = filePage?.list ?? [];
 	const total = filePage?.total ?? 0;
-	const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
 	const refreshAll = useCallback(() => {
 		void queryClient.invalidateQueries({ queryKey: ["storageFiles"] });
@@ -280,7 +279,7 @@ export default function StorageFilesPage() {
 	const selectedArr = useMemo(() => Array.from(selectedIds), [selectedIds]);
 
 	return (
-		<div className="flex-1 flex gap-4 min-h-0">
+		<div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
 			<FolderSidebar
 				folders={folders}
 				tags={tags}
@@ -331,8 +330,9 @@ export default function StorageFilesPage() {
 				onOpenTagManager={() => setTagManageOpen(true)}
 			/>
 
-			<Card
-				className="relative flex-1 flex flex-col p-4 min-h-0 min-w-0 overflow-hidden"
+			<section
+				aria-label={t("storage.common.allFiles")}
+				className="relative flex-1 flex flex-col gap-3 min-h-0 min-w-0"
 				onDragOver={(e) => {
 					e.preventDefault();
 					if (!onlyTrashed) setIsDragging(true);
@@ -345,41 +345,76 @@ export default function StorageFilesPage() {
 				onDrop={handleDrop}
 			>
 				{isDragging ? (
-					<div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-background/85 backdrop-blur-xs border-2 border-dashed border-primary rounded-xl pointer-events-none">
+					<div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-background/85 backdrop-blur-xs border-2 border-dashed border-primary rounded-md pointer-events-none">
 						<Upload className="h-10 w-10 text-primary mb-2" />
 						<p className="text-sm font-medium text-foreground">{t("storage.files.dropHint")}</p>
 					</div>
 				) : null}
 
-				{/* 顶部导航与主操作栏 */}
-				<div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60 shrink-0">
-					<div className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
-						<button
-							type="button"
-							className="hover:text-foreground font-medium"
-							onClick={() => {
-								setOnlyTrashed(false);
-								setFolderId(undefined);
+				{/* 单行紧凑主工具栏（对齐 ZevTable 工具栏规范） */}
+				<div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+					<div className="flex items-center gap-2 flex-wrap">
+						<div className="relative w-52">
+							<Search className="h-3.5 w-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
+							<Input
+								value={keyword}
+								onChange={(e) => {
+									setKeyword(e.target.value);
+									setPage(1);
+								}}
+								placeholder={t("storage.files.searchPlaceholder")}
+								className="h-8 pl-8"
+							/>
+						</div>
+
+						<Select
+							value={filterConfigId}
+							onValueChange={(v) => {
+								setFilterConfigId(v);
 								setPage(1);
 							}}
 						>
-							{onlyTrashed ? t("storage.common.trash") : t("storage.common.allFiles")}
-						</button>
-						{breadcrumb.map((node) => (
-							<span key={node.id} className="flex items-center gap-1 min-w-0">
-								<ChevronRight className="h-3.5 w-3.5 shrink-0" />
-								<button
-									type="button"
-									className="hover:text-foreground truncate max-w-[140px]"
-									onClick={() => {
-										setFolderId(node.id);
-										setPage(1);
-									}}
-								>
-									{node.name}
-								</button>
-							</span>
-						))}
+							<SelectTrigger className="h-8 w-32 text-xs">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="all">{t("storage.files.allChannels")}</SelectItem>
+								{configOptions.map((opt) => (
+									<SelectItem key={opt.id} value={String(opt.id)}>
+										{opt.name}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+
+						<Select
+							value={visibility}
+							onValueChange={(v) => {
+								setVisibility(v as FileVisibility | "all");
+								setPage(1);
+							}}
+						>
+							<SelectTrigger className="h-8 w-32 text-xs">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="all">{t("storage.files.allVisibilities")}</SelectItem>
+								<SelectItem value="private">{t("storage.files.visPrivate")}</SelectItem>
+								<SelectItem value="dept">{t("storage.files.visDept")}</SelectItem>
+								<SelectItem value="public">{t("storage.files.visPublic")}</SelectItem>
+							</SelectContent>
+						</Select>
+
+						<Select value={sortKey} onValueChange={(v) => setSortKey(v as "created_desc" | "size_desc" | "name_asc")}>
+							<SelectTrigger className="h-8 w-32 text-xs">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="created_desc">{t("storage.files.sortCreatedDesc")}</SelectItem>
+								<SelectItem value="size_desc">{t("storage.files.sortSizeDesc")}</SelectItem>
+								<SelectItem value="name_asc">{t("storage.files.sortNameAsc")}</SelectItem>
+							</SelectContent>
+						</Select>
 					</div>
 
 					<div className="flex items-center gap-2 flex-wrap">
@@ -400,7 +435,7 @@ export default function StorageFilesPage() {
 
 								<Auth permission="storage:file:upload">
 									<Select value={writeConfigId} onValueChange={setWriteConfigId}>
-										<SelectTrigger className="h-8 w-40 text-xs">
+										<SelectTrigger className="h-8 w-36 text-xs">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent>
@@ -446,7 +481,7 @@ export default function StorageFilesPage() {
 							</Auth>
 						)}
 
-						<div className="flex items-center rounded-md border border-border p-0.5">
+						<div className="flex items-center rounded-md border border-border bg-card p-0.5">
 							<Button
 								type="button"
 								variant={viewMode === "grid" ? "secondary" : "ghost"}
@@ -471,158 +506,129 @@ export default function StorageFilesPage() {
 					</div>
 				</div>
 
-				{/* 检索筛选栏 + 批量操作条 */}
-				<div className="flex flex-wrap items-center justify-between gap-2 py-3 shrink-0">
-					<div className="flex items-center gap-2 flex-wrap">
-						<div className="relative w-56">
-							<Search className="h-3.5 w-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
-							<Input
-								value={keyword}
-								onChange={(e) => {
-									setKeyword(e.target.value);
-									setPage(1);
-								}}
-								placeholder={t("storage.files.searchPlaceholder")}
-								className="h-8 pl-8"
-							/>
-						</div>
-
-						<Select
-							value={filterConfigId}
-							onValueChange={(v) => {
-								setFilterConfigId(v);
-								setPage(1);
-							}}
-						>
-							<SelectTrigger className="h-8 w-36 text-xs">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="all">{t("storage.files.allChannels")}</SelectItem>
-								{configOptions.map((opt) => (
-									<SelectItem key={opt.id} value={String(opt.id)}>
-										{opt.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-
-						<Select
-							value={visibility}
-							onValueChange={(v) => {
-								setVisibility(v as FileVisibility | "all");
-								setPage(1);
-							}}
-						>
-							<SelectTrigger className="h-8 w-36 text-xs">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="all">{t("storage.files.allVisibilities")}</SelectItem>
-								<SelectItem value="private">{t("storage.files.visPrivate")}</SelectItem>
-								<SelectItem value="dept">{t("storage.files.visDept")}</SelectItem>
-								<SelectItem value="public">{t("storage.files.visPublic")}</SelectItem>
-							</SelectContent>
-						</Select>
-
-						<Select value={sortKey} onValueChange={(v) => setSortKey(v as "created_desc" | "size_desc" | "name_asc")}>
-							<SelectTrigger className="h-8 w-36 text-xs">
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="created_desc">{t("storage.files.sortCreatedDesc")}</SelectItem>
-								<SelectItem value="size_desc">{t("storage.files.sortSizeDesc")}</SelectItem>
-								<SelectItem value="name_asc">{t("storage.files.sortNameAsc")}</SelectItem>
-							</SelectContent>
-						</Select>
-					</div>
-
-					{selectedArr.length > 0 ? (
-						<div className="flex items-center gap-1.5 rounded-lg bg-muted/60 px-2.5 py-1">
-							<Badge variant="secondary" className="text-[11px] tabular-nums">
-								{t("storage.files.selectedCount", { count: selectedArr.length })}
-							</Badge>
-							{!onlyTrashed ? (
-								<Auth permission="storage:file:update">
-									<Button
+				{/* 仅在进入子文件夹/回收站或存在勾选批量操作时显示轻量上下文条 */}
+				{onlyTrashed || breadcrumb.length > 0 || selectedArr.length > 0 ? (
+					<div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+						<div className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
+							{onlyTrashed || breadcrumb.length > 0 ? (
+								<>
+									<button
 										type="button"
-										variant="ghost"
-										size="sm"
-										className="h-7 px-2 text-xs"
+										className="hover:text-foreground font-medium"
 										onClick={() => {
-											setMoveTargetIds(selectedArr);
-											setMoveDialogOpen(true);
+											setOnlyTrashed(false);
+											setFolderId(undefined);
+											setPage(1);
 										}}
 									>
-										<FolderInput className="h-3.5 w-3.5 mr-1" />
-										{t("storage.files.move")}
-									</Button>
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										className="h-7 px-2 text-xs"
-										onClick={() => setBindTagTarget({ open: true, ids: selectedArr, initial: [] })}
-									>
-										<Tag className="h-3.5 w-3.5 mr-1" />
-										{t("storage.files.bindTags")}
-									</Button>
-								</Auth>
-							) : (
+										{onlyTrashed ? t("storage.common.trash") : t("storage.common.allFiles")}
+									</button>
+									{breadcrumb.map((node) => (
+										<span key={node.id} className="flex items-center gap-1 min-w-0">
+											<ChevronRight className="h-3.5 w-3.5 shrink-0" />
+											<button
+												type="button"
+												className="hover:text-foreground truncate max-w-[140px]"
+												onClick={() => {
+													setFolderId(node.id);
+													setPage(1);
+												}}
+											>
+												{node.name}
+											</button>
+										</span>
+									))}
+								</>
+							) : null}
+						</div>
+
+						{selectedArr.length > 0 ? (
+							<div className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1">
+								<Badge variant="secondary" className="text-[11px] tabular-nums">
+									{t("storage.files.selectedCount", { count: selectedArr.length })}
+								</Badge>
+								{!onlyTrashed ? (
+									<Auth permission="storage:file:update">
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											className="h-7 px-2 text-xs"
+											onClick={() => {
+												setMoveTargetIds(selectedArr);
+												setMoveDialogOpen(true);
+											}}
+										>
+											<FolderInput className="h-3.5 w-3.5 mr-1" />
+											{t("storage.files.move")}
+										</Button>
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											className="h-7 px-2 text-xs"
+											onClick={() => setBindTagTarget({ open: true, ids: selectedArr, initial: [] })}
+										>
+											<Tag className="h-3.5 w-3.5 mr-1" />
+											{t("storage.files.bindTags")}
+										</Button>
+									</Auth>
+								) : (
+									<Auth permission="storage:file:delete">
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											className="h-7 px-2 text-xs"
+											onClick={() => restoreMutation.mutate(selectedArr)}
+										>
+											<RotateCcw className="h-3.5 w-3.5 mr-1" />
+											{t("storage.files.restore")}
+										</Button>
+									</Auth>
+								)}
 								<Auth permission="storage:file:delete">
 									<Button
 										type="button"
 										variant="ghost"
 										size="sm"
-										className="h-7 px-2 text-xs"
-										onClick={() => restoreMutation.mutate(selectedArr)}
+										className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+										onClick={() => {
+											if (onlyTrashed) {
+												confirm(t("storage.files.permanentDeleteConfirm", { count: selectedArr.length }), () =>
+													permanentDeleteMutation.mutate(selectedArr),
+												);
+											} else {
+												confirm(t("storage.files.moveToTrashConfirm", { count: selectedArr.length }), () =>
+													softDeleteMutation.mutate(selectedArr),
+												);
+											}
+										}}
 									>
-										<RotateCcw className="h-3.5 w-3.5 mr-1" />
-										{t("storage.files.restore")}
+										<Trash2 className="h-3.5 w-3.5 mr-1" />
+										{onlyTrashed ? t("storage.files.permanentDelete") : t("storage.files.moveToTrash")}
 									</Button>
 								</Auth>
-							)}
-							<Auth permission="storage:file:delete">
 								<Button
 									type="button"
 									variant="ghost"
-									size="sm"
-									className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-									onClick={() => {
-										if (onlyTrashed) {
-											confirm(t("storage.files.permanentDeleteConfirm", { count: selectedArr.length }), () =>
-												permanentDeleteMutation.mutate(selectedArr),
-											);
-										} else {
-											confirm(t("storage.files.moveToTrashConfirm", { count: selectedArr.length }), () =>
-												softDeleteMutation.mutate(selectedArr),
-											);
-										}
-									}}
+									size="icon"
+									className="h-6 w-6"
+									onClick={() => setSelectedIds(new Set())}
 								>
-									<Trash2 className="h-3.5 w-3.5 mr-1" />
-									{onlyTrashed ? t("storage.files.permanentDelete") : t("storage.files.moveToTrash")}
+									<X className="h-3.5 w-3.5" />
 								</Button>
-							</Auth>
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								className="h-6 w-6"
-								onClick={() => setSelectedIds(new Set())}
-							>
-								<X className="h-3.5 w-3.5" />
-							</Button>
-						</div>
-					) : null}
-				</div>
+							</div>
+						) : null}
+					</div>
+				) : null}
 
-				{/* 文件展示区 */}
+				{/* 文件展示区（与 ZevTable 同款单层白底圆角边框容器 + 标准底部分页） */}
 				{viewMode === "grid" ? (
-					<div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-						<div className="flex-1 overflow-y-auto pr-1">
+					<>
+						<div className="relative flex-1 min-h-0 w-full rounded-md border border-border bg-card text-card-foreground overflow-y-auto p-4 flex flex-col">
 							{isLoading ? (
-								<div className="h-48 flex items-center justify-center text-sm text-muted-foreground">
+								<div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
 									{t("common.loading")}
 								</div>
 							) : (
@@ -658,33 +664,19 @@ export default function StorageFilesPage() {
 							)}
 						</div>
 
-						<div className="flex items-center justify-between pt-3 mt-2 border-t border-border/60 text-xs text-muted-foreground shrink-0">
-							<span className="tabular-nums">{t("table.totalRecords", { total })}</span>
-							<div className="flex items-center gap-2 tabular-nums">
-								<span>{t("table.pageOf", { page, totalPages })}</span>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="h-7 px-2 text-xs"
-									disabled={page <= 1}
-									onClick={() => setPage((p) => Math.max(1, p - 1))}
-								>
-									{t("table.prevPage")}
-								</Button>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									className="h-7 px-2 text-xs"
-									disabled={page >= totalPages}
-									onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-								>
-									{t("table.nextPage")}
-								</Button>
-							</div>
+						<div className="shrink-0">
+							<Pagination
+								page={page}
+								pageSize={pageSize}
+								total={total}
+								onPageChange={setPage}
+								onPageSizeChange={(next) => {
+									setPageSize(next);
+									setPage(1);
+								}}
+							/>
 						</div>
-					</div>
+					</>
 				) : (
 					<FileTableView
 						files={files}
@@ -717,7 +709,7 @@ export default function StorageFilesPage() {
 						}
 					/>
 				)}
-			</Card>
+			</section>
 
 			<FilePreviewModal
 				open={Boolean(previewFile)}

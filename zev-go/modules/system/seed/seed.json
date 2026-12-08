@@ -154,7 +154,7 @@
       "path": "/system",
       "component": "Layout",
       "icon": "setting",
-      "sort": 2,
+      "sort": 99,
       "type": "M",
       "perms": ""
     },

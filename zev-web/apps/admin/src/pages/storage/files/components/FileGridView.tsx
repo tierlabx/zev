@@ -77,8 +77,10 @@ export function FileGridView({
 				return (
 					<div
 						key={file.id}
-						className={`group relative flex flex-col rounded-xl border p-2.5 transition-colors bg-card ${
-							selected ? "border-primary ring-1 ring-primary bg-primary/5" : "border-border hover:border-foreground/30"
+						className={`group relative flex flex-col rounded-lg border p-2.5 transition-colors ${
+							selected
+								? "border-primary ring-1 ring-primary bg-primary/5"
+								: "border-border/70 bg-muted/15 hover:bg-muted/35 hover:border-border"
 						}`}
 					>
 						<button

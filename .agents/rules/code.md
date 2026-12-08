@@ -40,7 +40,7 @@ trigger: always_on
   - 新增或大幅调整 `@zev/ui` 基础组件与 `ZevTable` 时，同步维护 `*.stories.tsx`（`pnpm storybook` / `pnpm build-storybook`）。
 
 ### 页面布局、`ZevTable`、表单与目录约定
-- **自适应填充布局（Flexbox 弹性链）**：需撑满剩余高度的列表页统一采用 `div.flex-1.flex.flex-col.space-y-4.min-h-0` -> `Card.flex-1.flex.flex-col.p-4.min-h-0` -> `ZevTable.flex-1.min-h-0`。
+- **自适应填充布局（Flexbox 弹性链）**：需撑满剩余高度的列表页统一采用 `div.flex-1.flex.flex-col.space-y-4.min-h-0` -> `ZevTable.flex-1.min-h-0`（`ZevTable` 已自带容器边框，严禁在外层再套 `<Card>` 造成双层边框嵌套；左右分栏页仅左侧树用轻边框 `Card`，右侧主工作区保持无外框扁平容器）。
 - **`ZevTable` 进阶用法**：列宽直接配 `size: 100`（px）；固定列通过 `meta: { fixed: "left" | "right" }` 开启；列宽拖拽已内置。
 - **表单与交互反馈**：`react-hook-form` + `zod`；提示用 `sonner`（耗时操作优先 `toast.promise()`）；危险确认统一走 `@/hooks/use-confirm`。
 - **目录职责（`apps/admin/src`）**：`api/interface/`（实体）、`api/dto/`（请求/响应 DTO）、`components/`（业务组件）、`pages/`（业务视图，禁无意义顶标题）、`router/`、`store/`、`utils/`（工具函数集中存放）。
