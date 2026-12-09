@@ -46,7 +46,7 @@ export const loginBeforeLoad = () => {
 	if (token && menus.length > 0) {
 		const firstPage = findFirstPagePath(menus);
 		if (firstPage) {
-			throw redirect({ to: firstPage as never });
+			throw redirect({ to: firstPage as never, replace: true });
 		}
 	}
 	if (token && menus.length === 0) {

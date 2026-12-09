@@ -1,9 +1,9 @@
 import { type AnyRoute, createRootRoute, createRoute, Outlet, redirect } from "@tanstack/react-router";
 import App from "@/App";
 import type { MenuItem } from "@/api/interface/system/user";
-import DashboardLayout from "@/layouts/dashboard";
 import Login from "@/pages/Login";
 
+import { DashboardLayoutComponent } from "@/router/components";
 import { buildDynamicRoutes, buildForbiddenRoute, buildNotFoundRoute } from "@/router/dynamic-routes";
 import { layoutBeforeLoad, loginBeforeLoad, splatBeforeLoad } from "@/router/route-guards";
 import { buildStaticRoutes } from "@/router/static-routes";
@@ -52,7 +52,7 @@ export function buildRouteTree(menus: MenuItem[] = []) {
 	const layoutRoute = createRoute({
 		getParentRoute: () => rootRoute,
 		id: "_layout",
-		component: DashboardLayout,
+		component: DashboardLayoutComponent,
 		beforeLoad: layoutBeforeLoad,
 	});
 

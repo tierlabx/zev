@@ -65,6 +65,7 @@ export const zhCN = {
 		exitFullscreen: "退出全屏",
 		switchToLight: "切换到浅色模式",
 		switchToDark: "切换到深色模式",
+		themeSettings: "主题设置",
 		switchLanguage: "切换语言",
 		notifications: "通知 ({count})",
 		noNotifications: "暂无新通知。",
@@ -114,6 +115,8 @@ export const zhCN = {
 		captchaPlaceholder: "图形验证码",
 		submit: "登 录",
 		submitting: "登录中...",
+		authenticating: "验证身份中...",
+		entering: "正在进入工作台...",
 		usernameRequired: "请输入用户名或邮箱",
 		passwordRequired: "请输入密码",
 		passwordMin: "密码不能少于6位",
@@ -123,7 +126,29 @@ export const zhCN = {
 		captchaLoading: "加载中...",
 		captchaMissing: "请先获取验证码",
 		fetchUserInfoFailed: "获取用户信息失败",
+		noAccessibleMenu: "当前账号暂无可访问的菜单权限，请联系管理员",
 		loginFailed: "登录失败",
+	},
+	themeSettings: {
+		title: "主题设置",
+		description: "个性化界面转场与外观偏好，切换即时生效",
+		resetDefault: "恢复默认",
+		loginTransition: {
+			title: "登录过场动画",
+			description: "选择登录成功进入工作台时的水墨动效编排",
+			presets: {
+				inkSurge: {
+					name: "双鲤破浪 · 水墨潮涌",
+					description: "S 形水墨浪线漫卷全屏，柔和溶入工作台底色",
+					tag: "默认 · 诗意",
+				},
+				cameraDive: {
+					name: "镜头潜渊 · 穿水入境",
+					description: "镜头阻尼下潜穿水而入，自然承接 3D 沙盘纵深",
+					tag: "沉浸 · 纵深",
+				},
+			},
+		},
 	},
 	dashboard: {
 		userTotalTitle: "总用户数",

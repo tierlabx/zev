@@ -2,19 +2,38 @@ import * as THREE from "three";
 import { createKoiMeshAssembly } from "./koi-geometry";
 import { createKoiMaterialSet } from "./koi-materials";
 import { KoiAgent } from "./koi-simulation";
-import type { KoiPondController, KoiSceneOptions, PointerTarget } from "./koi-types";
-import { createPondBedMesh, createWaterSurfaceMesh, evaluateWaveSplitY, RippleManager } from "./pond-water";
+import type { KoiExitMode, KoiPondController, KoiSceneOptions, PointerTarget } from "./koi-types";
+import {
+	createPondBedMesh,
+	createWaterSurfaceMesh,
+	evaluateWaveSplitY,
+	parseHexToSrgbVec3,
+	RippleManager,
+} from "./pond-water";
+import { POND_CAMERA_Z } from "./wave-math";
 
-const CAMERA_Z = 14;
+const CAMERA_Z = POND_CAMERA_Z;
+const CAMERA_DIVE_Z = 5.5;
 const CAMERA_FOV_DEG = 42;
 const TAN_HALF_FOV = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV_DEG * 0.5));
+
+const EXIT_DURATION_BY_MODE: Record<KoiExitMode, number> = {
+	"ink-surge": 0.7,
+	"camera-dive": 0.76,
+};
+
+function toExitModeCode(mode: KoiExitMode | null): number {
+	if (mode === "ink-surge") return 1;
+	if (mode === "camera-dive") return 2;
+	return 0;
+}
 
 /**
  * 构建纯程序化 3D 黑白线稿锦鲤水池场景控制器（无任何模块级可变状态）。
  * 实现：
  * - 左下至右上原版太极 S 形海浪分割线（确保右侧登录卡位于纯白区）
- * - 鼠标在哪一侧水域，仅对应一侧的鱼追随，绝不同时追逐
- * - 允许鱼头偶尔轻探过界半个身位后再顺浪滑回
+ * - 无 Logo 冷启动双鲤沿太极弧线破浪入池 + 两圈交错水墨涟漪
+ * - 鼠标单侧追随与两套官方登录退出过场（ink-surge / camera-dive）及失败回滚
  */
 export function createKoiPondScene(canvas: HTMLCanvasElement, options: KoiSceneOptions = {}): KoiPondController {
 	const initialWidth = canvas.clientWidth || canvas.width || 1280;
@@ -41,10 +60,11 @@ export function createKoiPondScene(canvas: HTMLCanvasElement, options: KoiSceneO
 	camera.lookAt(0, 0, 0);
 
 	const viewportHalf = new THREE.Vector2(CAMERA_Z * TAN_HALF_FOV * initialAspect, CAMERA_Z * TAN_HALF_FOV);
+	const targetBgUniform = parseHexToSrgbVec3("#F3F4F6", new THREE.Vector3());
 	const ripples = new RippleManager();
 
-	const pondBed = createPondBedMesh(ripples.uniformArray, viewportHalf);
-	const waterSurface = createWaterSurfaceMesh(ripples.uniformArray, viewportHalf);
+	const pondBed = createPondBedMesh(ripples.uniformArray, viewportHalf, targetBgUniform);
+	const waterSurface = createWaterSurfaceMesh(ripples.uniformArray, viewportHalf, targetBgUniform);
 	scene.add(pondBed.mesh, waterSurface.mesh);
 
 	const whiteMaterials = createKoiMaterialSet("white");
@@ -56,14 +76,28 @@ export function createKoiPondScene(canvas: HTMLCanvasElement, options: KoiSceneO
 	const whiteAgent = new KoiAgent("white");
 	const blackAgent = new KoiAgent("black");
 
+	const shouldPlayIntro = !options.skipIntro && (options.initialTime ?? 0) === 0;
+	if (shouldPlayIntro) {
+		whiteAgent.configureIntro(viewportHalf);
+		blackAgent.configureIntro(viewportHalf);
+	}
+
 	let elapsed = options.initialTime ?? 0;
 	let camParallaxX = 0;
 	let camParallaxY = 0;
 	let camVelX = 0;
 	let camVelY = 0;
+	let camZ = CAMERA_Z;
+	let camZVel = 0;
+	let camRoll = 0;
+	let camRollVel = 0;
 	let camActiveBlend = 0;
 	let lastPointerNx = 0.5;
 	let lastPointerNy = 0.5;
+
+	let exitMode: KoiExitMode | null = null;
+	let exitElapsed = 0;
+	let exitProgress = 0;
 
 	const pointer: PointerTarget = {
 		x: 0,
@@ -99,7 +133,7 @@ export function createKoiPondScene(canvas: HTMLCanvasElement, options: KoiSceneO
 		pointer.active = true;
 		pointer.overCard = overCard;
 		pointer.lastMoveTime = elapsed;
-		if (!overCard) {
+		if (!overCard && !exitMode) {
 			ripples.emitTrail(world.x, world.y, elapsed, 0.2, 0.62, 0.12);
 		}
 	};
@@ -112,6 +146,45 @@ export function createKoiPondScene(canvas: HTMLCanvasElement, options: KoiSceneO
 	const triggerRipple = (nx: number, ny: number, strength = 0.85) => {
 		const world = projectToPondPlane(nx, ny);
 		ripples.emit(world.x, world.y, elapsed, strength);
+	};
+
+	const syncExitUniforms = () => {
+		const modeCode = toExitModeCode(exitMode);
+		pondBed.material.uniforms.uExitMode.value = modeCode;
+		pondBed.material.uniforms.uExitProgress.value = exitProgress;
+		waterSurface.material.uniforms.uExitMode.value = modeCode;
+		waterSurface.material.uniforms.uExitProgress.value = exitProgress;
+	};
+
+	const triggerExit = (mode: KoiExitMode, targetBgHex: string) => {
+		exitMode = mode;
+		exitElapsed = 0;
+		exitProgress = 0;
+		parseHexToSrgbVec3(targetBgHex, targetBgUniform);
+		syncExitUniforms();
+
+		if (mode === "ink-surge") {
+			// 池心主涟漪 + 沿 S 形浪线错位辅助涟漪
+			ripples.emit(0, 0, elapsed, 1.15);
+			ripples.emit(-viewportHalf.x * 0.22, viewportHalf.y * 0.18, elapsed + 0.04, 0.68);
+			ripples.emit(viewportHalf.x * 0.16, -viewportHalf.y * 0.22, elapsed + 0.08, 0.62);
+		} else {
+			// camera-dive：池心下潜折射主涟漪与副波纹
+			ripples.emit(0, 0, elapsed, 0.98);
+			ripples.emit(-viewportHalf.x * 0.14, -viewportHalf.y * 0.08, elapsed + 0.05, 0.62);
+		}
+
+		whiteAgent.startExit(mode);
+		blackAgent.startExit(mode);
+	};
+
+	const resetExit = () => {
+		exitMode = null;
+		exitElapsed = 0;
+		exitProgress = 0;
+		syncExitUniforms();
+		whiteAgent.resetExit();
+		blackAgent.resetExit();
 	};
 
 	const resize = (width: number, height: number) => {
@@ -140,15 +213,22 @@ export function createKoiPondScene(canvas: HTMLCanvasElement, options: KoiSceneO
 			}
 		}
 
-		// 二阶阻尼弹簧相机视差，保证鼠标突然移入或离开时运镜速度连续无跳变
-		const targetBlend = pointer.active ? 1 : 0;
+		if (exitMode) {
+			exitElapsed += dt;
+			const duration = EXIT_DURATION_BY_MODE[exitMode];
+			exitProgress = Math.min(1, exitElapsed / duration);
+			syncExitUniforms();
+		}
+
+		// 二阶阻尼弹簧相机视差 + camera-dive Z 轴阻尼下潜与微妙倾角
+		const targetBlend = pointer.active && !exitMode ? 1 : 0;
 		camActiveBlend += (targetBlend - camActiveBlend) * Math.min(1, dt * 2.2);
 		const idleCamX = Math.sin(elapsed * 0.22) * 0.12;
 		const idleCamY = Math.cos(elapsed * 0.18) * 0.09;
 		const ptrCamX = (lastPointerNx * 2 - 1) * 0.3;
 		const ptrCamY = (1 - lastPointerNy * 2) * 0.2;
-		const targetCamX = idleCamX + (ptrCamX - idleCamX) * camActiveBlend;
-		const targetCamY = idleCamY + (ptrCamY - idleCamY) * camActiveBlend;
+		const targetCamX = exitMode === "camera-dive" ? 0 : idleCamX + (ptrCamX - idleCamX) * camActiveBlend;
+		const targetCamY = exitMode === "camera-dive" ? -0.14 : idleCamY + (ptrCamY - idleCamY) * camActiveBlend;
 
 		const springStiffness = 14.0;
 		const springDamping = 7.5;
@@ -156,11 +236,25 @@ export function createKoiPondScene(canvas: HTMLCanvasElement, options: KoiSceneO
 		camVelY += ((targetCamY - camParallaxY) * springStiffness - camVelY * springDamping) * dt;
 		camParallaxX += camVelX * dt;
 		camParallaxY += camVelY * dt;
-		camera.position.set(camParallaxX, camParallaxY, CAMERA_Z);
-		camera.lookAt(0, 0, 0);
 
-		// 分区单侧“咬饵”追鼠判定：鼠标在黑区仅白鱼追咬、在白区仅黑鱼追咬，绝不同时追
-		const pointerIsRecent = pointer.active && !pointer.overCard && elapsed - pointer.lastMoveTime < 6.0;
+		// 相机 Z 轴与微妙倾角遵循临界阻尼平滑推进（camera-dive: 14 -> 5.5）
+		const targetCamZ = exitMode === "camera-dive" ? CAMERA_DIVE_Z : CAMERA_Z;
+		const targetCamRoll = exitMode === "camera-dive" ? 0.052 : 0;
+		const diveStiffness = exitMode === "camera-dive" ? 36.0 : 28.0;
+		const diveDamping = exitMode === "camera-dive" ? 11.4 : 10.6;
+		camZVel += ((targetCamZ - camZ) * diveStiffness - camZVel * diveDamping) * dt;
+		camZ += camZVel * dt;
+		camRollVel += ((targetCamRoll - camRoll) * diveStiffness - camRollVel * diveDamping) * dt;
+		camRoll += camRollVel * dt;
+
+		camera.position.set(camParallaxX, camParallaxY, camZ);
+		camera.lookAt(0, 0, 0);
+		if (Math.abs(camRoll) > 0.0001) {
+			camera.rotation.z += camRoll;
+		}
+
+		// 分区单侧“咬饵”追鼠判定：退出过场期间暂停追鼠
+		const pointerIsRecent = !exitMode && pointer.active && !pointer.overCard && elapsed - pointer.lastMoveTime < 6.0;
 		const pointerNormX = pointer.x / Math.max(1, viewportHalf.x);
 		const pointerNormY = pointer.y / Math.max(1, viewportHalf.y);
 		const splitYAtPointer = evaluateWaveSplitY(pointerNormX, elapsed);
@@ -206,6 +300,8 @@ export function createKoiPondScene(canvas: HTMLCanvasElement, options: KoiSceneO
 		setPointerNormalized,
 		clearPointer,
 		triggerRipple,
+		triggerExit,
+		resetExit,
 		dispose,
 	};
 }

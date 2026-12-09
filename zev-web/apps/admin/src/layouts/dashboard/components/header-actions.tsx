@@ -9,6 +9,7 @@ import { Globe } from "@zev/ui/components/animate-ui/icons/globe";
 import { Maximize } from "@zev/ui/components/animate-ui/icons/maximize";
 import { Minimize } from "@zev/ui/components/animate-ui/icons/minimize";
 import { Moon } from "@zev/ui/components/animate-ui/icons/moon";
+import { Settings } from "@zev/ui/components/animate-ui/icons/settings";
 import { Sun } from "@zev/ui/components/animate-ui/icons/sun";
 import {
 	DropdownMenu,
@@ -22,6 +23,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { LOCALE_OPTIONS, useI18n } from "@/i18n";
+import { ThemeSettingsDrawer } from "./theme-settings-drawer";
 
 function toThemeSelection(value: string | undefined): ThemeSelection {
 	if (value === "light" || value === "dark" || value === "system") {
@@ -122,6 +124,22 @@ export function HeaderActions() {
 					);
 				}}
 			</ThemeToggler>
+
+			<ThemeSettingsDrawer
+				trigger={
+					<button
+						type="button"
+						aria-label={t("header.themeSettings")}
+						title={t("header.themeSettings")}
+						className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors group outline-none focus-visible:shadow-[var(--shadow-focus)]"
+					>
+						{/* 置入 SheetTrigger 内部，避免双层 asChild ref 覆盖导致抽屉无法打开 */}
+						<AnimateIcon animateOnHover className="inline-flex items-center justify-center">
+							<Settings className="size-4" />
+						</AnimateIcon>
+					</button>
+				}
+			/>
 
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>

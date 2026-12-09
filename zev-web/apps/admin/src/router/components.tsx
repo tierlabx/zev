@@ -1,6 +1,13 @@
 import { lazyRouteComponent, type RouteComponent } from "@tanstack/react-router";
 
 // --- 使用 TanStack Router 原生 lazyRouteComponent，支持 .preload() 并在分包加载完成前不挂载空白占位 ---
+/**
+ * 稳定的后台管理壳子懒加载引用：
+ * - 访问 /login 时不将侧栏、顶栏、全局搜索、通知与上传托盘打入首屏 index.js；
+ * - 模块顶层单一引用确保 router.update({ routeTree }) 重建动态路由时不卸载重挂布局壳子；
+ * - 登录过场期间由 Login.tsx 并行预加载分包，TanStack Router 原生等待 chunk 就绪后无白屏挂载。
+ */
+const DashboardLayout = lazyRouteComponent(() => import("@/layouts/dashboard"));
 const Dashboard = lazyRouteComponent(() => import("@/pages/Dashboard"));
 const UserManagement = lazyRouteComponent(() => import("@/pages/system/user"));
 const RoleManagement = lazyRouteComponent(() => import("@/pages/system/role"));
@@ -55,6 +62,21 @@ export const componentMap: Record<string, RouteComponent> = {
 export const REGISTERED_COMPONENT_PATHS: readonly string[] = Object.keys(componentMap);
 
 /**
+ * 后台管理布局壳子组件（独立导出，不进入 componentMap 以保持 seed.json 映射纯粹）
+ */
+export const DashboardLayoutComponent: RouteComponent = DashboardLayout;
+
+/**
+ * 主动预热后台管理壳子分包与 TanStack Router 内部懒加载缓存（失败静默不阻断导航）
+ */
+export function preloadDashboardLayout(): Promise<void> {
+	return (DashboardLayout.preload?.() ?? import("@/layouts/dashboard")).then(
+		() => undefined,
+		() => undefined,
+	);
+}
+
+/**
  * 403 无权限兜底组件（独立导出，不进入 componentMap 以保持 seed.json 映射纯粹）
  */
 export const ForbiddenComponent: RouteComponent = Forbidden;
@@ -63,3 +85,20 @@ export const ForbiddenComponent: RouteComponent = Forbidden;
  * 404 兜底组件
  */
 export const NotFoundComponent: RouteComponent = NotFound;
+
+/**
+ * 按菜单 component 键主动预加载对应路由分包（利用 lazyRouteComponent 内置 .preload()，失败静默不阻断导航）
+ */
+export function preloadRouteComponent(componentKey?: string): Promise<void> {
+	if (!componentKey) {
+		return Promise.resolve();
+	}
+	const target = componentMap[componentKey] as (RouteComponent & { preload?: () => Promise<unknown> }) | undefined;
+	if (!target?.preload) {
+		return Promise.resolve();
+	}
+	return target.preload().then(
+		() => undefined,
+		() => undefined,
+	);
+}

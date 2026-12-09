@@ -71,6 +71,7 @@ export const enUS: LocaleSchema<typeof zhCN> = {
 		exitFullscreen: "Exit fullscreen",
 		switchToLight: "Switch to light mode",
 		switchToDark: "Switch to dark mode",
+		themeSettings: "Theme Settings",
 		switchLanguage: "Switch language",
 		notifications: "Notifications ({count})",
 		noNotifications: "No new notifications.",
@@ -120,6 +121,8 @@ export const enUS: LocaleSchema<typeof zhCN> = {
 		captchaPlaceholder: "Verification code",
 		submit: "Sign In",
 		submitting: "Signing in...",
+		authenticating: "Verifying identity...",
+		entering: "Entering workspace...",
 		usernameRequired: "Please enter your username or email",
 		passwordRequired: "Please enter your password",
 		passwordMin: "Password must be at least 6 characters",
@@ -129,7 +132,29 @@ export const enUS: LocaleSchema<typeof zhCN> = {
 		captchaLoading: "Loading...",
 		captchaMissing: "Please load the verification code first",
 		fetchUserInfoFailed: "Failed to fetch user info",
+		noAccessibleMenu: "This account has no accessible menu permissions. Please contact an administrator.",
 		loginFailed: "Sign in failed",
+	},
+	themeSettings: {
+		title: "Theme Settings",
+		description: "Personalize interface transitions and visual preferences. Changes apply immediately.",
+		resetDefault: "Reset to Default",
+		loginTransition: {
+			title: "Login Transition",
+			description: "Choose how the ink pond transitions into your workspace after sign-in",
+			presets: {
+				inkSurge: {
+					name: "Ink Surge",
+					description: "S-wave ink sweeps across the canvas and dissolves into the workspace",
+					tag: "Default · Fluid",
+				},
+				cameraDive: {
+					name: "Camera Dive",
+					description: "Camera glides downward through refracted ripples into the 3D stage",
+					tag: "Immersive · Depth",
+				},
+			},
+		},
 	},
 	dashboard: {
 		userTotalTitle: "Total Users",

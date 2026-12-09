@@ -51,6 +51,34 @@ export function joinPath(parent: string, child: string): string {
 	return `${parent}${normalizePath(child)}`.replace(/\/+/g, "/");
 }
 
+export interface FirstPageMenuMatch {
+	path: string;
+	component?: string;
+}
+
+/**
+ * 在菜单树中深度优先查找第一个 C 类型（页面）菜单的完整路径与组件映射键
+ */
+export function findFirstPageMenu(menus: MenuItem[], parentPath = ""): FirstPageMenuMatch | null {
+	const sorted = [...menus].filter((m) => m.type === "M" || m.type === "C").sort((a, b) => a.sort - b.sort);
+
+	for (const menu of sorted) {
+		const fullPath = joinPath(parentPath, menu.path);
+
+		if (menu.type === "C") {
+			return {
+				path: fullPath,
+				component: menu.component || undefined,
+			};
+		}
+		if (menu.type === "M" && menu.children?.length) {
+			const childMatch = findFirstPageMenu(menu.children, fullPath);
+			if (childMatch) return childMatch;
+		}
+	}
+	return null;
+}
+
 /**
  * 在菜单树中深度优先查找第一个 C 类型（页面）菜单的完整路径
  *
@@ -60,20 +88,7 @@ export function joinPath(parent: string, child: string): string {
  * - 任何需要"第一个可用页面"的场景
  */
 export function findFirstPagePath(menus: MenuItem[], parentPath = ""): string | null {
-	const sorted = [...menus].filter((m) => m.type === "M" || m.type === "C").sort((a, b) => a.sort - b.sort);
-
-	for (const menu of sorted) {
-		const fullPath = joinPath(parentPath, menu.path);
-
-		if (menu.type === "C") {
-			return fullPath;
-		}
-		if (menu.type === "M" && menu.children?.length) {
-			const childPath = findFirstPagePath(menu.children, fullPath);
-			if (childPath) return childPath;
-		}
-	}
-	return null;
+	return findFirstPageMenu(menus, parentPath)?.path ?? null;
 }
 
 /**
