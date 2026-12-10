@@ -63,6 +63,7 @@ func (m *StorageModule) Init(r *gin.Engine, db *gorm.DB) {
 	rawGroup.Use(middleware.Cors())
 	{
 		rawGroup.GET("/raw/:id", fileCtrl.RawStream)
+		rawGroup.GET("/thumb/:id", fileCtrl.ThumbStream)
 	}
 
 	// 受保护的存储管理与文件操作路由
@@ -110,6 +111,7 @@ func (m *StorageModule) Init(r *gin.Engine, db *gorm.DB) {
 			fileGroup.GET("/url/:id", middleware.RequireAnyPermission(db, "storage:file:list", "storage:file:download"), fileCtrl.AccessURL)
 			fileGroup.POST("/check-hash", middleware.RequirePermission(db, "storage:file:upload"), fileCtrl.CheckHash)
 			fileGroup.POST("/upload", middleware.RequirePermission(db, "storage:file:upload"), fileCtrl.Upload)
+			fileGroup.POST("/thumbnail/:id", middleware.RequirePermission(db, "storage:file:upload"), fileCtrl.UploadThumbnail)
 			fileGroup.PUT("/rename", middleware.RequirePermission(db, "storage:file:update"), fileCtrl.Rename)
 			fileGroup.PUT("/move", middleware.RequirePermission(db, "storage:file:update"), fileCtrl.Move)
 			fileGroup.PUT("/visibility", middleware.RequirePermission(db, "storage:file:update"), fileCtrl.Visibility)

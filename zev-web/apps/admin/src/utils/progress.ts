@@ -15,19 +15,26 @@ NProgress.configure({
 	parent: currentParent,
 });
 
-// 15ms 极短防抖：已预加载的瞬时切换不闪烁，真实异步分包加载立即可见顶部进度反馈
+// 15ms 极短防抖：已命中的瞬时切页不闪烁，真实异步分包加载立即可见顶部进度反馈，触发后至少驻留 220ms 保证视觉连贯
 const START_DELAY_MS = 15;
+const MIN_VISIBLE_MS = 220;
 const SAFETY_TIMEOUT_MS = 12000;
 
 let navActive = false;
 let isStarted = false;
+let startedAt = 0;
 let startTimer: ReturnType<typeof setTimeout> | null = null;
+let finishTimer: ReturnType<typeof setTimeout> | null = null;
 let safetyTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearTimers(): void {
 	if (startTimer !== null) {
 		clearTimeout(startTimer);
 		startTimer = null;
+	}
+	if (finishTimer !== null) {
+		clearTimeout(finishTimer);
+		finishTimer = null;
 	}
 	if (safetyTimer !== null) {
 		clearTimeout(safetyTimer);
@@ -64,16 +71,25 @@ function syncProgressParent(): void {
 	currentParent = nextParent;
 }
 
-function stopProgress(): void {
+function stopProgress(immediate = false): void {
 	navActive = false;
-	clearTimers();
+	if (startTimer !== null) {
+		clearTimeout(startTimer);
+		startTimer = null;
+	}
+	if (safetyTimer !== null) {
+		clearTimeout(safetyTimer);
+		safetyTimer = null;
+	}
 	const parentMissing =
 		currentParent !== FALLBACK_PARENT &&
 		typeof document !== "undefined" &&
 		document.querySelector(currentParent) === null;
 
 	if (parentMissing) {
+		clearTimers();
 		isStarted = false;
+		startedAt = 0;
 		NProgress.status = null;
 		NProgress.configure({ parent: FALLBACK_PARENT });
 		currentParent = FALLBACK_PARENT;
@@ -81,10 +97,33 @@ function stopProgress(): void {
 		return;
 	}
 
-	if (isStarted) {
-		isStarted = false;
-		NProgress.done();
+	if (!isStarted) {
+		return;
 	}
+
+	const elapsed = Date.now() - startedAt;
+	if (!immediate && elapsed < MIN_VISIBLE_MS) {
+		if (finishTimer !== null) {
+			clearTimeout(finishTimer);
+		}
+		finishTimer = setTimeout(() => {
+			finishTimer = null;
+			if (!navActive && isStarted) {
+				isStarted = false;
+				startedAt = 0;
+				NProgress.done();
+			}
+		}, MIN_VISIBLE_MS - elapsed);
+		return;
+	}
+
+	if (finishTimer !== null) {
+		clearTimeout(finishTimer);
+		finishTimer = null;
+	}
+	isStarted = false;
+	startedAt = 0;
+	NProgress.done();
 }
 
 function startNow(): void {
@@ -92,9 +131,14 @@ function startNow(): void {
 		clearTimeout(startTimer);
 		startTimer = null;
 	}
+	if (finishTimer !== null) {
+		clearTimeout(finishTimer);
+		finishTimer = null;
+	}
 	if (!isStarted) {
 		syncProgressParent();
 		isStarted = true;
+		startedAt = Date.now();
 		NProgress.start();
 	}
 	if (safetyTimer !== null) {
@@ -126,10 +170,10 @@ export function startNavigationProgress(): void {
 
 /** 路由导航解析提交完成后调用（仅配合 TanStack Router onResolved） */
 export function finishNavigationProgress(): void {
-	stopProgress();
+	stopProgress(false);
 }
 
 /** 强制收尾并重置所有状态 */
 export function forceStopRouteProgress(): void {
-	stopProgress();
+	stopProgress(true);
 }

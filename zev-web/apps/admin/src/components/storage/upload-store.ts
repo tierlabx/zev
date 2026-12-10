@@ -11,11 +11,13 @@ import {
 	type StorageFileItem,
 	type UploadedPartInfo,
 	uploadFile,
+	uploadFileThumbnail,
 	uploadLocalPart,
 	uploadPartToS3,
 } from "@/api/storage";
 import { t } from "@/i18n";
 import { computeFileSHA256 } from "./file-hash";
+import { extractVideoThumbnail, isBrowserExtractableVideo } from "./video-thumbnail";
 
 const MULTIPART_THRESHOLD_BYTES = 20 * 1024 * 1024;
 const PART_CONCURRENCY = 3;
@@ -89,6 +91,29 @@ function invalidateStorageQueries() {
 	void queryClient.invalidateQueries({ queryKey: ["storageConfigs"] });
 }
 
+// 上传完成后静默补传视频封面与时长，失败不影响主文件上传结果
+function attachVideoThumbnailInBackground(
+	taskId: string,
+	rawFile: File,
+	uploaded: StorageFileItem,
+	thumbPromise: Promise<Awaited<ReturnType<typeof extractVideoThumbnail>>> | null,
+) {
+	if (!thumbPromise || uploaded.thumb_url || uploaded.category !== "video") {
+		return;
+	}
+	void thumbPromise
+		.then(async (extracted) => {
+			if (!extracted) return;
+			const updated = await uploadFileThumbnail(uploaded.id, extracted.blob, extracted.ext, extracted.duration);
+			updateTask(taskId, { resultFile: updated });
+			void queryClient.invalidateQueries({ queryKey: ["storageFiles"] });
+		})
+		.catch(() => {
+			// 封面抽取或补传失败静默降级至莫兰迪视频占位图标
+			void rawFile;
+		});
+}
+
 async function runUploadTask(taskId: string) {
 	const current = useUploadStore.getState().tasks.find((item) => item.id === taskId);
 	if (!current || current.status === "canceled" || current.status === "completed") return;
@@ -103,6 +128,9 @@ async function runUploadTask(taskId: string) {
 	};
 
 	try {
+		// 视频文件与哈希计算并行抽帧（内置并发度=2 与 2.5s 超时降级，不阻塞上传）
+		const thumbPromise = isBrowserExtractableVideo(current.file) ? extractVideoThumbnail(current.file) : null;
+
 		updateTask(taskId, { status: "hashing", error: undefined, progress: 0 });
 		const sha256 = await computeFileSHA256(current.file, {
 			signal: abortCtrl.signal,
@@ -133,6 +161,7 @@ async function runUploadTask(taskId: string) {
 			});
 			current.onCompleted?.(hashCheck.file);
 			invalidateStorageQueries();
+			attachVideoThumbnailInBackground(taskId, current.file, hashCheck.file, thumbPromise);
 			return;
 		}
 
@@ -163,6 +192,7 @@ async function runUploadTask(taskId: string) {
 			});
 			current.onCompleted?.(uploaded);
 			invalidateStorageQueries();
+			attachVideoThumbnailInBackground(taskId, current.file, uploaded, thumbPromise);
 			return;
 		}
 
@@ -190,6 +220,7 @@ async function runUploadTask(taskId: string) {
 			});
 			current.onCompleted?.(initRes.instant_file);
 			invalidateStorageQueries();
+			attachVideoThumbnailInBackground(taskId, current.file, initRes.instant_file, thumbPromise);
 			return;
 		}
 
@@ -311,6 +342,7 @@ async function runUploadTask(taskId: string) {
 		});
 		current.onCompleted?.(finalFile);
 		invalidateStorageQueries();
+		attachVideoThumbnailInBackground(taskId, current.file, finalFile, thumbPromise);
 	} catch (err) {
 		const latest = useUploadStore.getState().tasks.find((item) => item.id === taskId);
 		if (latest?.status === "paused" || latest?.status === "canceled") {

@@ -10,6 +10,28 @@ export default defineConfig({
 			"@": path.resolve(__dirname, "./src"),
 		},
 	},
+	// 预构建重型懒加载页面依赖，避免开发模式下首次切换菜单触发 Vite 二次依赖优化导致数秒卡顿
+	optimizeDeps: {
+		include: [
+			"react",
+			"react-dom",
+			"@tanstack/react-router",
+			"@tanstack/react-query",
+			"@tanstack/react-table",
+			"@tanstack/react-virtual",
+			"lucide-react",
+			"motion/react",
+			"recharts",
+			"three",
+			"react-markdown",
+			"remark-gfm",
+			"date-fns",
+			"sonner",
+			"zustand",
+			"zod",
+			"use-debounce",
+		],
+	},
 	server: {
 		host: true,
 		proxy: {

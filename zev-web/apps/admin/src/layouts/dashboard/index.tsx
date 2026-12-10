@@ -1,8 +1,10 @@
 import { Navigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import type { MenuItem } from "@/api/interface/system/user";
 import { getUserInfoApi } from "@/api/system/auth";
 import { UploadFloatingTray } from "@/components/storage";
 import { useI18n } from "@/i18n";
+import { scheduleIdleRoutePreload } from "@/router/components";
 import { clearSessionAndRedirectToLogin, invalidateRouter, syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
 import { Header } from "./header";
@@ -10,15 +12,35 @@ import { Main } from "./main";
 import { Sidebar } from "./sidebar";
 import { TagsView } from "./tags-view";
 
+function collectMenuComponentKeys(items: MenuItem[]): string[] {
+	const keys: string[] = [];
+	for (const item of items) {
+		if (item.type === "C" && item.component) {
+			keys.push(item.component);
+		}
+		if (item.children?.length) {
+			keys.push(...collectMenuComponentKeys(item.children));
+		}
+	}
+	return keys;
+}
+
 export default function DashboardLayout() {
 	const { t } = useI18n();
 	const token = useUserStore((state) => state.token);
 	const userInfo = useUserStore((state) => state.userInfo);
+	const menus = useUserStore((state) => state.menus);
 	const setUserInfo = useUserStore((state) => state.setUserInfo);
 	const [loading, setLoading] = useState(false);
 	const isNavigatingToLogin = useRouterState({
 		select: (s) => s.location.pathname === "/login" || s.resolvedLocation?.pathname === "/login",
 	});
+
+	// 空闲时段静默预热所有已授权菜单路由分包，确保点击任意菜单即时播放 iris 切页动画
+	useEffect(() => {
+		if (!userInfo || menus.length === 0) return;
+		return scheduleIdleRoutePreload(collectMenuComponentKeys(menus));
+	}, [userInfo, menus]);
 
 	useEffect(() => {
 		// 有 token 但没有 userInfo（如持久化数据不完整），自动获取

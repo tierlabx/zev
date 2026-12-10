@@ -25,7 +25,7 @@ ZEV 是采用**墨韵莫兰迪黑白灰流体美学**（详见根目录 [DESIGN.
 
 | 文档 | 职责边界与何时阅读 |
 | :--- | :--- |
-| [视觉与动效设计语言](DESIGN.md) | **唯一视觉宪法**：莫兰迪墨韵色阶、Token、排版、动效物理、组件与 3D 沙盘设计标准 |
+| [视觉与动效设计语言](DESIGN.md) | **唯一视觉宪法**：莫兰迪墨韵色阶、Token、排版、动效物理、等待分级、组件与 3D 沙盘设计标准 |
 | [前后端工程规范细则](.agents/rules/code.md) | 框架用法、Animate UI 防踩坑、ZevTable 布局与列固定、后端 `pkg/` 基类用法 |
 | [系统架构与 Harness 守卫手册](docs/architecture/system-map.md) | 理解模块注册、动态路由链路、9 条守卫规则与豁免语法时 |
 | [文件与对象存储架构手册](docs/architecture/storage-module.md) | 理解多对象存储驱动、RustFS/S3 接入、分片续传与 `<FilePickerDialog>` 复用时 |

@@ -7,6 +7,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@zev/ui/components/dropdown-menu";
+import { Skeleton } from "@zev/ui/components/skeleton";
 import {
 	Check,
 	Copy,
@@ -16,14 +17,53 @@ import {
 	FolderInput,
 	Info,
 	MoreVertical,
+	Play,
 	RotateCcw,
 	Tag,
 	Trash2,
 } from "lucide-react";
 import type { StorageFileItem } from "@/api/storage";
 import { Auth } from "@/components/auth";
-import { formatBytes, getCategoryIcon, getTagClass } from "@/components/storage";
+import { FileTypeIllustration, formatBytes, formatDuration, getTagClass } from "@/components/storage";
 import { useI18n } from "@/i18n";
+
+const SKELETON_SLOTS = [
+	"slot-01",
+	"slot-02",
+	"slot-03",
+	"slot-04",
+	"slot-05",
+	"slot-06",
+	"slot-07",
+	"slot-08",
+	"slot-09",
+	"slot-10",
+	"slot-11",
+	"slot-12",
+];
+
+/**
+ * 1:1 匹配文件网格卡片尺寸的骨架屏（遵循 DESIGN.md 7.8 节零布局跳动规范）
+ */
+export function FileGridSkeleton({ count = 12 }: { count?: number }) {
+	const slots = SKELETON_SLOTS.slice(0, Math.max(1, Math.min(count, SKELETON_SLOTS.length)));
+	return (
+		<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3" aria-busy="true">
+			{slots.map((slotKey) => (
+				<div key={slotKey} className="flex flex-col rounded-lg border border-border/70 bg-muted/15 p-2.5">
+					<Skeleton className="aspect-[4/3] w-full rounded-lg mb-2" />
+					<div className="space-y-1.5">
+						<Skeleton className="h-3.5 w-4/5" />
+						<div className="flex items-center justify-between">
+							<Skeleton className="h-3 w-12" />
+							<Skeleton className="h-4 w-14 rounded-full" />
+						</div>
+					</div>
+				</div>
+			))}
+		</div>
+	);
+}
 
 interface FileGridViewProps {
 	files: StorageFileItem[];
@@ -72,7 +112,9 @@ export function FileGridView({
 		<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3">
 			{files.map((file) => {
 				const selected = selectedIds.has(file.id);
-				const Icon = getCategoryIcon(file.category);
+				const durationLabel = file.category === "video" ? formatDuration(file.duration) : "";
+				const hasImagePreview = file.category === "image" && Boolean(file.preview_url) && !onlyTrashed;
+				const hasVideoThumb = file.category === "video" && Boolean(file.thumb_url) && !onlyTrashed;
 
 				return (
 					<div
@@ -180,12 +222,36 @@ export function FileGridView({
 						<button
 							type="button"
 							onClick={() => (onlyTrashed ? onToggleSelect(file.id) : onPreview(file))}
-							className="aspect-[4/3] w-full rounded-lg bg-muted/40 flex items-center justify-center overflow-hidden mb-2 cursor-pointer"
+							className="relative aspect-[4/3] w-full rounded-lg bg-muted/40 flex items-center justify-center overflow-hidden mb-2 cursor-pointer"
 						>
-							{file.category === "image" && file.preview_url && !onlyTrashed ? (
-								<img src={file.preview_url} alt={file.name} className="h-full w-full object-cover" loading="lazy" />
+							{hasImagePreview ? (
+								<img
+									src={file.preview_url}
+									alt={file.name}
+									className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-silk)] motion-reduce:transition-none group-hover:scale-[1.03]"
+									loading="lazy"
+								/>
+							) : hasVideoThumb ? (
+								<>
+									<img
+										src={file.thumb_url}
+										alt={file.name}
+										className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-silk)] motion-reduce:transition-none group-hover:scale-[1.03]"
+										loading="lazy"
+									/>
+									<span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/10 transition-colors duration-200 group-hover:bg-black/22">
+										<span className="flex h-8 w-8 items-center justify-center rounded-full bg-background/80 text-foreground shadow-xs backdrop-blur-xs transition-transform duration-200 group-hover:scale-105">
+											<Play className="h-3.5 w-3.5 fill-current translate-x-[0.5px]" />
+										</span>
+									</span>
+									{durationLabel ? (
+										<span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded-[5px] bg-[#181a1f]/72 px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#fafbfd] tabular-nums backdrop-blur-xs">
+											{durationLabel}
+										</span>
+									) : null}
+								</>
 							) : (
-								<Icon className="h-9 w-9 text-muted-foreground" />
+								<FileTypeIllustration category={file.category} ext={file.ext} />
 							)}
 						</button>
 

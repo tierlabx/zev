@@ -197,6 +197,37 @@ func VerifyLocalRawSignature(fileID uint, expStr, dlStr, sig string) (bool, bool
 	return secret.VerifyHMAC(payload, sig, ""), download
 }
 
+// BuildThumbObjectKey 生成缩略图专用对象存储键，独立存于 _thumbs 分区下
+func BuildThumbObjectKey(prefix, ext string) string {
+	cleanPrefix := strings.Trim(strings.ReplaceAll(strings.TrimSpace(prefix), "\\", "/"), "/")
+	if cleanPrefix == "" {
+		return BuildObjectKey("_thumbs", ext)
+	}
+	return BuildObjectKey(cleanPrefix+"/_thumbs", ext)
+}
+
+// BuildLocalThumbURL 生成带 HMAC 过期签名的本地缩略图访问 URL
+func BuildLocalThumbURL(baseURL string, fileID uint, expireAt int64) string {
+	payload := fmt.Sprintf("thumb=%d&exp=%d", fileID, expireAt)
+	sig := secret.SignHMAC(payload, "")
+	path := fmt.Sprintf("/api/storage/thumb/%d?exp=%d&sig=%s", fileID, expireAt, sig)
+	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	if base == "" {
+		return path
+	}
+	return base + path
+}
+
+// VerifyLocalThumbSignature 校验本地缩略图访问签名与有效期
+func VerifyLocalThumbSignature(fileID uint, expStr, sig string) bool {
+	exp, err := strconv.ParseInt(strings.TrimSpace(expStr), 10, 64)
+	if err != nil || exp < time.Now().Unix() {
+		return false
+	}
+	payload := fmt.Sprintf("thumb=%d&exp=%d", fileID, exp)
+	return secret.VerifyHMAC(payload, sig, "")
+}
+
 // applyReadableFileScope 在数据权限基础上叠加文件可见性（public 全员可读；dept 同部门可读）
 func applyReadableFileScope(scope *datascope.Scope) func(*gorm.DB) *gorm.DB {
 	return func(db *gorm.DB) *gorm.DB {

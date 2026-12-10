@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
 import { Input } from "@zev/ui/components/input";
@@ -16,7 +16,7 @@ import {
 	Upload,
 	X,
 } from "lucide-react";
-import { type DragEvent, useCallback, useMemo, useRef, useState } from "react";
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import {
@@ -34,11 +34,13 @@ import {
 	restoreFiles,
 	type StorageFileItem,
 	type StorageFolderNode,
+	uploadFileThumbnail,
 } from "@/api/storage";
 import { Auth } from "@/components/auth";
-import { FilePreviewModal, triggerDownload, useUploadStore } from "@/components/storage";
+import { extractVideoThumbnailFromUrl, FilePreviewModal, triggerDownload, useUploadStore } from "@/components/storage";
 import { Pagination } from "@/components/zev-table/pagination";
 import { useConfirm } from "@/hooks/use-confirm";
+import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
 import {
 	BindFileTagsDialog,
@@ -48,7 +50,7 @@ import {
 	RenameFileDialog,
 	TagManageDialog,
 } from "./components/FileActionDialogs";
-import { FileGridView } from "./components/FileGridView";
+import { FileGridSkeleton, FileGridView } from "./components/FileGridView";
 import { FileTableView } from "./components/FileTableView";
 import { FolderSidebar } from "./components/FolderSidebar";
 
@@ -67,8 +69,11 @@ export default function StorageFilesPage() {
 	const { t } = useI18n();
 	const queryClient = useQueryClient();
 	const { confirm, ConfirmDialog } = useConfirm();
+	const { hasPermission } = usePermission();
+	const canUpload = hasPermission("storage:file:upload");
 	const enqueueFiles = useUploadStore((s) => s.enqueueFiles);
 	const fileInputRef = useRef<HTMLInputElement>(null);
+	const thumbBackfillAttemptedRef = useRef<Set<number>>(new Set());
 
 	const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 	const [page, setPage] = useState(1);
@@ -153,10 +158,51 @@ export default function StorageFilesPage() {
 				onlyTrashed,
 				...sortParams,
 			}),
+		placeholderData: keepPreviousData,
 	});
 
 	const files = filePage?.list ?? [];
 	const total = filePage?.total ?? 0;
+
+	// 历史已上传但无封面的视频：在当前页加载完成后后台低并发静默补抽帧并持久化（单次去重，失败不影响浏览）
+	useEffect(() => {
+		if (onlyTrashed || !canUpload || files.length === 0) return;
+		const targets = files.filter(
+			(f) =>
+				f.category === "video" &&
+				!f.thumb_url &&
+				Boolean(f.preview_url) &&
+				!thumbBackfillAttemptedRef.current.has(f.id),
+		);
+		if (targets.length === 0) return;
+
+		let cancelled = false;
+		for (const item of targets) {
+			thumbBackfillAttemptedRef.current.add(item.id);
+		}
+
+		void (async () => {
+			let updatedAny = false;
+			for (const item of targets) {
+				if (cancelled) break;
+				try {
+					const extracted = await extractVideoThumbnailFromUrl(item.preview_url);
+					if (cancelled || !extracted) continue;
+					await uploadFileThumbnail(item.id, extracted.blob, extracted.ext, extracted.duration);
+					updatedAny = true;
+				} catch {
+					// CORS 受限或编码不支持时静默跳过，保留莫兰迪视频占位插画
+				}
+			}
+			if (updatedAny && !cancelled) {
+				void queryClient.invalidateQueries({ queryKey: ["storageFiles"] });
+			}
+		})();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [canUpload, files, onlyTrashed, queryClient]);
 
 	const refreshAll = useCallback(() => {
 		void queryClient.invalidateQueries({ queryKey: ["storageFiles"] });
@@ -628,9 +674,7 @@ export default function StorageFilesPage() {
 					<>
 						<div className="relative flex-1 min-h-0 w-full rounded-md border border-border bg-card text-card-foreground overflow-y-auto p-4 flex flex-col">
 							{isLoading ? (
-								<div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
-									{t("common.loading")}
-								</div>
+								<FileGridSkeleton count={12} />
 							) : (
 								<FileGridView
 									files={files}

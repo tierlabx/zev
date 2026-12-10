@@ -102,3 +102,55 @@ export function preloadRouteComponent(componentKey?: string): Promise<void> {
 		() => undefined,
 	);
 }
+
+/**
+ * 在浏览器空闲时段分批预热已授权菜单对应的路由分包，
+ * 避免点击二级目录或首次切换菜单时因同步拉取 chunk 阻塞 iris 切页动效。
+ * 仅在生产环境启用：开发模式下 Vite 按文件提供未打包 ESM，全量预热会挤占 HTTP/1.1 连接池与转译队列导致页面卡顿。
+ */
+export function scheduleIdleRoutePreload(componentKeys: string[]): () => void {
+	if (!import.meta.env.PROD) {
+		return () => {};
+	}
+	const uniqueKeys = Array.from(new Set(componentKeys.filter((k) => Boolean(k && componentMap[k]))));
+	if (uniqueKeys.length === 0 || typeof window === "undefined") {
+		return () => {};
+	}
+
+	let cancelled = false;
+	let cursor = 0;
+	let idleId: number | null = null;
+	let timerId: ReturnType<typeof setTimeout> | null = null;
+
+	const runBatch = () => {
+		if (cancelled || cursor >= uniqueKeys.length) return;
+		// 每轮空闲仅预热 2 个分包，不抢占首屏与当前页交互主线程
+		const batch = uniqueKeys.slice(cursor, cursor + 2);
+		cursor += batch.length;
+		void Promise.all(batch.map((key) => preloadRouteComponent(key))).finally(() => {
+			if (!cancelled && cursor < uniqueKeys.length) {
+				scheduleNext();
+			}
+		});
+	};
+
+	const scheduleNext = () => {
+		if (cancelled) return;
+		if ("requestIdleCallback" in window) {
+			idleId = window.requestIdleCallback(runBatch, { timeout: 2500 });
+		} else {
+			timerId = setTimeout(runBatch, 300);
+		}
+	};
+
+	// 首屏稳定 1.2s 后再静默启动，不干扰登录过场与首屏渲染
+	timerId = setTimeout(scheduleNext, 1200);
+
+	return () => {
+		cancelled = true;
+		if (timerId !== null) clearTimeout(timerId);
+		if (idleId !== null && "cancelIdleCallback" in window) {
+			window.cancelIdleCallback(idleId);
+		}
+	};
+}

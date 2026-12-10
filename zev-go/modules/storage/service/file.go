@@ -142,6 +142,103 @@ func (s *FileService) Upload(
 	return &res, nil
 }
 
+// UploadThumbnail 为已有文件（如视频）附加或更新封面缩略图与媒体时长，限制 2MB 以内且仅允许常见图片格式
+func (s *FileService) UploadThumbnail(
+	ctx context.Context,
+	id uint,
+	duration float64,
+	fileName string,
+	clientMime string,
+	r io.Reader,
+	baseURL string,
+	scope *datascope.Scope,
+) (*dto.FileRes, error) {
+	var row entity.StorageFile
+	if err := s.db.First(&row, id).Error; err != nil {
+		return nil, errors.New("文件不存在")
+	}
+	if !datascope.CanAccessRecord(scope, row.DeptID, row.CreatedBy) {
+		return nil, errors.New("无权更新该文件封面")
+	}
+	cfg, drv, err := s.configSvc.ResolveByIDForRead(row.ConfigID)
+	if err != nil {
+		return nil, err
+	}
+
+	const maxThumbBytes = 2 * 1024 * 1024
+	tmpFile, err := os.CreateTemp("", "zev-thumb-*")
+	if err != nil {
+		return nil, err
+	}
+	tmpPath := tmpFile.Name()
+	defer func() {
+		_ = tmpFile.Close()
+		_ = os.Remove(tmpPath)
+	}()
+
+	written, err := io.Copy(tmpFile, io.LimitReader(r, maxThumbBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if written == 0 {
+		return nil, errors.New("封面图片为空")
+	}
+	if written > maxThumbBytes {
+		return nil, errors.New("封面图片不能超过 2 MB")
+	}
+
+	header := make([]byte, 512)
+	_, _ = tmpFile.Seek(0, io.SeekStart)
+	n, _ := io.ReadFull(tmpFile, header)
+	header = header[:n]
+
+	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(filepath.Base(fileName))))
+	if ext == "" {
+		ext = ".webp"
+	}
+	mimeType := DetectMimeType(header, ext, clientMime)
+	if !strings.HasPrefix(strings.ToLower(mimeType), "image/") {
+		return nil, errors.New("封面文件必须为有效图片格式")
+	}
+
+	if _, err := tmpFile.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
+	thumbKey := BuildThumbObjectKey(cfg.PathPrefix, ext)
+	if _, err := drv.Put(ctx, thumbKey, tmpFile, written, storage.PutOptions{
+		ContentType: mimeType,
+	}); err != nil {
+		return nil, err
+	}
+
+	oldThumbKey := row.ThumbObjectKey
+	updates := map[string]any{
+		"thumb_object_key": thumbKey,
+	}
+	if duration > 0 {
+		updates["duration"] = duration
+		row.Duration = duration
+	}
+	if err := s.db.Model(&row).Updates(updates).Error; err != nil {
+		_ = drv.Delete(ctx, thumbKey)
+		return nil, err
+	}
+	row.ThumbObjectKey = thumbKey
+
+	// 若旧封面已不再被其他记录引用，则同步清理物理对象
+	if oldThumbKey != "" && oldThumbKey != thumbKey {
+		var remain int64
+		if err := s.db.Unscoped().Model(&entity.StorageFile{}).
+			Where("config_id = ? AND thumb_object_key = ?", row.ConfigID, oldThumbKey).
+			Count(&remain).Error; err == nil && remain == 0 {
+			_ = drv.Delete(ctx, oldThumbKey)
+		}
+	}
+
+	res := s.enrichFileRes(ctx, &row, baseURL)
+	return &res, nil
+}
+
 func (s *FileService) List(ctx context.Context, req dto.FileListReq, baseURL string, scope *datascope.Scope) ([]dto.FileRes, int64, error) {
 	page, pageSize := normalizePagination(req.Page, req.PageSize, 24)
 	var q *gorm.DB
@@ -249,6 +346,44 @@ func (s *FileService) OpenLocalRaw(ctx context.Context, id uint, expStr, dlStr, 
 		return nil, nil, false, errors.New("底层驱动不支持流式定位")
 	}
 	return rsc, &row, download, nil
+}
+
+// OpenLocalThumb 校验 HMAC 签名并打开本地封面缩略图流
+func (s *FileService) OpenLocalThumb(ctx context.Context, id uint, expStr, sig string) (io.ReadSeekCloser, *entity.StorageFile, string, error) {
+	if !VerifyLocalThumbSignature(id, expStr, sig) {
+		return nil, nil, "", errors.New("封面访问链接已失效或签名非法")
+	}
+	var row entity.StorageFile
+	if err := s.db.First(&row, id).Error; err != nil {
+		return nil, nil, "", errors.New("文件不存在")
+	}
+	if strings.TrimSpace(row.ThumbObjectKey) == "" {
+		return nil, nil, "", errors.New("该文件未设置封面")
+	}
+	cfg, drv, err := s.configSvc.ResolveByIDForRead(row.ConfigID)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	if cfg.Driver != storage.DriverLocal {
+		return nil, nil, "", errors.New("非本地存储文件不支持原始流代理")
+	}
+	rc, info, err := drv.Get(ctx, row.ThumbObjectKey)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	rsc, ok := rc.(io.ReadSeekCloser)
+	if !ok {
+		_ = rc.Close()
+		return nil, nil, "", errors.New("底层驱动不支持流式定位")
+	}
+	contentType := ""
+	if info != nil {
+		contentType = info.ContentType
+	}
+	if contentType == "" {
+		contentType = DetectMimeType(nil, filepath.Ext(row.ThumbObjectKey), "image/webp")
+	}
+	return rsc, &row, contentType, nil
 }
 
 func (s *FileService) Rename(req dto.FileRenameReq, scope *datascope.Scope) error {
@@ -365,9 +500,13 @@ func (s *FileService) purgeFiles(ctx context.Context, rows []entity.StorageFile)
 		objectKey string
 	}
 	refSet := make(map[objRef]struct{})
+	thumbRefSet := make(map[objRef]struct{})
 	for _, r := range rows {
 		ids = append(ids, r.ID)
 		refSet[objRef{configID: r.ConfigID, objectKey: r.ObjectKey}] = struct{}{}
+		if strings.TrimSpace(r.ThumbObjectKey) != "" {
+			thumbRefSet[objRef{configID: r.ConfigID, objectKey: r.ThumbObjectKey}] = struct{}{}
+		}
 	}
 
 	err := s.db.Transaction(func(tx *gorm.DB) error {
@@ -384,6 +523,20 @@ func (s *FileService) purgeFiles(ctx context.Context, rows []entity.StorageFile)
 		var remain int64
 		if err := s.db.Unscoped().Model(&entity.StorageFile{}).
 			Where("config_id = ? AND object_key = ?", ref.configID, ref.objectKey).
+			Count(&remain).Error; err != nil {
+			continue
+		}
+		if remain > 0 {
+			continue
+		}
+		if _, drv, drvErr := s.configSvc.ResolveByIDForRead(ref.configID); drvErr == nil {
+			_ = drv.Delete(ctx, ref.objectKey)
+		}
+	}
+	for ref := range thumbRefSet {
+		var remain int64
+		if err := s.db.Unscoped().Model(&entity.StorageFile{}).
+			Where("config_id = ? AND thumb_object_key = ?", ref.configID, ref.objectKey).
 			Count(&remain).Error; err != nil {
 			continue
 		}
@@ -432,7 +585,20 @@ func (s *FileService) tryInstantMatch(
 	if mimeType == "" {
 		mimeType = DetectMimeType(nil, ext, "")
 	}
-	return s.createFileRecord(cfg, folderID, fileName, ext, mimeType, size, shaHex, existing.ObjectKey, visibility, bizType, bizID, scope)
+	row, err := s.createFileRecord(cfg, folderID, fileName, ext, mimeType, size, shaHex, existing.ObjectKey, visibility, bizType, bizID, scope)
+	if err != nil {
+		return nil, err
+	}
+	// 秒传复用已有文件的封面与时长，避免重复抽帧
+	if existing.ThumbObjectKey != "" || existing.Duration > 0 {
+		_ = s.db.Model(row).Updates(map[string]any{
+			"thumb_object_key": existing.ThumbObjectKey,
+			"duration":         existing.Duration,
+		}).Error
+		row.ThumbObjectKey = existing.ThumbObjectKey
+		row.Duration = existing.Duration
+	}
+	return row, nil
 }
 
 func (s *FileService) createFileRecord(
@@ -490,6 +656,10 @@ func (s *FileService) buildAccessURL(ctx context.Context, row *entity.StorageFil
 	if err != nil {
 		return "", err
 	}
+	return buildAccessURLWithDriver(ctx, cfg, drv, row, download, baseURL, expire)
+}
+
+func buildAccessURLWithDriver(ctx context.Context, cfg *entity.StorageConfig, drv storage.Driver, row *entity.StorageFile, download bool, baseURL string, expire time.Duration) (string, error) {
 	if cfg.Driver == storage.DriverLocal {
 		return BuildLocalRawURL(baseURL, row.ID, time.Now().Add(expire).Unix(), download), nil
 	}
@@ -503,6 +673,33 @@ func (s *FileService) buildAccessURL(ctx context.Context, row *entity.StorageFil
 	return drv.PresignGet(ctx, row.ObjectKey, storage.PresignOptions{
 		Expire:             expire,
 		ContentDisposition: disp,
+	})
+}
+
+func (s *FileService) buildThumbURL(ctx context.Context, row *entity.StorageFile, baseURL string, expire time.Duration) (string, error) {
+	if strings.TrimSpace(row.ThumbObjectKey) == "" {
+		return "", nil
+	}
+	cfg, drv, err := s.configSvc.ResolveByIDForRead(row.ConfigID)
+	if err != nil {
+		return "", err
+	}
+	return buildThumbURLWithDriver(ctx, cfg, drv, row, baseURL, expire)
+}
+
+func buildThumbURLWithDriver(ctx context.Context, cfg *entity.StorageConfig, drv storage.Driver, row *entity.StorageFile, baseURL string, expire time.Duration) (string, error) {
+	if strings.TrimSpace(row.ThumbObjectKey) == "" {
+		return "", nil
+	}
+	if cfg.Driver == storage.DriverLocal {
+		return BuildLocalThumbURL(baseURL, row.ID, time.Now().Add(expire).Unix()), nil
+	}
+	if row.Visibility == "public" && strings.TrimSpace(cfg.CustomDomain) != "" {
+		return strings.TrimRight(cfg.CustomDomain, "/") + "/" + strings.TrimPrefix(row.ThumbObjectKey, "/"), nil
+	}
+	return drv.PresignGet(ctx, row.ThumbObjectKey, storage.PresignOptions{
+		Expire:             expire,
+		ContentDisposition: "inline",
 	})
 }
 
@@ -569,6 +766,23 @@ func (s *FileService) batchEnrichFileRes(ctx context.Context, rows []entity.Stor
 		})
 	}
 
+	type resolvedDriver struct {
+		cfg *entity.StorageConfig
+		drv storage.Driver
+	}
+	driverCache := make(map[uint]*resolvedDriver, len(cfgMap))
+	resolveCached := func(configID uint) (*entity.StorageConfig, storage.Driver, error) {
+		if hit, ok := driverCache[configID]; ok {
+			return hit.cfg, hit.drv, nil
+		}
+		c, d, err := s.configSvc.ResolveByIDForRead(configID)
+		if err != nil {
+			return nil, nil, err
+		}
+		driverCache[configID] = &resolvedDriver{cfg: c, drv: d}
+		return c, d, nil
+	}
+
 	out := make([]dto.FileRes, 0, len(rows))
 	for i := range rows {
 		r := rows[i]
@@ -577,10 +791,16 @@ func (s *FileService) batchEnrichFileRes(ctx context.Context, rows []entity.Stor
 		if tags == nil {
 			tags = []dto.FileTagBrief{}
 		}
-		var previewURL, downloadURL string
+		var previewURL, downloadURL, thumbURL string
 		if !r.DeletedAt.Valid {
-			previewURL, _ = s.buildAccessURL(ctx, &r, false, baseURL, 15*time.Minute)
-			downloadURL, _ = s.buildAccessURL(ctx, &r, true, baseURL, 15*time.Minute)
+			if rc, rd, err := resolveCached(r.ConfigID); err == nil {
+				expire := 15 * time.Minute
+				previewURL, _ = buildAccessURLWithDriver(ctx, rc, rd, &r, false, baseURL, expire)
+				downloadURL, _ = buildAccessURLWithDriver(ctx, rc, rd, &r, true, baseURL, expire)
+				if r.ThumbObjectKey != "" {
+					thumbURL, _ = buildThumbURLWithDriver(ctx, rc, rd, &r, baseURL, expire)
+				}
+			}
 		}
 		var deletedAt *time.Time
 		if r.DeletedAt.Valid {
@@ -609,6 +829,8 @@ func (s *FileService) batchEnrichFileRes(ctx context.Context, rows []entity.Stor
 			Tags:        tags,
 			PreviewURL:  previewURL,
 			DownloadURL: downloadURL,
+			ThumbURL:    thumbURL,
+			Duration:    r.Duration,
 			CreatedAt:   r.CreatedAt,
 			UpdatedAt:   r.UpdatedAt,
 			DeletedAt:   deletedAt,

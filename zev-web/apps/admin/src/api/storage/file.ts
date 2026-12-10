@@ -76,6 +76,22 @@ export function getFileAccessUrl(id: number, download = false): Promise<FileAcce
 	return request.get(`/storage/file/url/${id}`, { params: { download } });
 }
 
+export function uploadFileThumbnail(
+	id: number,
+	blob: Blob,
+	ext: ".webp" | ".jpg" = ".webp",
+	duration = 0,
+): Promise<StorageFileItem> {
+	const formData = new FormData();
+	formData.append("thumbnail", blob, `thumb${ext}`);
+	if (duration > 0) {
+		formData.append("duration", String(duration));
+	}
+	return request.post(`/storage/file/thumbnail/${id}`, formData, {
+		timeout: 30000,
+	});
+}
+
 export function renameFile(data: { id: number; name: string }): Promise<void> {
 	return request.put("/storage/file/rename", data);
 }

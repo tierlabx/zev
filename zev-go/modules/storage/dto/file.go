@@ -62,6 +62,8 @@ type FileRes struct {
 	Tags        []FileTagBrief `json:"tags"`
 	PreviewURL  string         `json:"preview_url"`
 	DownloadURL string         `json:"download_url"`
+	ThumbURL    string         `json:"thumb_url"`
+	Duration    float64        `json:"duration"`
 	CreatedAt   time.Time      `json:"created_at"`
 	UpdatedAt   time.Time      `json:"updated_at"`
 	DeletedAt   *time.Time     `json:"deleted_at,omitempty"`

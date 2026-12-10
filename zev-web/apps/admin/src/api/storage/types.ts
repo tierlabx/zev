@@ -117,6 +117,8 @@ export interface StorageFileItem {
 	tags: FileTagBrief[];
 	preview_url: string;
 	download_url: string;
+	thumb_url?: string;
+	duration?: number;
 	created_at: string;
 	updated_at: string;
 	deleted_at?: string;

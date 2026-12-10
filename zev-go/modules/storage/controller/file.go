@@ -156,6 +156,53 @@ func (c *FileController) Upload(ctx *gin.Context) {
 	response.SuccessData(res, ctx)
 }
 
+// UploadThumbnail 为已有文件上传封面缩略图与视频时长
+// @Summary 上传文件封面缩略图
+// @Tags 文件存储-文件中心
+// @Accept mpfd
+// @Produce json
+// @Security Bearer
+// @Param id path int true "文件 ID"
+// @Param thumbnail formData file true "封面图片文件"
+// @Param duration formData number false "音视频时长(秒)"
+// @Success 200 {object} response.Response{data=dto.FileRes} "成功"
+// @Router /api/storage/file/thumbnail/{id} [post]
+func (c *FileController) UploadThumbnail(ctx *gin.Context) {
+	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		response.FailMessage("无效的文件 ID", ctx)
+		return
+	}
+	fh, err := ctx.FormFile("thumbnail")
+	if err != nil {
+		response.FailMessage("未检测到封面图片: "+err.Error(), ctx)
+		return
+	}
+	src, err := fh.Open()
+	if err != nil {
+		response.FailMessage("打开封面图片失败: "+err.Error(), ctx)
+		return
+	}
+	defer func() { _ = src.Close() }()
+
+	duration, _ := strconv.ParseFloat(ctx.PostForm("duration"), 64)
+	res, err := c.fileSvc.UploadThumbnail(
+		ctx.Request.Context(),
+		uint(id),
+		duration,
+		fh.Filename,
+		fh.Header.Get("Content-Type"),
+		src,
+		c.publicBaseURL,
+		middleware.GetDataScope(ctx),
+	)
+	if err != nil {
+		response.FailMessage("上传封面失败: "+err.Error(), ctx)
+		return
+	}
+	response.SuccessData(res, ctx)
+}
+
 // AccessURL 获取文件短时效签名访问/下载 URL
 // @Summary 获取文件访问签名链接
 // @Tags 文件存储-文件中心
@@ -218,6 +265,40 @@ func (c *FileController) RawStream(ctx *gin.Context) {
 	}
 	ctx.Header("X-Content-Type-Options", "nosniff")
 	http.ServeContent(ctx.Writer, ctx.Request, fileMeta.Name, fileMeta.UpdatedAt, rsc)
+}
+
+// ThumbStream 本地存储签名受控封面图流
+// @Summary 访问本地受控封面缩略图流
+// @Tags 文件存储-文件中心
+// @Param id path int true "文件 ID"
+// @Param exp query int true "过期时间戳"
+// @Param sig query string true "HMAC 签名"
+// @Success 200 {file} binary "封面图片流"
+// @Router /api/storage/thumb/{id} [get]
+func (c *FileController) ThumbStream(ctx *gin.Context) {
+	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		ctx.Status(http.StatusBadRequest)
+		return
+	}
+	rsc, fileMeta, contentType, err := c.fileSvc.OpenLocalThumb(
+		ctx.Request.Context(),
+		uint(id),
+		ctx.Query("exp"),
+		ctx.Query("sig"),
+	)
+	if err != nil {
+		ctx.Status(http.StatusForbidden)
+		return
+	}
+	defer func() { _ = rsc.Close() }()
+
+	if contentType != "" {
+		ctx.Header("Content-Type", contentType)
+	}
+	ctx.Header("Cache-Control", "private, max-age=600")
+	ctx.Header("X-Content-Type-Options", "nosniff")
+	http.ServeContent(ctx.Writer, ctx.Request, "thumb", fileMeta.UpdatedAt, rsc)
 }
 
 // Rename 重命名文件
