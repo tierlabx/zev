@@ -15,9 +15,10 @@ NProgress.configure({
 	parent: currentParent,
 });
 
-// 15ms 极短防抖：已命中的瞬时切页不闪烁，真实异步分包加载立即可见顶部进度反馈，触发后至少驻留 220ms 保证视觉连贯
-const START_DELAY_MS = 15;
-const MIN_VISIBLE_MS = 220;
+// 遵循 DESIGN.md 7.8 节 300ms 防闪烁阈值：<300ms 的常规切页不显示顶部进度条；
+// 仅真实慢加载（>300ms）触发显示，触发后至少驻留 260ms 保证节奏连贯
+const START_DELAY_MS = 300;
+const MIN_VISIBLE_MS = 260;
 const SAFETY_TIMEOUT_MS = 12000;
 
 let navActive = false;
