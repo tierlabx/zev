@@ -2107,6 +2107,67 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/storage/file/thumbnail/{id}": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "文件存储-文件中心"
+                ],
+                "summary": "上传文件封面缩略图",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "文件 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "封面图片文件",
+                        "name": "thumbnail",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "音视频时长(秒)",
+                        "name": "duration",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "成功",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.FileRes"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/storage/file/upload": {
             "post": {
                 "security": [
@@ -2734,6 +2795,45 @@ const docTemplate = `{
                                     }
                                 }
                             ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/storage/thumb/{id}": {
+            "get": {
+                "tags": [
+                    "文件存储-文件中心"
+                ],
+                "summary": "访问本地受控封面缩略图流",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "文件 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "过期时间戳",
+                        "name": "exp",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "HMAC 签名",
+                        "name": "sig",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "封面图片流",
+                        "schema": {
+                            "type": "file"
                         }
                     }
                 }
@@ -7712,6 +7812,9 @@ const docTemplate = `{
                 "driver": {
                     "type": "string"
                 },
+                "duration": {
+                    "type": "number"
+                },
                 "ext": {
                     "type": "string"
                 },
@@ -7747,6 +7850,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.FileTagBrief"
                     }
+                },
+                "thumb_url": {
+                    "type": "string"
                 },
                 "updated_at": {
                     "type": "string"
