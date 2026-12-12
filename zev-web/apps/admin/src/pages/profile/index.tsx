@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { Avatar, AvatarFallback, AvatarImage } from "@zev/ui/components/avatar";
+import { BotAvatar, type BotAvatarHandle } from "@zev/bot-avatar";
 import { Button } from "@zev/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zev/ui/components/card";
 import { Separator } from "@zev/ui/components/separator";
 import { Skeleton } from "@zev/ui/components/skeleton";
 import { Tabs, TabsContent, TabsContents, TabsList, TabsTrigger } from "@zev/ui/components/tabs";
 import { AtSign, Building2, Database, KeyRound, Lock, Mail, RefreshCw, Shield, User as UserIcon } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { getUserInfoApi } from "@/api/system/auth";
 import { useI18n } from "@/i18n";
 import { useUserStore } from "@/store";
@@ -22,6 +22,7 @@ export default function Profile() {
 	const setUserInfo = useUserStore((state) => state.setUserInfo);
 	const [activeTab, setActiveTab] = useState<ProfileTab>("basic");
 	const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+	const profileAvatarRef = useRef<BotAvatarHandle>(null);
 
 	const basicHeadingId = useId();
 	const passwordHeadingId = useId();
@@ -95,7 +96,6 @@ export default function Profile() {
 	}
 
 	const displayNickname = userInfo.nickname || userInfo.username;
-	const initials = (displayNickname || "U").slice(0, 2).toUpperCase();
 	const displayAvatar = avatarPreview !== null ? avatarPreview : userInfo.avatar;
 	const permissions = userInfo.permissions ?? [];
 	const roleDisplay =
@@ -123,12 +123,21 @@ export default function Profile() {
 			<Card className="lg:col-span-4 border-border shadow-sm">
 				<CardContent className="p-6 space-y-6">
 					<div className="flex items-center gap-4">
-						<Avatar className="h-20 w-20 border-2 border-border shadow-sm shrink-0">
-							<AvatarImage src={displayAvatar} alt={displayNickname} />
-							<AvatarFallback className="text-2xl font-semibold bg-[var(--color-primary-light)] text-primary">
-								{initials}
-							</AvatarFallback>
-						</Avatar>
+						<button
+							type="button"
+							onClick={() => void profileAvatarRef.current?.play("happy")}
+							onMouseEnter={() => void profileAvatarRef.current?.blink()}
+							className="rounded-full border-2 border-border shadow-sm shrink-0 cursor-pointer outline-none focus-visible:shadow-[var(--shadow-focus)] transition-transform hover:scale-[1.03]"
+							aria-label={displayNickname}
+						>
+							<BotAvatar
+								ref={profileAvatarRef}
+								size={80}
+								track="page"
+								src={displayAvatar || undefined}
+								alt={displayNickname}
+							/>
+						</button>
 						<div className="min-w-0 flex-1">
 							<h3 className="text-xl font-semibold text-foreground truncate">{displayNickname}</h3>
 							<p className="text-sm text-muted-foreground mt-0.5 truncate">@{userInfo.username}</p>

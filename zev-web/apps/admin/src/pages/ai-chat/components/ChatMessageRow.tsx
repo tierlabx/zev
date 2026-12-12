@@ -1,4 +1,5 @@
 import { ShimmeringText } from "@animate-ui/react/primitives/texts/shimmering";
+import { BotAvatar, type BotAvatarHandle } from "@zev/bot-avatar";
 import { Avatar, AvatarFallback } from "@zev/ui/components/avatar";
 import { Bubble, BubbleContent } from "@zev/ui/components/bubble";
 import { Button } from "@zev/ui/components/button";
@@ -14,8 +15,8 @@ import {
 	TraceLine,
 	TraceTitle,
 } from "@zev/ui/components/trace";
-import { AlertTriangle, Bot, Brain, Check, Copy, RotateCcw, ShieldAlert, User, Wrench } from "lucide-react";
-import { useEffect, useState } from "react";
+import { AlertTriangle, Brain, Check, Copy, RotateCcw, ShieldAlert, User, Wrench } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { AgentApproval } from "@/api/agent";
 import { useI18n } from "@/i18n";
 import { ApprovalActionCard } from "@/pages/agent/playground/components/ApprovalActionCard";
@@ -28,6 +29,8 @@ interface ChatMessageRowProps {
 	isLastAssistant: boolean;
 	isStreamingGlobal: boolean;
 	userInitials: string;
+	userAvatar?: string;
+	userNickname?: string;
 	onRegenerate?: () => void;
 	onApprovalDecided: (turnId: string, updated: AgentApproval) => void;
 }
@@ -93,11 +96,26 @@ export function ChatMessageRow({
 	isLastAssistant,
 	isStreamingGlobal,
 	userInitials,
+	userAvatar,
+	userNickname,
 	onRegenerate,
 	onApprovalDecided,
 }: ChatMessageRowProps) {
 	const { t } = useI18n();
 	const [copied, setCopied] = useState(false);
+	const botAvatarRef = useRef<BotAvatarHandle>(null);
+	const prevStatusRef = useRef(turn.status);
+
+	useEffect(() => {
+		if (prevStatusRef.current === "streaming" && turn.status !== "streaming") {
+			if (turn.status === "error") {
+				void botAvatarRef.current?.play("shake");
+			} else {
+				void botAvatarRef.current?.play("nod");
+			}
+		}
+		prevStatusRef.current = turn.status;
+	}, [turn.status]);
 
 	useEffect(() => {
 		if (!copied) return;
@@ -115,13 +133,23 @@ export function ChatMessageRow({
 
 	if (turn.role === "user") {
 		return (
-			<Message align="end">
+			<Message align="end" data-bot-zone>
 				<MessageAvatar>
-					<Avatar className="size-8 border border-border">
-						<AvatarFallback className="bg-foreground text-background text-xs font-medium">
-							{userInitials || <User className="size-4" />}
-						</AvatarFallback>
-					</Avatar>
+					{userAvatar ? (
+						<BotAvatar
+							size={32}
+							track="hover"
+							src={userAvatar}
+							alt={userNickname || "User"}
+							className="border border-border"
+						/>
+					) : (
+						<Avatar className="size-8 border border-border">
+							<AvatarFallback className="bg-foreground text-background text-xs font-medium">
+								{userInitials || <User className="size-4" />}
+							</AvatarFallback>
+						</Avatar>
+					)}
 				</MessageAvatar>
 				<MessageContent>
 					<Bubble variant="default" align="end">
@@ -134,13 +162,20 @@ export function ChatMessageRow({
 
 	const isTurnStreaming = turn.status === "streaming";
 	const hasTraceItems = Boolean(turn.reasoning) || turn.toolSteps.length > 0;
+	const botExpression = turn.status === "error" ? "angry" : "neutral";
 
 	return (
-		<Message align="start">
+		<Message align="start" data-bot-zone>
 			<MessageAvatar className="self-start">
-				<div className="flex size-8 items-center justify-center rounded-full border border-border bg-background text-foreground">
-					<Bot className="size-4" />
-				</div>
+				<BotAvatar
+					ref={botAvatarRef}
+					size={32}
+					track="hover"
+					expression={botExpression}
+					breathing={isTurnStreaming || isLastAssistant}
+					alt="Zev Assistant"
+					className="border border-border"
+				/>
 			</MessageAvatar>
 
 			<MessageContent>

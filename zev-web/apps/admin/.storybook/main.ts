@@ -1,7 +1,11 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 
 const config: StorybookConfig = {
-	stories: ["../src/**/*.stories.@(ts|tsx)", "../../../packages/ui/src/**/*.stories.@(ts|tsx)"],
+	stories: [
+		"../src/**/*.stories.@(ts|tsx)",
+		"../../../packages/ui/src/**/*.stories.@(ts|tsx)",
+		"../../../packages/bot-avatar/src/**/*.stories.@(ts|tsx)",
+	],
 	framework: {
 		name: "@storybook/react-vite",
 		options: {},

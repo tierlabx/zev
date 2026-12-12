@@ -27,8 +27,10 @@
 		"baseUrl": ".",
 		"paths": {
 			"@/*": ["./src/*"],
-			"@zev/ui/*": ["../../packages/ui/src/*"]
+			"@zev/ui/*": ["../../packages/ui/src/*"],
+			"@zev/bot-avatar": ["../../packages/bot-avatar/src/index.ts"],
+			"@zev/bot-avatar/*": ["../../packages/bot-avatar/src/*"]
 		}
 	},
-	"include": ["src", "../../packages/ui/src"]
+	"include": ["src", "../../packages/ui/src", "../../packages/bot-avatar/src"]
 }

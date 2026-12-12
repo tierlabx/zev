@@ -1,10 +1,10 @@
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { BotAvatar, type BotAvatarHandle } from "@zev/bot-avatar";
 import { Bell } from "@zev/ui/components/animate-ui/icons/bell";
 import { LogOut } from "@zev/ui/components/animate-ui/icons/log-out";
 import { User } from "@zev/ui/components/animate-ui/icons/user";
-import { Avatar, AvatarFallback, AvatarImage } from "@zev/ui/components/avatar";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -14,18 +14,20 @@ import {
 	DropdownMenuTrigger,
 } from "@zev/ui/components/dropdown-menu";
 import { ChevronDown } from "lucide-react";
+import { useRef, useState } from "react";
 import { useLogoutMutation } from "@/api/system/auth";
 import { getUnreadCount } from "@/api/system/notice";
 import { useI18n } from "@/i18n";
 import { clearSessionAndRedirectToLogin } from "@/router/session";
 import { useUserStore } from "@/store";
-import { getAvatarInitials } from "@/utils/avatar";
 
 export function AccountDropdown() {
 	const { t } = useI18n();
 	const userInfo = useUserStore((state) => state.userInfo);
 	const navigate = useNavigate();
 	const logoutMutation = useLogoutMutation();
+	const [menuOpen, setMenuOpen] = useState(false);
+	const triggerAvatarRef = useRef<BotAvatarHandle>(null);
 
 	const { data: unreadCountData } = useQuery({
 		queryKey: ["noticeUnreadCount"],
@@ -36,8 +38,14 @@ export function AccountDropdown() {
 	const nickname = userInfo?.nickname || t("common.user");
 	const secondaryText = userInfo?.email || (userInfo?.username ? `@${userInfo.username}` : "");
 	const avatar = userInfo?.avatar || "";
-	const initials = getAvatarInitials(nickname);
 	const unreadCount = unreadCountData?.total ?? 0;
+
+	const handleOpenChange = (open: boolean) => {
+		setMenuOpen(open);
+		if (open) {
+			void triggerAvatarRef.current?.play("nod");
+		}
+	};
 
 	const handleLogout = async () => {
 		try {
@@ -51,31 +59,42 @@ export function AccountDropdown() {
 	};
 
 	return (
-		<DropdownMenu>
+		<DropdownMenu open={menuOpen} onOpenChange={handleOpenChange}>
 			<DropdownMenuTrigger asChild>
 				<button
 					type="button"
+					data-bot-zone
+					onMouseEnter={() => {
+						if (!menuOpen) {
+							void triggerAvatarRef.current?.blink();
+						}
+					}}
 					className="group outline-none inline-flex items-center gap-2 rounded-full pl-1 pr-2 py-1 text-foreground hover:bg-accent/70 data-[state=open]:bg-accent focus-visible:shadow-[var(--shadow-focus)] transition-colors cursor-pointer"
 				>
-					<Avatar className="h-7 w-7 ring-1 ring-border/70 shrink-0">
-						<AvatarImage src={avatar} alt={nickname} />
-						<AvatarFallback className="bg-foreground text-background text-xs font-semibold select-none">
-							{initials}
-						</AvatarFallback>
-					</Avatar>
+					<BotAvatar
+						ref={triggerAvatarRef}
+						size={28}
+						track="page"
+						src={avatar || undefined}
+						alt={nickname}
+						expression={menuOpen ? "happy" : "neutral"}
+						className="ring-1 ring-border/70"
+					/>
 					<span className="max-w-[120px] truncate text-sm font-medium leading-none">{nickname}</span>
 					<ChevronDown className="size-3.5 text-muted-foreground shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
 				</button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-60" align="end">
 				<DropdownMenuLabel className="font-normal py-2">
-					<div className="flex items-center gap-2.5">
-						<Avatar className="h-9 w-9 ring-1 ring-border/70 shrink-0">
-							<AvatarImage src={avatar} alt={nickname} />
-							<AvatarFallback className="bg-foreground text-background text-xs font-semibold select-none">
-								{initials}
-							</AvatarFallback>
-						</Avatar>
+					<div className="flex items-center gap-2.5" data-bot-zone>
+						<BotAvatar
+							size={38}
+							track="page"
+							src={avatar || undefined}
+							alt={nickname}
+							expression="happy"
+							className="ring-1 ring-border/70"
+						/>
 						<div className="min-w-0 flex-1 flex flex-col space-y-1">
 							<p className="text-sm font-medium leading-none truncate">{nickname}</p>
 							{secondaryText && <p className="text-xs leading-none text-muted-foreground truncate">{secondaryText}</p>}

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BotAvatar } from "@zev/bot-avatar";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
 import {
@@ -19,7 +20,7 @@ import {
 	MessageScrollerProvider,
 	MessageScrollerViewport,
 } from "@zev/ui/components/message-scroller";
-import { Bot, ChevronDown, PanelLeft, Plus, Sparkles } from "lucide-react";
+import { Bot, ChevronDown, PanelLeft, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -462,8 +463,14 @@ export default function AiChatPage() {
 									<div className="flex flex-1 flex-col items-center justify-center py-12">
 										<Empty className="border-none p-4 max-w-lg">
 											<EmptyHeader>
-												<EmptyMedia variant="icon">
-													<Sparkles />
+												<EmptyMedia>
+													<BotAvatar
+														size={56}
+														track="page"
+														expression="happy"
+														alt={currentAgent?.name || "Zev Assistant"}
+														className="ring-1 ring-border shadow-xs"
+													/>
 												</EmptyMedia>
 												<EmptyTitle>{t("aiChat.emptyTitle")}</EmptyTitle>
 												<EmptyDescription>
@@ -498,6 +505,8 @@ export default function AiChatPage() {
 												isLastAssistant={turn.id === lastAssistantId}
 												isStreamingGlobal={isStreaming}
 												userInitials={userInitials}
+												userAvatar={userInfo?.avatar}
+												userNickname={userInfo?.nickname || userInfo?.username}
 												onRegenerate={turn.id === lastAssistantId ? () => void handleRegenerate() : undefined}
 												onApprovalDecided={handleApprovalDecided}
 											/>
