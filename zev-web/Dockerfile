@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # Base system
 FROM node:22-alpine AS base
 ENV PNPM_HOME="/pnpm"
@@ -16,6 +14,7 @@ FROM base AS deps
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
 COPY apps/admin/package.json ./apps/admin/
 COPY packages/ui/package.json ./packages/ui/
+COPY packages/bot-avatar/package.json ./packages/bot-avatar/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
 

@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # Base stage for Go
 FROM golang:1.25-alpine AS base
 WORKDIR /app
