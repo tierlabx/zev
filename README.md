@@ -48,6 +48,7 @@ cp .env.example .env
 | :--- | :--- | :--- |
 | `COMPOSE_FILE` | `docker-compose.yml:docker-compose.override.yml`（默认开发） / `docker-compose.yml:docker-compose.prod.yml`（生产） | 在 `.env` 中解注对应行即可切换开发/生产编排 |
 | `STORAGE_PROVIDER` | `local`（默认）/ `rustfs` / `s3` | `local` 使用本地卷；`rustfs` 自动拉起 RustFS 对象存储容器；`s3` 对接外部 OSS/COS/R2/AWS S3 |
+| `DOCKER_MIRROR` | 留空（直连）或如 `docker.m.daocloud.io/` | 可选国内 Docker 基础镜像加速前缀（须以 `/` 结尾），可与 `GOPROXY` / `NPM_REGISTRY` 配合使用 |
 
 > **生产安全提示**：切换为生产模式前，务必修改 `.env` 中的 `DB_PASSWORD`、`JWT_SECRET` 与 `APP_SECRET_KEY`。
 
@@ -69,7 +70,7 @@ docker compose up -d
   - > 当在宿主机对 `zev-web` 增删 npm 依赖后，请执行 `docker compose up -d --build --renew-anon-volumes frontend storybook` 以刷新容器内 `node_modules` 匿名卷。
 - **生产模式（`COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml`）**：
   - **统一入口 (Nginx)**: [http://localhost:80](http://localhost:80)（端口可通过 `.env` 中 `WEB_PORT` 调整）
-  - **内置反向代理**: Nginx 托管前端构建产物，并将 `/api/`、`/api/storage/`（大文件流式传输与 Range）与 `/api/system/notice/stream`（SSE 长连接）代理至内部 `backend:8080`。
+  - **内置反向代理**: Nginx 托管前端构建产物，并将 `/api/`、`/api/storage/`（大文件流式传输与 Range）以及 SSE 长连接（`/api/system/notice/stream`、`/api/agent/dashboard/stream`、`/api/agent/run/stream`）代理至内部 `backend:8080`。
   - **RustFS（仅 `STORAGE_PROVIDER=rustfs` 时启动）**: 默认仅映射 `127.0.0.1:9000` 供宿主机反向代理转发 HTTPS 域名（直连可修改 `.env` 中 `RUSTFS_BIND_HOST=0.0.0.0`）。
   - **网络隔离与安全**: 不启动 Storybook，不挂载宿主机源码，PostgreSQL (`5432`) 与 Go 后端 (`8080`) 仅在内部网络互通，默认关闭 Swagger 文档暴露（可通过 `ENABLE_SWAGGER=true` 按需开启）。
 

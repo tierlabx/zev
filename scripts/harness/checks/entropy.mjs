@@ -15,6 +15,16 @@ const DRIFT_PATTERNS = [
 		message: "文档仍提及已废弃的 window.location.href 登录跳转方案",
 		remediation: "请更新为 `@/router/session` 无刷新会话切换方案。",
 	},
+	{
+		regex: /\bagent\/playground\b/,
+		message: "文档仍引用已收口删除的 agent/playground 调试演练场路径",
+		remediation: "请更新为 `/ai-chat` 统一对话入口或 3D 态势大屏底部 `StageChatDock`。",
+	},
+	{
+		regex: /\bClassicDashboardView\b/,
+		message: "文档仍引用已移除的经典仪表盘视图 ClassicDashboardView",
+		remediation: "请更新为统一的 3D 实时 AI 可观测态势台 `ReliefDashboardView`。",
+	},
 ];
 
 /** 按需运行防熵增与漂移巡检 */
@@ -90,13 +100,20 @@ function checkDocLinks(violations) {
 function checkDocDrift(violations) {
 	for (const absDoc of collectCoreDocs()) {
 		const relDoc = toRelPosix(absDoc);
-		// exec-plans 历史记录与架构规则定义文档自身可能引用反例，跳过避免误报
-		if (relDoc.startsWith("docs/exec-plans/")) continue;
+		// exec-plans 历史记录、PRD 归档与架构规则定义文档自身可能引用反例，跳过避免误报
+		if (relDoc.startsWith("docs/exec-plans/") || relDoc.startsWith("docs/PRD-")) continue;
 
 		const cleaned = stripCodeBlocks(fs.readFileSync(absDoc, "utf8"));
 		const lines = cleaned.split(/\r?\n/);
 		for (let i = 0; i < lines.length; i++) {
-			if (lines[i].includes("严禁") || lines[i].includes("禁止")) continue;
+			if (
+				lines[i].includes("严禁") ||
+				lines[i].includes("禁止") ||
+				lines[i].includes("已移除") ||
+				lines[i].includes("已收口")
+			) {
+				continue;
+			}
 			for (const p of DRIFT_PATTERNS) {
 				if (p.regex.test(lines[i])) {
 					violations.push(

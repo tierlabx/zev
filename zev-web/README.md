@@ -29,7 +29,8 @@ zev-web/
 │   └── admin/              # 管理后台子应用 (Vite SPA)
 │       └── .storybook/     # Storybook 10 配置（支持明暗主题实时切换）
 ├── packages/
-│   └── ui/                 # 共享组件库 (@zev/ui)：shadcn/ui、Animate UI 图标/背景、Chart、Tracker 等
+│   ├── ui/                 # 共享组件库 (@zev/ui)：shadcn/ui、Animate UI 图标/背景、Chart、Tracker 等
+│   └── bot-avatar/         # 共享动态形象引擎 (@zev/bot-avatar)：Zev Wolf Rig、物理惯性与 WebGL 分层渲染
 ├── biome.json              # 全局代码规范配置
 ├── pnpm-workspace.yaml
 └── package.json            # 根层级的依赖和统一脚本

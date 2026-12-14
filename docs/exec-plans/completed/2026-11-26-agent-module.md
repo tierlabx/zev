@@ -32,6 +32,7 @@
 - 2026-11-26: 将 `seed.json` 升级为按模块注册（`modules.RegisterSeed` + `modules/agent/seed/seed.json`），`modules/system/seed/seed.json` 保持零侵入，Harness `X-ROUTE-COMPONENT-SYNC` 自动扫描 `modules/*/seed/seed.json`。
 - 2026-11-26: Anthropic 与 Gemini 升级为真 SSE 流式解析与思考过程透传（`reasoning` 事件），Anthropic 多条连续 `tool_result` 合并入单条 `user` 消息；MCP 客户端补齐 SSRF 防护、`initialize` 握手与 Streamable HTTP SSE 解析；Eval 回归改为后台异步执行 + 前端轮询进度；`AgentFormDialog.tsx` 拆分为多文件消除 `ENTROPY-HOTSPOTS`。
 - 2026-11-26: 实体结构嵌入 `gorm.Model` 时使用 `ModelName` 映射列 `column:model` 避免字段名冲突；前端 `src/i18n/index.ts` 扩展 `DotPaths` 与寻址函数支持任意深度嵌套多语言键。
+- 2026-12-14: 收口原独立调试演练场页面至 `/ai-chat` 与 3D 态势大屏底部对话胶囊 `StageChatDock`，新增 17 家厂商默认端点预设与模型一键拉取，并打通 `/api/agent/dashboard/stream` 实时遥测总线（已移交归档）。
 
 ## 4. 最新验证证据
 

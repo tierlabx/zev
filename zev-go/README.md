@@ -15,7 +15,7 @@ Zev 项目的 Go 语言后端服务。基于 Gin 框架和 GORM 开发的现代�
 ### 1. 环境准备
 
 确保您已安装：
-- Go (推荐 1.21 或以上版本)
+- Go (推荐 1.25 或以上版本)
 - PostgreSQL
 
 ### 2. 数据库配置
@@ -65,10 +65,17 @@ zev-go/
 ├── config/             # 配置管理 (环境变量加载)
 ├── docs/               # 自动生成的 Swagger 接口文档
 ├── modules/            # 业务模块 (采用模块化划分设计)
-│   └── system/         # 系统基础模块 (如 controller, service, entity)
+│   ├── system/         # 系统基础模块 (用户、角色、菜单、部门、字典、通知、日志)
+│   ├── agent/          # AI Agent Harness 子系统 (模型网关、编排、运行引擎、遥测、审批、评测)
+│   └── storage/        # 多驱动文件与对象存储模块 (Local / RustFS / S3 兼容、分片续传)
 ├── pkg/                # 公共基础包/工具类
 │   ├── response/       # 统一响应处理
-│   ├── middleware/     # Gin 中间件
+│   ├── middleware/     # Gin 中间件 (JWT / RBAC / DataScope / OperLog)
+│   ├── datascope/      # 行级数据权限过滤
+│   ├── noticehub/      # 内存与 SSE 实时推送中心
+│   ├── logger/         # 结构化 slog 与脱敏日志
+│   ├── secret/         # AES-256-GCM 凭据加解密与签名校验
+│   ├── storage/        # 对象存储驱动抽象与热切换管理器
 │   ├── jwtx/           # JWT 封装
 │   ├── crud/           # CRUD 泛型工具
 │   └── swagger/        # Swagger 自动化相关配置

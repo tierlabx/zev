@@ -14,7 +14,7 @@ trigger: always_on
 ## 1. 前端工程规范（`zev-web`）
 
 ### 工程与状态数据流
-- **Workspace 边界**：后台主应用在 `apps/admin`，共享组件库在 `packages/ui`（`@zev/ui`）。
+- **Workspace 边界**：后台主应用在 `apps/admin`，共享组件库在 `packages/ui`（`@zev/ui`），共享头像引擎在 `packages/bot-avatar`（`@zev/bot-avatar`）。
 - **Tailwind CSS v4**：基于 CSS `@theme` 定义 Token，`components.json` 的 `"config"` 必须为 `""`，严禁回退 V3 配置或引入 `vaul` 等冗余依赖。
 - **代码校验**：统一使用 Biome（`pnpm lint` 已含 `biome check --write . && pnpm run typecheck`），禁止 `any`。
 - **状态与请求分工**：
@@ -22,10 +22,14 @@ trigger: always_on
   - 服务端数据获取与变更强制走 `@tanstack/react-query` v5，严禁 `useEffect + axios` 手动维护请求状态。
 - **SPA 无刷新会话切换（`src/router/session.ts`）**：
   - 统一通过 `syncRouterRoutes(menus)`、`invalidateRouter()`、`clearSessionAndRedirectToLogin()` 重建动态路由并重置状态（仅标签栏用户主动点“刷新当前页”允许 reload）。
+  - `DashboardLayout` 每次挂载或 token 变更时静默拉取 `/api/system/user/info`，当递归 `menuSignature` 发生变化时自动同步重建路由树，避免持久化缓存残留旧菜单。
   - `src/router/routes.tsx` 的 `RootLayout` 须保持模块顶层稳定引用。
 
 ### 组件、动效与背景工程约束
 - **视觉与动效遵循 `DESIGN.md`**：配色、材质、动效节奏与氛围动效规范均以根目录 [DESIGN.md](../../DESIGN.md) 为准。
+- **页面过渡与全屏沉浸红线**：
+  - `PageTransition` 的 `viewTransitionName` 会建立新的包含块，**严禁**子页面依赖 `fixed inset-0` 实现跨壳全屏遮罩——仪表盘 `/dashboard` 全屏沉浸态必须通过 `store/layout.ts` 在 `DashboardLayout` 层隐藏导航壳子并联动浏览器原生 Fullscreen；`::view-transition*` 伪元素须保留 `pointer-events: none` 防止切页过渡期点击穿透。
+  - `/dashboard` 已移除经典视图，在 `layouts/dashboard/main.tsx` 去除内边距直融 3D 实时 AI 态势台。
 - **Animate UI 防踩坑**：
   - 交互图标优先用 `@zev/ui/components/animate-ui/icons/*` + `<AnimateIcon animateOnHover asChild>`；若父级已是 Radix `Trigger asChild`，必须把 `<AnimateIcon animateOnHover>` 置于触发按钮内部，避免双层 `asChild` 冲突。
   - 基于 `@animate-ui/react/primitives/radix-ui/*` 的弹出层（`DropdownMenuContent`、`PopoverContent` 等）**严禁传 `forceMount`**，`DropdownMenuContent` 保留 `data-[state=closed]:pointer-events-none`。
@@ -51,6 +55,6 @@ trigger: always_on
 - **模块化结构**：按业务拆分为 `modules/{module_name}`，包含 `controller/`、`service/`、`entity/`、`dto/`、`init.go`。
 - **职责细则**：
   - `controller/` 极度轻量化，仅参数绑定与调用 `pkg/response` 返回；禁止引入 `gorm`、访问 `.DB` 或就地定义 DTO 结构体。
-  - `service/` 承接业务逻辑、鉴权计算与复杂数据聚合（如仪表盘指标拆分在 `service/dashboard_metrics.go`）。
+  - `service/` 承接业务逻辑、鉴权计算与复杂数据聚合（如系统主机与心跳采集在 `modules/system/service/dashboard_metrics.go`，AI 态势聚合与实时遥测在 `modules/agent/service/dashboard.go`）。
   - `seed/seed.json` 仅在项目初始化时使用。
 - **核心基类复用**：优先复用 `pkg/crud` 泛型基类、`pkg/jwtx`、`pkg/event`、`pkg/response` 与 `pkg/swagger`（Handler 须写规范 Swagger 注释，由 `air` 触发 `swag init`）。

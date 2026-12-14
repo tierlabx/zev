@@ -44,14 +44,15 @@ flowchart LR
 
 前端路由从后端 `/api/system/user/info` 返回的菜单树动态生成，不再依赖硬编码路由或整页重定向：
 
-1. **组件注册表**（[components.tsx](../../zev-web/apps/admin/src/router/components.tsx)）：将后端菜单 `component` 字符串（如 `system/user/index`）映射为 `React.lazy()` 懒加载组件（由 `withSuspense` 包裹）。
+1. **组件注册表**（[components.tsx](../../zev-web/apps/admin/src/router/components.tsx)）：将后端菜单 `component` 字符串（如 `system/user/index`）映射为 TanStack Router 原生 `lazyRouteComponent` 懒加载组件（支持 `.preload()` 避免空白占位）；生产环境下通过 `scheduleIdleRoutePreload` 按优先级温和预热高频路由，其余菜单由侧栏悬停/聚焦触发预热。
 2. **动态 + 静态路由树构建**（[dynamic-routes.ts](../../zev-web/apps/admin/src/router/dynamic-routes.ts)、[static-routes.ts](../../zev-web/apps/admin/src/router/static-routes.ts)）：
    - `M` 目录类型创建父路由与自动重定向；
    - `C` 菜单类型从 `componentMap` 解析懒加载页面；
    - `F` 按钮类型跳过路由生成，仅用于权限判定；
    - `/profile` 与 `/messages` 通过静态路由保底挂载。
-3. **运行时无刷新会话桥接**（[session.ts](../../zev-web/apps/admin/src/router/session.ts)）：
-   - 登录成功、登出或 `401` 失效时统一调用 `syncRouterRoutes(menus)` / `clearSessionAndRedirectToLogin()`，在运行时更新 `router.update({ routeTree })`、清空 `useTagsStore` 与 `queryClient`，保持 `RootLayout` 稳定引用不卸载。
+3. **运行时无刷新会话桥接与菜单热同步**（[session.ts](../../zev-web/apps/admin/src/router/session.ts)）：
+   - 登录成功、登出或 `401` 失效时统一调用 `syncRouterRoutes(menus)` / `clearSessionAndRedirectToLogin()`，在运行时更新 `router.update({ routeTree })`、清空 `useTagsStore` 与 `queryClient`，保持 `RootLayout` 稳定引用不卸载；
+   - `DashboardLayout` 每次挂载或 token 变更时静默拉取 `/api/system/user/info` 比对递归 `menuSignature`，若后端菜单变更则自动重建路由树；同时后端 `seed.go` 会幂等清理废弃菜单与关联权限，避免清库重建或版本升级后持久化缓存残留旧菜单。
 
 ---
 
