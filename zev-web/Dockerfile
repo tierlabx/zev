@@ -1,5 +1,8 @@
+# 全局基础镜像加速前缀（留空默认直连 Docker Hub，例如 docker.m.daocloud.io/）
+ARG DOCKER_MIRROR=
+
 # Base system
-FROM node:22-alpine AS base
+FROM ${DOCKER_MIRROR}library/node:22-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ARG NPM_REGISTRY=
@@ -31,7 +34,7 @@ COPY . .
 RUN pnpm build
 
 # Prod stage (nginx)
-FROM nginx:1.27-alpine AS prod
+FROM ${DOCKER_MIRROR}library/nginx:1.27-alpine AS prod
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/apps/admin/dist /usr/share/nginx/html
 EXPOSE 80

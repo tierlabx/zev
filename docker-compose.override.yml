@@ -55,6 +55,7 @@ services:
       context: ./zev-web
       target: dev
       args:
+        DOCKER_MIRROR: ${DOCKER_MIRROR:-}
         NPM_REGISTRY: ${NPM_REGISTRY:-}
     command: ["pnpm", "-F", "admin", "exec", "storybook", "dev", "-p", "6006", "--host", "0.0.0.0", "--ci", "--disable-telemetry"]
     ports:

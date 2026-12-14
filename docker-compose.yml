@@ -1,7 +1,7 @@
 # 基础编排配置（dev 与 prod 共享底座，勿在此处暴露 dev 专用端口或源码卷）
 services:
   db:
-    image: postgres:18-alpine
+    image: ${DOCKER_MIRROR:-}library/postgres:18-alpine
     environment:
       POSTGRES_USER: ${DB_USER:-zev}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
@@ -22,6 +22,7 @@ services:
     build:
       context: ./zev-go
       args:
+        DOCKER_MIRROR: ${DOCKER_MIRROR:-}
         GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
     environment:
       DB_HOST: db
@@ -69,13 +70,14 @@ services:
     build:
       context: ./zev-web
       args:
+        DOCKER_MIRROR: ${DOCKER_MIRROR:-}
         NPM_REGISTRY: ${NPM_REGISTRY:-}
     networks:
       - zev-net
 
   # 自建对象存储 RustFS（由 .env 中 STORAGE_PROVIDER=rustfs + COMPOSE_PROFILES=${STORAGE_PROVIDER} 自动启用）
   rustfs:
-    image: ${RUSTFS_IMAGE:-rustfs/rustfs:latest}
+    image: ${RUSTFS_IMAGE:-${DOCKER_MIRROR:-}rustfs/rustfs:latest}
     profiles: ["rustfs"]
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}

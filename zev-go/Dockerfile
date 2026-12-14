@@ -1,5 +1,8 @@
+# 全局基础镜像加速前缀（留空默认直连 Docker Hub，例如 docker.m.daocloud.io/）
+ARG DOCKER_MIRROR=
+
 # Base stage for Go
-FROM golang:1.25-alpine AS base
+FROM ${DOCKER_MIRROR}library/golang:1.25-alpine AS base
 WORKDIR /app
 
 ARG GOPROXY=https://proxy.golang.org,direct
@@ -33,7 +36,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /app/zev-server ./main.go
 
 # Production stage
-FROM alpine:3.21 AS prod
+FROM ${DOCKER_MIRROR}library/alpine:3.21 AS prod
 RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S zev \
     && adduser -S zev -G zev
