@@ -32,6 +32,27 @@ export default defineConfig({
 			"use-debounce",
 		],
 	},
+	build: {
+		rolldownOptions: {
+			output: {
+				// 聚合碎片化的图标与基础 UI 弹窗原语，削减首屏 HTTP 小文件请求数；保留 three/recharts 独立懒加载
+				codeSplitting: {
+					groups: [
+						{
+							name: "icons-lucide",
+							test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+							priority: 20,
+						},
+						{
+							name: "vendor-radix",
+							test: /[\\/]node_modules[\\/](@radix-ui|radix-ui)[\\/]/,
+							priority: 15,
+						},
+					],
+				},
+			},
+		},
+	},
 	server: {
 		host: true,
 		proxy: {

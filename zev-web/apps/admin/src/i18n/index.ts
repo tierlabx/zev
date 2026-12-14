@@ -1,9 +1,10 @@
-import { useCallback } from "react";
-import { enUS } from "@/locales/en-US";
+import { useCallback, useEffect } from "react";
+import type { LocaleSchema } from "@/locales/en-US";
 import { zhCN } from "@/locales/zh-CN";
 import { type Locale, useLocaleStore } from "@/store/locale";
 
 export type TranslationMessages = Omit<typeof zhCN, "routes">;
+type LocaleDictionary = LocaleSchema<typeof zhCN>;
 
 type DotPaths<T> = {
 	[K in keyof T & string]: T[K] extends string
@@ -21,10 +22,46 @@ export const LOCALE_OPTIONS: ReadonlyArray<{ value: Locale; label: string }> = [
 	{ value: "en-US", label: "English" },
 ];
 
-const dictionaries = {
-	"zh-CN": zhCN,
-	"en-US": enUS,
-} as const;
+let enUSDict: LocaleDictionary | null = null;
+let enUSLoadPromise: Promise<void> | null = null;
+
+/**
+ * 按需异步加载英文词典，避免默认中文首屏打入双语全量包；加载完成后自动通知订阅组件刷新
+ */
+export function ensureLocaleLoaded(locale: Locale): Promise<void> {
+	if (locale !== "en-US" || enUSDict !== null) {
+		return Promise.resolve();
+	}
+	if (!enUSLoadPromise) {
+		enUSLoadPromise = import("@/locales/en-US")
+			.then((mod) => {
+				enUSDict = mod.enUS;
+				useLocaleStore.getState().bumpDictVersion();
+			})
+			.catch(() => {
+				enUSLoadPromise = null;
+			});
+	}
+	return enUSLoadPromise;
+}
+
+if (typeof window !== "undefined") {
+	if (useLocaleStore.getState().locale === "en-US") {
+		void ensureLocaleLoaded("en-US");
+	}
+	useLocaleStore.subscribe((state) => {
+		if (state.locale === "en-US") {
+			void ensureLocaleLoaded("en-US");
+		}
+	});
+}
+
+function getDictionary(locale: Locale): LocaleDictionary {
+	if (locale === "en-US") {
+		return enUSDict ?? zhCN;
+	}
+	return zhCN;
+}
 
 type NestedDictionary = { [key: string]: string | NestedDictionary };
 
@@ -51,8 +88,8 @@ function formatMessage(template: string, params?: TranslationParams): string {
  */
 export function translate(locale: Locale, key: TranslationKey, params?: TranslationParams): string {
 	const segments = key.split(".");
-	const activeDict = dictionaries[locale] as unknown as NestedDictionary;
-	const fallbackDict = dictionaries["zh-CN"] as unknown as NestedDictionary;
+	const activeDict = getDictionary(locale) as unknown as NestedDictionary;
+	const fallbackDict = zhCN as unknown as NestedDictionary;
 	const template = lookupMessage(activeDict, segments) ?? lookupMessage(fallbackDict, segments) ?? key;
 	return formatMessage(template, params);
 }
@@ -73,7 +110,7 @@ export function translateMenuTitle(
 	locale: Locale = useLocaleStore.getState().locale,
 ): string {
 	const normalizedPath = path.length > 1 ? path.replace(/\/+$/, "") : path;
-	const routeMap: Record<string, string> = dictionaries[locale].routes;
+	const routeMap: Record<string, string> = getDictionary(locale).routes;
 	return routeMap[normalizedPath] ?? fallback;
 }
 
@@ -82,16 +119,29 @@ export function translateMenuTitle(
  */
 export function useI18n() {
 	const locale = useLocaleStore((state) => state.locale);
+	const dictVersion = useLocaleStore((state) => state.dictVersion);
 	const setLocale = useLocaleStore((state) => state.setLocale);
 
+	useEffect(() => {
+		if (locale === "en-US") {
+			void ensureLocaleLoaded("en-US");
+		}
+	}, [locale]);
+
 	const translateWithLocale = useCallback(
-		(key: TranslationKey, params?: TranslationParams) => translate(locale, key, params),
-		[locale],
+		(key: TranslationKey, params?: TranslationParams) => {
+			void dictVersion;
+			return translate(locale, key, params);
+		},
+		[locale, dictVersion],
 	);
 
 	const translateMenu = useCallback(
-		(path: string, fallback: string) => translateMenuTitle(path, fallback, locale),
-		[locale],
+		(path: string, fallback: string) => {
+			void dictVersion;
+			return translateMenuTitle(path, fallback, locale);
+		},
+		[locale, dictVersion],
 	);
 
 	return {

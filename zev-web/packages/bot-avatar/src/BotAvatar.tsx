@@ -90,11 +90,11 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 	}, []);
 
 	// 物理仿真与动作队列的可变引用（避免高频 React re-render 破坏闭包）
-	const configRef = useRef({ track, pose, idle, expression, blink, breathing, reducedMotion });
+	const configRef = useRef({ track, pose, idle, expression, blink, breathing, reducedMotion, size });
 	useEffect(() => {
-		configRef.current = { track, pose, idle, expression, blink, breathing, reducedMotion };
+		configRef.current = { track, pose, idle, expression, blink, breathing, reducedMotion, size };
 		wakeRef.current();
-	}, [track, pose, idle, expression, blink, breathing, reducedMotion]);
+	}, [track, pose, idle, expression, blink, breathing, reducedMotion, size]);
 
 	const pointerRef = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
 	const visibleRef = useRef(true);
@@ -176,6 +176,38 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 		let lastTime = performance.now();
 		let blinkTimer: number | null = null;
 		let running = false;
+		let lastCommitAt = 0;
+		let lastRectMeasureAt = 0;
+		const rectCache = {
+			left: 0,
+			top: 0,
+			width: configRef.current.size,
+			height: configRef.current.size,
+			dirty: true,
+		};
+		const lastCommitted: AvatarRenderState = createInitialRenderState(
+			initGaze,
+			exprLid.value,
+			exprBend.value,
+			exprCut.value,
+		);
+
+		const readRect = (now: number) => {
+			if (rectCache.dirty && (lastRectMeasureAt === 0 || now - lastRectMeasureAt >= 250)) {
+				const r = node.getBoundingClientRect();
+				rectCache.left = r.left;
+				rectCache.top = r.top;
+				rectCache.width = r.width || configRef.current.size;
+				rectCache.height = r.height || configRef.current.size;
+				rectCache.dirty = false;
+				lastRectMeasureAt = now;
+			}
+			return rectCache;
+		};
+
+		const markRectDirty = () => {
+			rectCache.dirty = true;
+		};
 
 		const scheduleNextBlink = () => {
 			if (blinkTimer !== null) window.clearTimeout(blinkTimer);
@@ -218,7 +250,7 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 				targetYaw = cfg.pose[0];
 				targetPitch = cfg.pose[1];
 			} else if (pointerRef.current.active && !cfg.reducedMotion) {
-				const rect = node.getBoundingClientRect();
+				const rect = readRect(now);
 				const cx = rect.left + rect.width / 2;
 				const cy = rect.top + rect.height / 2;
 				const radius =
@@ -231,35 +263,53 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 			}
 
 			// 2. 弹簧步进：眼睛高刚度迅速锁定，头部低刚度优雅跟随
+			const goalHeadYaw = cfg.reducedMotion ? targetYaw * 0.25 : targetYaw * 0.82;
+			const goalHeadPitch = cfg.reducedMotion ? targetPitch * 0.25 : targetPitch * 0.78;
+			const goalEyeYaw = cfg.reducedMotion ? targetYaw * 0.45 : targetYaw;
+			const goalEyePitch = cfg.reducedMotion ? targetPitch * 0.45 : targetPitch;
+
 			const prevHeadYaw = headYaw.value;
 			const prevHeadPitch = headPitch.value;
 
 			if (cfg.reducedMotion) {
-				headYaw.value = targetYaw * 0.25;
-				headPitch.value = targetPitch * 0.25;
-				eyeYaw.value = targetYaw * 0.45;
-				eyePitch.value = targetPitch * 0.45;
+				headYaw.value = goalHeadYaw;
+				headPitch.value = goalHeadPitch;
+				eyeYaw.value = goalEyeYaw;
+				eyePitch.value = goalEyePitch;
 				headYaw.velocity = 0;
 				headPitch.velocity = 0;
 				eyeYaw.velocity = 0;
 				eyePitch.velocity = 0;
+				hairLagX.value = 0;
+				hairLagY.value = 0;
+				hairLagX.velocity = 0;
+				hairLagY.velocity = 0;
 			} else {
-				stepSpring(eyeYaw, targetYaw, 210, 22, dt);
-				stepSpring(eyePitch, targetPitch, 210, 22, dt);
-				stepSpring(headYaw, targetYaw * 0.82, 72, 13.5, dt);
-				stepSpring(headPitch, targetPitch * 0.78, 72, 13.5, dt);
+				stepSpring(eyeYaw, goalEyeYaw, 210, 22, dt);
+				stepSpring(eyePitch, goalEyePitch, 210, 22, dt);
+				stepSpring(headYaw, goalHeadYaw, 72, 13.5, dt);
+				stepSpring(headPitch, goalHeadPitch, 72, 13.5, dt);
+
+				// 前发滞后惯性（根据头部角速度反推摆动）
+				const headVelX = (headYaw.value - prevHeadYaw) / dt;
+				const headVelY = (headPitch.value - prevHeadPitch) / dt;
+				stepSpring(hairLagX, clamp(-headVelX * 0.028, -2.6, 2.6), 95, 11, dt);
+				stepSpring(hairLagY, clamp(-headVelY * 0.022, -1.8, 1.8), 95, 11, dt);
 			}
 
-			// 前发滞后惯性（根据头部角速度反推摆动）
-			const headVelX = (headYaw.value - prevHeadYaw) / dt;
-			const headVelY = (headPitch.value - prevHeadPitch) / dt;
-			stepSpring(hairLagX, clamp(-headVelX * 0.028, -2.6, 2.6), 95, 11, dt);
-			stepSpring(hairLagY, clamp(-headVelY * 0.022, -1.8, 1.8), 95, 11, dt);
-
 			// 表情平滑过渡
-			stepSpring(exprLid, preset.lid, 160, 20, dt);
-			stepSpring(exprBend, preset.bend, 150, 19, dt);
-			stepSpring(exprCut, preset.cut, 150, 19, dt);
+			if (cfg.reducedMotion) {
+				exprLid.value = preset.lid;
+				exprBend.value = preset.bend;
+				exprCut.value = preset.cut;
+				exprLid.velocity = 0;
+				exprBend.velocity = 0;
+				exprCut.velocity = 0;
+			} else {
+				stepSpring(exprLid, preset.lid, 160, 20, dt);
+				stepSpring(exprBend, preset.bend, 150, 19, dt);
+				stepSpring(exprCut, preset.cut, 150, 19, dt);
+			}
 
 			// 3. 采样关键帧动作与眨眼层
 			const baseChannels: Record<AvatarChannel, number> = {
@@ -302,9 +352,26 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 			currentChannelsRef.current = sampled;
 
 			// 4. 克制呼吸微动效
-			const breathY = cfg.breathing && !cfg.reducedMotion && !cfg.pose ? Math.sin(now * 0.0022) * 0.012 : 0;
+			const isBreathingActive = cfg.breathing && !cfg.reducedMotion && !cfg.pose;
+			const breathY = isBreathingActive ? Math.sin(now * 0.0022) * 0.012 : 0;
 
-			setRenderState({
+			// 判断物理弹簧与动作是否均已收敛
+			const springsSettled =
+				!actionClipRef.current &&
+				!blinkClipRef.current &&
+				Math.abs(headYaw.value - goalHeadYaw) < 0.08 &&
+				Math.abs(headPitch.value - goalHeadPitch) < 0.08 &&
+				Math.abs(eyeYaw.value - goalEyeYaw) < 0.08 &&
+				Math.abs(eyePitch.value - goalEyePitch) < 0.08 &&
+				Math.abs(headYaw.velocity) < 0.1 &&
+				Math.abs(eyeYaw.velocity) < 0.1 &&
+				Math.abs(hairLagX.value) < 0.02 &&
+				Math.abs(hairLagY.value) < 0.02 &&
+				Math.abs(exprLid.value - preset.lid) < 0.01 &&
+				Math.abs(exprBend.value - preset.bend) < 0.01 &&
+				Math.abs(exprCut.value - preset.cut) < 0.01;
+
+			const nextState: AvatarRenderState = {
 				headYaw: clamp(headYaw.value + sampled.yaw, -28, 28),
 				headPitch: clamp(headPitch.value + sampled.pitch, -20, 20),
 				headRoll: clamp(sampled.roll + headYaw.value * 0.14, -14, 14),
@@ -318,24 +385,35 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 				offsetX: sampled.x,
 				offsetY: sampled.y + breathY,
 				squashY: sampled.sy,
-			});
+			};
 
-			// 判断是否可以进入休眠（无动作、弹簧已收敛且未开启呼吸）
-			const isSettled =
-				!actionClipRef.current &&
-				!blinkClipRef.current &&
-				!(cfg.breathing && !cfg.reducedMotion && !cfg.pose) &&
-				Math.abs(headYaw.value - targetYaw * 0.82) < 0.08 &&
-				Math.abs(headPitch.value - targetPitch * 0.78) < 0.08 &&
-				Math.abs(eyeYaw.value - targetYaw) < 0.08 &&
-				Math.abs(eyePitch.value - targetPitch) < 0.08 &&
-				Math.abs(headYaw.velocity) < 0.1 &&
-				Math.abs(eyeYaw.velocity) < 0.1 &&
-				Math.abs(exprLid.value - preset.lid) < 0.01 &&
-				Math.abs(exprBend.value - preset.bend) < 0.01 &&
-				Math.abs(exprCut.value - preset.cut) < 0.01;
+			// 仅剩缓慢正弦呼吸稳态时降频至 ~20FPS 提交 React 状态；指针/动作/弹簧收敛阶段维持 60FPS
+			const isPureBreathingIdle = springsSettled && isBreathingActive;
+			const shouldThrottleCommit = isPureBreathingIdle && lastCommitAt > 0 && now - lastCommitAt < 50;
 
-			if (isSettled) {
+			if (!shouldThrottleCommit) {
+				const changed =
+					Math.abs(nextState.headYaw - lastCommitted.headYaw) >= 0.0008 ||
+					Math.abs(nextState.headPitch - lastCommitted.headPitch) >= 0.0008 ||
+					Math.abs(nextState.headRoll - lastCommitted.headRoll) >= 0.0008 ||
+					Math.abs(nextState.eyeYaw - lastCommitted.eyeYaw) >= 0.0008 ||
+					Math.abs(nextState.eyePitch - lastCommitted.eyePitch) >= 0.0008 ||
+					Math.abs(nextState.hairLagX - lastCommitted.hairLagX) >= 0.0008 ||
+					Math.abs(nextState.hairLagY - lastCommitted.hairLagY) >= 0.0008 ||
+					Math.abs(nextState.lid - lastCommitted.lid) >= 0.0008 ||
+					Math.abs(nextState.bend - lastCommitted.bend) >= 0.0008 ||
+					Math.abs(nextState.cut - lastCommitted.cut) >= 0.0008 ||
+					Math.abs(nextState.offsetX - lastCommitted.offsetX) >= 0.0004 ||
+					Math.abs(nextState.offsetY - lastCommitted.offsetY) >= 0.0004 ||
+					Math.abs(nextState.squashY - lastCommitted.squashY) >= 0.0008;
+				if (changed || !isPureBreathingIdle) {
+					Object.assign(lastCommitted, nextState);
+					lastCommitAt = now;
+					setRenderState(nextState);
+				}
+			}
+
+			if (springsSettled && !isBreathingActive) {
 				running = false;
 				rafId = null;
 				return;
@@ -396,6 +474,16 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 				: null;
 		observer?.observe(node);
 
+		const resizeObserver =
+			typeof ResizeObserver !== "undefined"
+				? new ResizeObserver(() => {
+						markRectDirty();
+					})
+				: null;
+		resizeObserver?.observe(node);
+		window.addEventListener("resize", markRectDirty, { passive: true });
+		window.addEventListener("scroll", markRectDirty, { capture: true, passive: true });
+
 		const onVisibilityChange = () => {
 			if (!document.hidden && visibleRef.current) {
 				wake();
@@ -410,6 +498,9 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 			if (rafId !== null) window.cancelAnimationFrame(rafId);
 			if (blinkTimer !== null) window.clearTimeout(blinkTimer);
 			observer?.disconnect();
+			resizeObserver?.disconnect();
+			window.removeEventListener("resize", markRectDirty);
+			window.removeEventListener("scroll", markRectDirty, { capture: true });
 			document.removeEventListener("visibilitychange", onVisibilityChange);
 			if (track === "page") {
 				window.removeEventListener("pointermove", onPagePointerMove);

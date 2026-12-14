@@ -101,16 +101,26 @@ export function preloadRouteComponent(componentKey?: string): Promise<void> {
 	);
 }
 
+// 仅在空闲时静默预热最高频的核心一级业务页，重型图表与低频后台页改由侧栏悬停/聚焦按需预热
+const IDLE_PRELOAD_PRIORITY_KEYS = new Set([
+	"ai-chat/index",
+	"agent/provider/index",
+	"agent/workspace/index",
+	"storage/files/index",
+]);
+
 /**
- * 在浏览器空闲时段分批预热已授权菜单对应的路由分包，
- * 避免点击二级目录或首次切换菜单时因同步拉取 chunk 阻塞 iris 切页动效。
+ * 在浏览器空闲时段温和预热高频已授权路由分包，
+ * 避免全量拉起含大型图表库的页面导致首屏后网络请求爆发与主线程长任务；其余菜单由导航悬停/聚焦触发预热。
  * 仅在生产环境启用：开发模式下 Vite 按文件提供未打包 ESM，全量预热会挤占 HTTP/1.1 连接池与转译队列导致页面卡顿。
  */
 export function scheduleIdleRoutePreload(componentKeys: string[]): () => void {
 	if (!import.meta.env.PROD) {
 		return () => {};
 	}
-	const uniqueKeys = Array.from(new Set(componentKeys.filter((k) => Boolean(k && componentMap[k]))));
+	const uniqueKeys = Array.from(
+		new Set(componentKeys.filter((k) => Boolean(k && IDLE_PRELOAD_PRIORITY_KEYS.has(k) && componentMap[k]))),
+	);
 	if (uniqueKeys.length === 0 || typeof window === "undefined") {
 		return () => {};
 	}
@@ -122,10 +132,10 @@ export function scheduleIdleRoutePreload(componentKeys: string[]): () => void {
 
 	const runBatch = () => {
 		if (cancelled || cursor >= uniqueKeys.length) return;
-		// 每轮空闲仅预热 2 个分包，不抢占首屏与当前页交互主线程
-		const batch = uniqueKeys.slice(cursor, cursor + 2);
-		cursor += batch.length;
-		void Promise.all(batch.map((key) => preloadRouteComponent(key))).finally(() => {
+		// 每次空闲仅预热 1 个高频分包，避免与实时态势渲染抢占主线程
+		const key = uniqueKeys[cursor];
+		cursor += 1;
+		void preloadRouteComponent(key).finally(() => {
 			if (!cancelled && cursor < uniqueKeys.length) {
 				scheduleNext();
 			}
@@ -137,12 +147,12 @@ export function scheduleIdleRoutePreload(componentKeys: string[]): () => void {
 		if ("requestIdleCallback" in window) {
 			idleId = window.requestIdleCallback(runBatch, { timeout: 2500 });
 		} else {
-			timerId = setTimeout(runBatch, 300);
+			timerId = setTimeout(runBatch, 400);
 		}
 	};
 
-	// 首屏稳定 1.2s 后再静默启动，不干扰登录过场与首屏渲染
-	timerId = setTimeout(scheduleNext, 1200);
+	// 避开首屏冷启动与 3D 沙盘初始化黄金窗口（4s 后再静默预热）
+	timerId = setTimeout(scheduleNext, 4000);
 
 	return () => {
 		cancelled = true;

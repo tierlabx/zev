@@ -1,6 +1,6 @@
 import { useShouldReduceMotion } from "@animate-ui/react/utils/motion";
 import { useTheme } from "next-themes";
-import { lazy, Suspense, useCallback, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { StageOverlayPins } from "./panels/StageOverlayPins";
 import { StaticTopologyFallback } from "./StaticTopologyFallback";
 import type { ProjectedNodePin, ReliefLayerState, ReliefNodeId, ReliefNodeItem, ReliefStageHandle } from "./types";
@@ -52,21 +52,100 @@ export function ReliefStage({
 
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const pinRefs = useRef<Partial<Record<ReliefNodeId, HTMLButtonElement | null>>>({});
+	const stageSizeRef = useRef({ width: 1200, height: 680 });
+	const pinSizeCacheRef = useRef<Partial<Record<ReliefNodeId, { bw: number; bh: number }>>>({});
+	const pinStyleCacheRef = useRef<Partial<Record<ReliefNodeId, { visible: boolean; tx: number; ty: number }>>>({});
+	const pinObserverRef = useRef<ResizeObserver | null>(null);
+	const pinIdByElRef = useRef<WeakMap<Element, ReliefNodeId>>(new WeakMap());
 
 	const shouldUse3D = !reduce && webGlCapable && !glUnavailable;
 
-	const registerPinRef = useCallback((id: ReliefNodeId, el: HTMLButtonElement | null) => {
-		pinRefs.current[id] = el;
+	// 使用 ResizeObserver 缓存舞台与铭牌尺寸，避免在 rAF 循环内交替读写 DOM 触发布局抖动
+	useEffect(() => {
+		const container = containerRef.current;
+		if (container) {
+			stageSizeRef.current = {
+				width: container.clientWidth || 1200,
+				height: container.clientHeight || 680,
+			};
+		}
+
+		if (typeof ResizeObserver === "undefined") return;
+
+		const stageObserver = new ResizeObserver((entries) => {
+			const entry = entries[0];
+			if (!entry) return;
+			const w = entry.contentRect.width;
+			const h = entry.contentRect.height;
+			if (w > 0 && h > 0) {
+				stageSizeRef.current = { width: w, height: h };
+			}
+		});
+		if (container) {
+			stageObserver.observe(container);
+		}
+
+		const pinObserver = new ResizeObserver((entries) => {
+			for (const entry of entries) {
+				const id = pinIdByElRef.current.get(entry.target);
+				if (!id) continue;
+				const box = entry.borderBoxSize?.[0];
+				const el = entry.target as HTMLElement;
+				const bw = box ? box.inlineSize : el.offsetWidth;
+				const bh = box ? box.blockSize : el.offsetHeight;
+				if (bw > 0 && bh > 0) {
+					pinSizeCacheRef.current[id] = { bw, bh };
+				}
+			}
+		});
+		pinObserverRef.current = pinObserver;
+
+		for (const [id, el] of Object.entries(pinRefs.current) as Array<[ReliefNodeId, HTMLButtonElement | null]>) {
+			if (!el) continue;
+			pinIdByElRef.current.set(el, id);
+			pinObserver.observe(el);
+		}
+
+		return () => {
+			stageObserver.disconnect();
+			pinObserver.disconnect();
+			pinObserverRef.current = null;
+		};
 	}, []);
 
-	// 每帧执行安全区边界裁剪 + 3 轮轻量防碰撞推开，直接操作 DOM transform 避免触发 React 重渲染
+	// 切换至投影定位模式时清空样式缓存，确保首帧立即同步坐标
+	useEffect(() => {
+		if (shouldUse3D && isReady) {
+			pinStyleCacheRef.current = {};
+		}
+	}, [shouldUse3D, isReady]);
+
+	const registerPinRef = useCallback((id: ReliefNodeId, el: HTMLButtonElement | null) => {
+		const prevEl = pinRefs.current[id];
+		if (prevEl && prevEl !== el) {
+			pinObserverRef.current?.unobserve(prevEl);
+			delete pinStyleCacheRef.current[id];
+		}
+		pinRefs.current[id] = el;
+		if (el) {
+			pinIdByElRef.current.set(el, id);
+			pinObserverRef.current?.observe(el);
+			if (!pinSizeCacheRef.current[id]) {
+				pinSizeCacheRef.current[id] = {
+					bw: el.offsetWidth || 136,
+					bh: el.offsetHeight || 28,
+				};
+			}
+		}
+	}, []);
+
+	// 每帧执行安全区边界裁剪 + 3 轮轻量防碰撞推开，仅读取缓存尺寸并按需批量写 DOM，彻底消除 Forced Reflow
 	const handleProjectPins = useCallback((pins: ProjectedNodePin[]) => {
-		const container = containerRef.current;
-		const stageW = container?.clientWidth || 1200;
-		const stageH = container?.clientHeight || 680;
+		const { width: stageW, height: stageH } = stageSizeRef.current;
 		const isDesktopHud = stageW >= 1280;
 
 		interface LabelBox {
+			id: ReliefNodeId;
 			el: HTMLButtonElement;
 			cx: number;
 			cy: number;
@@ -78,19 +157,27 @@ export function ReliefStage({
 		for (const pin of pins) {
 			const el = pinRefs.current[pin.id];
 			if (!el) continue;
+			const prevStyle = pinStyleCacheRef.current[pin.id];
 			if (!pin.visible) {
-				el.style.visibility = "hidden";
+				if (prevStyle?.visible !== false) {
+					el.style.visibility = "hidden";
+					pinStyleCacheRef.current[pin.id] = {
+						visible: false,
+						tx: prevStyle?.tx ?? 0,
+						ty: prevStyle?.ty ?? 0,
+					};
+				}
 				continue;
 			}
-			el.style.visibility = "visible";
-			const bw = el.offsetWidth || 136;
-			const bh = el.offsetHeight || 28;
+			const cachedSize = pinSizeCacheRef.current[pin.id];
+			const bw = cachedSize?.bw || 136;
+			const bh = cachedSize?.bh || 28;
 			const leftGuard = (isDesktopHud ? 344 : 14) + bw * 0.5;
 			const rightGuard = (isDesktopHud ? stageW - 404 : stageW - 14) - bw * 0.5;
 			const safeRight = Math.max(leftGuard, rightGuard);
 			const cx = Math.max(leftGuard, Math.min(safeRight, pin.x));
 			const cy = Math.max(28, Math.min(stageH - 84, pin.y - 24));
-			boxes.push({ el, cx, cy, bw, bh });
+			boxes.push({ id: pin.id, el, cx, cy, bw, bh });
 		}
 
 		for (let iter = 0; iter < 3; iter++) {
@@ -112,7 +199,16 @@ export function ReliefStage({
 		}
 
 		for (const box of boxes) {
-			box.el.style.transform = `translate3d(${(box.cx - box.bw * 0.5).toFixed(1)}px, ${(box.cy - box.bh * 0.5).toFixed(1)}px, 0)`;
+			const tx = Number((box.cx - box.bw * 0.5).toFixed(1));
+			const ty = Number((box.cy - box.bh * 0.5).toFixed(1));
+			const prevStyle = pinStyleCacheRef.current[box.id];
+			if (prevStyle?.visible !== true) {
+				box.el.style.visibility = "visible";
+			}
+			if (!prevStyle?.visible || Math.abs(tx - prevStyle.tx) >= 0.1 || Math.abs(ty - prevStyle.ty) >= 0.1) {
+				box.el.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+			}
+			pinStyleCacheRef.current[box.id] = { visible: true, tx, ty };
 		}
 	}, []);
 

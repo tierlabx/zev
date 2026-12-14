@@ -212,6 +212,8 @@ function pickEffect(previous?: Effect): Effect {
 const NAME = "page-transition";
 
 const STYLE =
+	`:root[data-page-transition]{view-transition-name:none}` +
+	`:root[data-page-transition]::view-transition,:root[data-page-transition]::view-transition-group(*),:root[data-page-transition]::view-transition-image-pair(*),:root[data-page-transition]::view-transition-old(*),:root[data-page-transition]::view-transition-new(*){pointer-events:none}` +
 	`:root[data-page-transition]::view-transition-old(root){display:none}:root[data-page-transition]::view-transition-new(root){animation:none}` +
 	`::view-transition-old(${NAME}),::view-transition-new(${NAME}){animation:none;mix-blend-mode:normal;background-color:var(--page-transition-background,canvas)}` +
 	`::view-transition-image-pair(${NAME}){overflow:clip;border-radius:var(--page-transition-radius,0)}` +
@@ -318,7 +320,7 @@ function PageTransition({ effect = "fade", ref, children, ...props }: PageTransi
 
 	useLayoutEffect(() => {
 		syncRootTransitionVars(localRef.current);
-	});
+	}, []);
 
 	useEffect(() => {
 		const onInput = (event: Event) => {
@@ -344,11 +346,14 @@ function PageTransition({ effect = "fade", ref, children, ...props }: PageTransi
 				// 仅在页面切换期间隐藏 root 快照，避免影响 ThemeToggler 等其他 View Transition
 				const root = document.documentElement;
 				root.setAttribute("data-page-transition", "");
-				transition.finished.finally(() => {
-					if ((document as Document & { activeViewTransition?: unknown }).activeViewTransition !== transition) {
-						root.removeAttribute("data-page-transition");
-					}
-				});
+				transition.finished
+					.finally(() => {
+						if ((document as Document & { activeViewTransition?: unknown }).activeViewTransition !== transition) {
+							root.removeAttribute("data-page-transition");
+						}
+					})
+					.catch(() => {});
+				if (document.hidden) return;
 				const types = (transition as ViewTransition & { types?: Set<string> }).types;
 				syncRootTransitionVars(localRef.current);
 				const before = sharedRadii();
@@ -390,11 +395,13 @@ function PageTransition({ effect = "fade", ref, children, ...props }: PageTransi
 								);
 							}
 						}
-						transition.finished.finally(() => {
-							for (const animation of animations) {
-								animation.cancel();
-							}
-						});
+						transition.finished
+							.finally(() => {
+								for (const animation of animations) {
+									animation.cancel();
+								}
+							})
+							.catch(() => {});
 					})
 					.catch(() => {});
 			}),

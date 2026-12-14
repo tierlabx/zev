@@ -35,7 +35,12 @@ export function Sidebar() {
 				<ZevLogo size={32} />
 			</div>
 			<nav className="relative z-10 flex-1 px-2.5 py-3 flex flex-col gap-0.5 overflow-y-auto overflow-x-hidden mb-11">
-				<Highlight hover controlledItems exitDelay={100} className="inset-0 rounded-[9px] bg-accent/55">
+				<Highlight
+					hover
+					controlledItems
+					exitDelay={100}
+					className="pointer-events-none inset-0 rounded-[9px] bg-accent/55"
+				>
 					{navItems.map((item) => (
 						<NavItem
 							key={item.path}

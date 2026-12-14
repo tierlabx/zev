@@ -13,11 +13,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import type { MenuItem } from "@/api/interface/system/user";
 import { useI18n } from "@/i18n";
+import { preloadRouteComponent } from "@/router/components";
 import { getMenuIcon, type MenuIcon } from "@/utils/menu-icons";
 
 export type NavItemType = {
 	name: string;
 	path: string;
+	component?: string;
 	icon: MenuIcon;
 	children?: NavItemType[];
 };
@@ -36,6 +38,7 @@ export function buildNavItems(menus: MenuItem[], parentPath = ""): NavItemType[]
 			const item: NavItemType = {
 				name: m.name,
 				path: fullPath,
+				component: m.component,
 				icon: getMenuIcon(m.icon),
 			};
 
@@ -153,6 +156,12 @@ export function NavItem({
 				<Link
 					to={item.path as never}
 					title={sidebarCollapsed ? displayName : undefined}
+					onMouseEnter={() => {
+						void preloadRouteComponent(item.component);
+					}}
+					onFocus={() => {
+						void preloadRouteComponent(item.component);
+					}}
 					className={cn(
 						"flex items-center px-3 py-2 rounded-[9px] cursor-pointer transition-colors relative z-[1] group whitespace-nowrap",
 						sidebarCollapsed ? "justify-center" : "gap-2.5",
@@ -162,7 +171,7 @@ export function NavItem({
 					{active && (
 						<motion.div
 							layoutId="sidebar-active"
-							className="absolute inset-0 rounded-[9px] bg-accent"
+							className="pointer-events-none absolute inset-0 rounded-[9px] bg-accent"
 							transition={selectionTransition}
 						/>
 					)}
