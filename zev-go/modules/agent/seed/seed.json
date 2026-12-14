@@ -35,24 +35,13 @@
       "perms": "agent:workspace:list"
     },
     {
-      "id": 40,
-      "parent_id": 37,
-      "name": "调试演练场",
-      "path": "playground",
-      "component": "agent/playground/index",
-      "icon": "terminal",
-      "sort": 3,
-      "type": "C",
-      "perms": "agent:playground:run"
-    },
-    {
       "id": 41,
       "parent_id": 37,
       "name": "执行轨迹",
       "path": "traces",
       "component": "agent/traces/index",
       "icon": "activity",
-      "sort": 4,
+      "sort": 3,
       "type": "C",
       "perms": "agent:traces:list"
     },
@@ -63,7 +52,7 @@
       "path": "evals",
       "component": "agent/evals/index",
       "icon": "flask",
-      "sort": 5,
+      "sort": 4,
       "type": "C",
       "perms": "agent:evals:list"
     },
@@ -135,7 +124,7 @@
     },
     {
       "id": 49,
-      "parent_id": 40,
+      "parent_id": 53,
       "name": "高危工具审批",
       "path": "",
       "component": "",
@@ -165,17 +154,6 @@
       "sort": 2,
       "type": "F",
       "perms": "agent:evals:run"
-    },
-    {
-      "id": 52,
-      "parent_id": 40,
-      "name": "智能体流式对话",
-      "path": "",
-      "component": "",
-      "icon": "",
-      "sort": 2,
-      "type": "F",
-      "perms": "agent:playground:run"
     },
     {
       "id": 53,

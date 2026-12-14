@@ -31,6 +31,18 @@ func BuiltinToolCatalog() []tool.Meta {
 			},
 		},
 		{
+			Name:          "agent_observability_overview",
+			Title:         "AI 可观测运行态势",
+			Description:   "查询近 7 天智能体执行次数、成功/失败数、Token 消耗、平均耗时、模型供应商健康状态及待审批数量（受当前用户数据权限约束）",
+			Source:        "builtin",
+			RiskLevel:     guardrail.RiskLow,
+			RequiredPerms: []string{},
+			Parameters: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{},
+			},
+		},
+		{
 			Name:          "system_query_users",
 			Title:         "查询可见用户列表",
 			Description:   "按用户名或昵称关键字查询当前登录用户在 DataScope 权限范围内可见的用户摘要（自动过滤密码）",
@@ -133,6 +145,33 @@ func buildScopedRegistry(ctx context.Context, db *gorm.DB, scope *datascope.Scop
 				"visible_oper_logs":  operCnt,
 				"visible_agent_runs": runCnt,
 				"queried_at":         time.Now().Format(time.RFC3339),
+			})
+		}))
+	}
+
+	// 1.5 AI 可观测态势摘要（供 3D 态势 AI 对话诊断执行健康与 Token 分布）
+	if meta := metaByName["agent_observability_overview"]; hasPerm(meta.RequiredPerms) {
+		reg.Register(tool.NewFuncTool(meta, func(_ context.Context, _ map[string]any) (string, error) {
+			summary, err := NewDashboardService(db).GetSummary(scope)
+			if err != nil {
+				return "", err
+			}
+			return marshalToolOutput(map[string]any{
+				"agent_total":       summary.AgentTotal,
+				"provider_total":    summary.ProviderTotal,
+				"running_count":     summary.RunningCount,
+				"pending_approvals": summary.PendingApprovals,
+				"run_total_7d":      summary.RunTotal7d,
+				"completed_7d":      summary.CompletedCount7d,
+				"failed_7d":         summary.FailedCount7d,
+				"total_tokens_7d":   summary.TotalTokens7d,
+				"avg_duration_ms":   summary.AvgDurationMs7d,
+				"tool_spans_7d":     summary.ToolSpanCount7d,
+				"provider_metrics":  summary.ProviderMetrics,
+				"top_agents":        summary.TopAgents,
+				"recent_runs":       summary.RecentRuns,
+				"eval_summary":      summary.EvalSummary,
+				"queried_at":        time.Now().Format(time.RFC3339),
 			})
 		}))
 	}

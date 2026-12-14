@@ -331,6 +331,58 @@ func (c *OpenAIClient) Ping(ctx context.Context, model string) (int64, error) {
 	return time.Since(started).Milliseconds(), err
 }
 
+func (c *OpenAIClient) ListModels(ctx context.Context) ([]string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/models", nil)
+	if err != nil {
+		return nil, err
+	}
+	if c.apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 400 {
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return nil, &HTTPStatusError{StatusCode: resp.StatusCode, Body: strings.TrimSpace(string(errBody))}
+	}
+
+	var decoded struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 2*1024*1024)).Decode(&decoded); err != nil {
+		return nil, err
+	}
+	return normalizeModelIDs(func(emit func(string)) {
+		for _, item := range decoded.Data {
+			emit(item.ID)
+		}
+	}), nil
+}
+
+func normalizeModelIDs(iter func(emit func(string))) []string {
+	seen := make(map[string]struct{})
+	out := make([]string, 0)
+	iter(func(raw string) {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			return
+		}
+		if _, exists := seen[id]; exists {
+			return
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	})
+	sort.Strings(out)
+	return out
+}
+
 func fillEstimatedUsage(usage *Usage, msgs []Message, output string) {
 	if usage.TotalTokens > 0 {
 		return

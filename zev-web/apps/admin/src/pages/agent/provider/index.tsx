@@ -3,16 +3,26 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
 import { Input } from "@zev/ui/components/input";
-import { Activity, Edit, Plus, Trash2, X } from "lucide-react";
+import { cn } from "@zev/ui/lib/utils";
+import { Activity, CheckCircle2, ChevronDown, ChevronUp, Edit, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
-import { type AgentProvider, deleteProvider, getProviderList, pingProvider } from "@/api/agent";
+import {
+	type AgentProvider,
+	type AgentProviderPreset,
+	deleteProvider,
+	getProviderList,
+	getProviderPresets,
+	pingProvider,
+} from "@/api/agent";
 import { Auth } from "@/components/auth";
 import { TableFacetedFilter, ZevTable } from "@/components/zev-table";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useI18n } from "@/i18n";
 import { ProviderFormDialog } from "./components/ProviderFormDialog";
+
+type RegionFilter = "all" | "cn" | "intl";
 
 export default function AgentProviderPage() {
 	const { t } = useI18n();
@@ -27,7 +37,16 @@ export default function AgentProviderPage() {
 
 	const [dialogOpen, setDialogOpen] = useState(false);
 	const [editing, setEditing] = useState<AgentProvider | null>(null);
+	const [initialPreset, setInitialPreset] = useState<AgentProviderPreset | null>(null);
 	const [pingingId, setPingingId] = useState<number | null>(null);
+	const [presetsExpanded, setPresetsExpanded] = useState(true);
+	const [regionFilter, setRegionFilter] = useState<RegionFilter>("all");
+
+	const { data: presets = [] } = useQuery({
+		queryKey: ["agentProviderPresets"],
+		queryFn: getProviderPresets,
+		staleTime: 5 * 60_000,
+	});
 
 	const { data, isLoading } = useQuery({
 		queryKey: ["agentProviders", page, pageSize, debouncedKeyword, providerType],
@@ -39,6 +58,22 @@ export default function AgentProviderPage() {
 				providerType: providerType === "all" ? undefined : providerType,
 			}),
 	});
+
+	const configuredBaseUrls = useMemo(() => {
+		const set = new Set<string>();
+		for (const item of data?.list ?? []) {
+			if (item.base_url) {
+				set.add(item.base_url.replace(/\/+$/, "").toLowerCase());
+			}
+		}
+		return set;
+	}, [data?.list]);
+
+	const filteredPresets = useMemo(() => {
+		if (regionFilter === "all") return presets;
+		if (regionFilter === "cn") return presets.filter((p) => p.region === "cn");
+		return presets.filter((p) => p.region !== "cn");
+	}, [presets, regionFilter]);
 
 	const deleteMutation = useMutation({
 		mutationFn: deleteProvider,
@@ -102,7 +137,7 @@ export default function AgentProviderPage() {
 			{
 				accessorKey: "default_model",
 				header: t("agent.provider.defaultModel"),
-				size: 160,
+				size: 180,
 				cell: ({ row }) => <span className="font-mono text-xs">{row.original.default_model}</span>,
 			},
 			{
@@ -171,6 +206,7 @@ export default function AgentProviderPage() {
 									title={t("common.edit")}
 									onClick={() => {
 										setEditing(item);
+										setInitialPreset(null);
 										setDialogOpen(true);
 									}}
 								>
@@ -198,6 +234,102 @@ export default function AgentProviderPage() {
 
 	return (
 		<div className="flex-1 flex flex-col space-y-4 min-h-0">
+			{presets.length > 0 ? (
+				<div className="rounded-xl border border-border bg-card/70 px-4 py-3">
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<div className="flex items-center gap-2 min-w-0">
+							<Sparkles className="h-4 w-4 text-muted-foreground shrink-0" />
+							<span className="text-[13px] font-semibold text-foreground">{t("agent.provider.quickConnectTitle")}</span>
+							<span className="hidden md:inline text-xs text-muted-foreground">
+								{t("agent.provider.quickConnectDesc")}
+							</span>
+						</div>
+						<div className="flex items-center gap-1.5">
+							{presetsExpanded ? (
+								<div className="inline-flex items-center rounded-lg border border-border bg-background/60 p-0.5 text-xs">
+									{(
+										[
+											{ key: "all", label: t("agent.provider.regionAll") },
+											{ key: "cn", label: t("agent.provider.regionCn") },
+											{ key: "intl", label: t("agent.provider.regionIntl") },
+										] as const
+									).map((tab) => (
+										<button
+											key={tab.key}
+											type="button"
+											onClick={() => setRegionFilter(tab.key)}
+											className={cn(
+												"rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors",
+												regionFilter === tab.key
+													? "bg-primary text-primary-foreground"
+													: "text-muted-foreground hover:text-foreground",
+											)}
+										>
+											{tab.label}
+										</button>
+									))}
+								</div>
+							) : null}
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="h-7 px-2 text-xs text-muted-foreground"
+								onClick={() => setPresetsExpanded((prev) => !prev)}
+							>
+								{presetsExpanded ? (
+									<>
+										<ChevronUp className="mr-1 h-3.5 w-3.5" />
+										{t("agent.provider.collapsePresets")}
+									</>
+								) : (
+									<>
+										<ChevronDown className="mr-1 h-3.5 w-3.5" />
+										{t("agent.provider.expandPresets")}
+									</>
+								)}
+							</Button>
+						</div>
+					</div>
+
+					{presetsExpanded ? (
+						<div className="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+							{filteredPresets.map((preset) => {
+								const normalizedUrl = preset.base_url.replace(/\/+$/, "").toLowerCase();
+								const isConfigured = normalizedUrl !== "" && configuredBaseUrls.has(normalizedUrl);
+								return (
+									<button
+										key={preset.id}
+										type="button"
+										onClick={() => {
+											setEditing(null);
+											setInitialPreset(preset);
+											setDialogOpen(true);
+										}}
+										title={preset.description}
+										className="group flex flex-col items-start gap-1 rounded-lg border border-border/80 bg-background/70 px-3 py-2 text-left transition-colors hover:border-foreground/35 hover:bg-accent/55 cursor-pointer"
+									>
+										<div className="flex w-full items-center justify-between gap-1.5">
+											<span className="truncate text-xs font-medium text-foreground">{preset.name}</span>
+											{isConfigured ? (
+												<CheckCircle2
+													className="h-3.5 w-3.5 shrink-0 text-[var(--color-morandi-sage)]"
+													aria-label={t("agent.provider.configuredBadge")}
+												/>
+											) : null}
+										</div>
+										<div className="flex w-full items-center justify-between gap-1 text-[10.5px] font-mono text-muted-foreground">
+											<span className="truncate">{preset.default_model}</span>
+											<span className="uppercase shrink-0 opacity-70">{preset.provider_type}</span>
+										</div>
+									</button>
+								);
+							})}
+						</div>
+					) : null}
+				</div>
+			) : null}
+
 			<ZevTable
 				className="flex-1 min-h-0"
 				columns={columns}
@@ -228,7 +360,7 @@ export default function AgentProviderPage() {
 								setPage(1);
 							}}
 							options={[
-								{ label: "OpenAI", value: "openai" },
+								{ label: "OpenAI / 兼容", value: "openai" },
 								{ label: "Anthropic", value: "anthropic" },
 								{ label: "Gemini", value: "gemini" },
 								{ label: "Ollama", value: "ollama" },
@@ -259,6 +391,7 @@ export default function AgentProviderPage() {
 							className="h-8"
 							onClick={() => {
 								setEditing(null);
+								setInitialPreset(presets[0] ?? null);
 								setDialogOpen(true);
 							}}
 						>
@@ -273,6 +406,8 @@ export default function AgentProviderPage() {
 				open={dialogOpen}
 				onOpenChange={setDialogOpen}
 				editing={editing}
+				presets={presets}
+				initialPreset={initialPreset}
 				onSuccess={() => queryClient.invalidateQueries({ queryKey: ["agentProviders"] })}
 			/>
 			<ConfirmDialog />

@@ -45,6 +45,17 @@ export interface ProviderPingResponse {
 	message: string;
 }
 
+export interface ProviderFetchModelsPayload {
+	provider_id?: number;
+	provider_type: ProviderType;
+	base_url: string;
+	api_key?: string;
+}
+
+export interface ProviderFetchModelsResponse {
+	models: string[];
+}
+
 export interface AgentListParams {
 	page: number;
 	pageSize: number;
@@ -165,6 +176,51 @@ export interface AgentDashboardTopItem {
 	avgDurationMs: number;
 }
 
+export interface AgentDailyTrendItem {
+	date: string;
+	completed: number;
+	toolSpans: number;
+	failed: number;
+	tokens: number;
+}
+
+export interface AgentHourlyHeartbeatItem {
+	hour: string;
+	total: number;
+	failed: number;
+	tokens: number;
+}
+
+export interface AgentProviderMetricItem {
+	providerId: number;
+	providerName: string;
+	providerType: ProviderType;
+	status: number;
+	runCount: number;
+	failedCount: number;
+	totalTokens: number;
+	avgDurationMs: number;
+}
+
+export interface AgentDashboardRunItem {
+	id: number;
+	agentId: number;
+	agentName: string;
+	model: string;
+	status: AgentRun["status"];
+	stepCount: number;
+	totalTokens: number;
+	durationMs: number;
+	inputSummary: string;
+	createdAt: string;
+}
+
+export interface AgentDashboardEvalSummary {
+	datasetTotal: number;
+	latestPassRate: number;
+	hasCompletedEval: boolean;
+}
+
 export interface AgentDashboardSummaryRes {
 	agentTotal: number;
 	providerTotal: number;
@@ -178,6 +234,11 @@ export interface AgentDashboardSummaryRes {
 	toolSpanCount7d: number;
 	pendingApprovals: number;
 	topAgents: AgentDashboardTopItem[];
+	dailyTrends: AgentDailyTrendItem[];
+	hourlyHeartbeats: AgentHourlyHeartbeatItem[];
+	providerMetrics: AgentProviderMetricItem[];
+	recentRuns: AgentDashboardRunItem[];
+	evalSummary: AgentDashboardEvalSummary;
 }
 
 export type ProviderListResponse = PageResult<AgentProvider>;

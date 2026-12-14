@@ -12,6 +12,8 @@ import type {
 	EvalDatasetPayload,
 	EvalRunDetailResponse,
 	EvalRunListResponse,
+	ProviderFetchModelsPayload,
+	ProviderFetchModelsResponse,
 	ProviderListParams,
 	ProviderListResponse,
 	ProviderPayload,
@@ -30,6 +32,7 @@ import type {
 	AgentOption,
 	AgentProvider,
 	AgentProviderOption,
+	AgentProviderPreset,
 	AgentRunHeartbeat,
 	AgentToolMeta,
 } from "../interface/agent";
@@ -46,6 +49,11 @@ export const getProviderList = (params: ProviderListParams) =>
 	request.get<ProviderListResponse>("/agent/provider/list", { params });
 
 export const getProviderOptions = () => request.get<AgentProviderOption[]>("/agent/provider/options");
+
+export const getProviderPresets = () => request.get<AgentProviderPreset[]>("/agent/provider/presets");
+
+export const fetchProviderModels = (data: ProviderFetchModelsPayload) =>
+	request.post<ProviderFetchModelsResponse>("/agent/provider/fetch-models", data);
 
 export const createProvider = (data: ProviderPayload) => request.post<AgentProvider>("/agent/provider/create", data);
 

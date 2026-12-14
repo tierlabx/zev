@@ -13,9 +13,12 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"zev-go/modules/agent/dto"
+	agentrt "zev-go/modules/agent/engine/runtime"
 	"zev-go/modules/agent/service"
+	"zev-go/pkg/datascope"
 	"zev-go/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -27,7 +30,7 @@ func TestDashboardController_SummaryEmptyStateEnvelope(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	svc := service.NewDashboardService(nil)
-	ctrl := NewDashboardController(svc)
+	ctrl := NewDashboardController(svc, agentrt.NewTelemetryHub())
 
 	r := gin.New()
 	r.GET("/api/agent/dashboard/summary", ctrl.Summary)
@@ -71,7 +74,7 @@ func TestDashboardController_SummaryErrorSanitizedAndLogged(t *testing.T) {
 
 	db := openErrDashboardDB(t)
 	svc := service.NewDashboardService(db)
-	ctrl := NewDashboardController(svc)
+	ctrl := NewDashboardController(svc, agentrt.NewTelemetryHub())
 
 	r := gin.New()
 	r.GET("/api/agent/dashboard/summary", ctrl.Summary)
@@ -106,6 +109,48 @@ func TestDashboardController_SummaryErrorSanitizedAndLogged(t *testing.T) {
 	logged := logBuf.String()
 	if !strings.Contains(logged, "level=ERROR") || !strings.Contains(logged, "internal secret db error") {
 		t.Fatalf("expected slog.Error with err detail, got: %s", logged)
+	}
+}
+
+func TestDashboardController_StreamTelemetrySSE(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	hub := agentrt.NewTelemetryHub()
+	ctrl := NewDashboardController(service.NewDashboardService(nil), hub)
+
+	r := gin.New()
+	r.GET("/api/agent/dashboard/stream", func(c *gin.Context) {
+		c.Set("dataScope", &datascope.Scope{UserID: 1, IsSuperAdmin: true, AllData: true, DataScope: datascope.ScopeAll})
+		ctrl.Stream(c)
+	})
+
+	reqCtx, cancel := context.WithCancel(context.Background())
+	req := httptest.NewRequest(http.MethodGet, "/api/agent/dashboard/stream", nil).WithContext(reqCtx)
+	w := httptest.NewRecorder()
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		r.ServeHTTP(w, req)
+	}()
+
+	time.Sleep(30 * time.Millisecond)
+	hub.Publish(1, 1, agentrt.TelemetryEvent{
+		EventType: "tool_call",
+		RunID:     7,
+		AgentName: "巡检助手",
+		NodeID:    "tools",
+		Channel:   "tool",
+		Status:    "running",
+		Summary:   "system_dashboard_overview",
+	})
+	time.Sleep(30 * time.Millisecond)
+	cancel()
+	<-done
+
+	body := w.Body.String()
+	if !strings.Contains(body, ": connected") || !strings.Contains(body, "event: telemetry") || !strings.Contains(body, `"nodeId":"tools"`) {
+		t.Fatalf("unexpected SSE stream body: %s", body)
 	}
 }
 

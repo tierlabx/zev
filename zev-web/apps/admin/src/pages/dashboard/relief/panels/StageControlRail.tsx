@@ -1,7 +1,7 @@
 import { Button } from "@zev/ui/components/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@zev/ui/components/tooltip";
 import { cn } from "@zev/ui/lib/utils";
-import { Compass, LayoutGrid, Maximize2, Minimize2, Minus, Plus, RotateCcw, Waves } from "lucide-react";
+import { Compass, Maximize2, Minimize2, Minus, Plus, RotateCcw, Waves } from "lucide-react";
 import { useI18n } from "@/i18n";
 import type { ReliefLayerState } from "../types";
 
@@ -14,7 +14,6 @@ interface StageControlRailProps {
 	onToggleOrbit: () => void;
 	onResetCamera: () => void;
 	onToggleImmersive: () => void;
-	onSwitchToClassic: () => void;
 }
 
 /**
@@ -30,7 +29,6 @@ export function StageControlRail({
 	onToggleOrbit,
 	onResetCamera,
 	onToggleImmersive,
-	onSwitchToClassic,
 }: StageControlRailProps) {
 	const { t } = useI18n();
 
@@ -153,22 +151,6 @@ export function StageControlRail({
 					<TooltipContent side="left">
 						{isImmersive ? t("dashboard.relief.controls.exitImmersive") : t("dashboard.relief.controls.immersive")}
 					</TooltipContent>
-				</Tooltip>
-
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							className="h-8 w-8 rounded-[10px] text-muted-foreground hover:bg-[var(--color-surface-inset)] hover:text-foreground"
-							onClick={onSwitchToClassic}
-						>
-							<LayoutGrid className="h-3.5 w-3.5" />
-							<span className="sr-only">{t("dashboard.relief.switchToClassic")}</span>
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent side="left">{t("dashboard.relief.switchToClassic")}</TooltipContent>
 				</Tooltip>
 			</div>
 		</TooltipProvider>

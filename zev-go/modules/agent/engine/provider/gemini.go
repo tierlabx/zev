@@ -329,3 +329,48 @@ func (c *GeminiClient) Ping(ctx context.Context, model string) (int64, error) {
 	})
 	return time.Since(started).Milliseconds(), err
 }
+
+func (c *GeminiClient) ListModels(ctx context.Context) ([]string, error) {
+	endpoint := fmt.Sprintf("%s/models?key=%s", c.baseURL, url.QueryEscape(c.apiKey))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 400 {
+		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return nil, &HTTPStatusError{StatusCode: resp.StatusCode, Body: strings.TrimSpace(string(errBody))}
+	}
+
+	var decoded struct {
+		Models []struct {
+			Name                       string   `json:"name"`
+			SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
+		} `json:"models"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 2*1024*1024)).Decode(&decoded); err != nil {
+		return nil, err
+	}
+	return normalizeModelIDs(func(emit func(string)) {
+		for _, m := range decoded.Models {
+			if len(m.SupportedGenerationMethods) > 0 {
+				supported := false
+				for _, method := range m.SupportedGenerationMethods {
+					if method == "generateContent" {
+						supported = true
+						break
+					}
+				}
+				if !supported {
+					continue
+				}
+			}
+			emit(strings.TrimPrefix(m.Name, "models/"))
+		}
+	}), nil
+}

@@ -1,7 +1,9 @@
+import { useNavigate } from "@tanstack/react-router";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@zev/ui/components/tooltip";
 import { cn } from "@zev/ui/lib/utils";
-import type { AgentDashboardSummaryRes } from "@/api/agent";
-import type { DashboardActivityRes, DashboardHeartbeatRes } from "@/api/system/dashboard";
+import { ArrowUpRight, ShieldAlert } from "lucide-react";
+import type { AgentDashboardRunItem, AgentDashboardSummaryRes } from "@/api/agent";
+import type { DashboardHeartbeatRes } from "@/api/system/dashboard";
 import { useI18n } from "@/i18n";
 import { formatCompactCount, RELIEF_FLOW_EDGES } from "../topology-data";
 import type { MorandiTone, ReliefNodeId, ReliefNodeItem } from "../types";
@@ -9,8 +11,7 @@ import { PointerGlowCard } from "./PointerGlowCard";
 
 interface RightMetricsPanelProps {
 	nodes: readonly ReliefNodeItem[];
-	activities: readonly DashboardActivityRes[];
-	heartbeats: readonly DashboardHeartbeatRes[];
+	systemHeartbeats: readonly DashboardHeartbeatRes[];
 	agentData?: AgentDashboardSummaryRes;
 	isLoading: boolean;
 	isZeroState: boolean;
@@ -18,8 +19,11 @@ interface RightMetricsPanelProps {
 	heartbeatFailedTotal: number;
 	selectedNode: ReliefNodeId | null;
 	hoveredNode: ReliefNodeId | null;
+	pulsingNode: ReliefNodeId | null;
 	onSelectNode: (id: ReliefNodeId) => void;
 	onHoverNode: (id: ReliefNodeId | null) => void;
+	onOpenTrace: (runId: number) => void;
+	onOpenApprovals: () => void;
 }
 
 const TONE_CSS: Record<MorandiTone, string> = {
@@ -30,24 +34,36 @@ const TONE_CSS: Record<MorandiTone, string> = {
 	clay: "var(--color-morandi-clay)",
 };
 
-const ACTIVITY_TONES: readonly MorandiTone[] = ["mist", "sage", "sand", "plum"];
-
-function formatActivityTime(raw: string): string {
+function formatRunTime(raw: string): string {
 	if (!raw) return "—";
-	if (raw.length >= 16) return raw.slice(11, 16);
-	return raw;
+	const d = new Date(raw);
+	if (Number.isNaN(d.getTime())) return raw.slice(11, 16) || "—";
+	return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function getRunDotTone(status: AgentDashboardRunItem["status"]): MorandiTone {
+	switch (status) {
+		case "completed":
+			return "sage";
+		case "failed":
+			return "clay";
+		case "running":
+		case "waiting_approval":
+			return "sand";
+		default:
+			return "plum";
+	}
 }
 
 /**
- * 看板右侧莫兰迪悬浮实时态势面板（桌面端宽 326px，与最右工具轨留 20px 安全间距）：
- * 1. 核心拓扑枢纽排行（与 3D 沙盘节点/铭牌双向悬停与点击聚焦）
- * 2. 近期运行轨迹 / 选中节点透视详情（含真实 Top 智能体排行）
- * 3. 24h 服务心跳脉冲条（完整莫兰迪语义色与悬停明细提示）
+ * 看板右侧莫兰迪悬浮实时可观测面板（桌面端宽 326px，与最右工具轨留 20px 安全间距）：
+ * 1. 核心拓扑枢纽排行（支持脉冲实时点亮 & 与 3D 沙盘双向联动）
+ * 2. 近期 AI 执行轨迹（点击单行滑出 Trace 瀑布流）/ 待审批提醒 / 选中节点深度透视
+ * 3. 24h AI 与服务心跳脉冲条
  */
 export function RightMetricsPanel({
 	nodes,
-	activities,
-	heartbeats,
+	systemHeartbeats,
 	agentData,
 	isLoading,
 	isZeroState,
@@ -55,10 +71,14 @@ export function RightMetricsPanel({
 	heartbeatFailedTotal,
 	selectedNode,
 	hoveredNode,
+	pulsingNode,
 	onSelectNode,
 	onHoverNode,
+	onOpenTrace,
+	onOpenApprovals,
 }: RightMetricsPanelProps) {
 	const { t } = useI18n();
+	const navigate = useNavigate();
 
 	const sortedNodes = [...nodes].sort((a, b) => b.volume - a.volume);
 	const focusedNode = selectedNode ? (nodes.find((n) => n.id === selectedNode) ?? null) : null;
@@ -66,14 +86,21 @@ export function RightMetricsPanel({
 		? RELIEF_FLOW_EDGES.filter((e) => e.from === focusedNode.id || e.to === focusedNode.id).length
 		: 0;
 
-	const normalizedHeartbeats: DashboardHeartbeatRes[] =
-		heartbeats.length > 0
-			? heartbeats.slice(-24)
-			: Array.from({ length: 24 }, (_, idx) => ({
-					hour: `${String(idx).padStart(2, "0")}:00`,
-					total: 0,
-					failed: 0,
-				}));
+	const recentRuns = agentData?.recentRuns ?? [];
+	const pendingApprovals = agentData?.pendingApprovals ?? 0;
+
+	const aiHeartbeats = agentData?.hourlyHeartbeats ?? [];
+	const hasAiHbTraffic = aiHeartbeats.some((b) => b.total > 0);
+	const normalizedHeartbeats = hasAiHbTraffic
+		? aiHeartbeats.slice(-24).map((b) => ({ hour: b.hour, total: b.total, failed: b.failed, tokens: b.tokens }))
+		: (systemHeartbeats.length > 0
+				? systemHeartbeats.slice(-24)
+				: Array.from({ length: 24 }, (_, idx) => ({
+						hour: `${String(idx).padStart(2, "0")}:00`,
+						total: 0,
+						failed: 0,
+					}))
+			).map((b) => ({ ...b, tokens: 0 }));
 
 	const maxHbTotal = Math.max(1, ...normalizedHeartbeats.map((item) => item.total));
 	const totalHbCount = normalizedHeartbeats.reduce((sum, item) => sum + item.total, 0);
@@ -82,10 +109,25 @@ export function RightMetricsPanel({
 
 	const focusedSummaryKey = focusedNode ? (`dashboard.relief.nodeSummary.${focusedNode.id}` as const) : null;
 
+	const getNodeQuickRoute = (nodeId: ReliefNodeId): { path: string; label: string } => {
+		switch (nodeId) {
+			case "core":
+				return { path: "/agent/provider", label: t("dashboard.relief.gotoProvider") };
+			case "agent":
+				return { path: "/agent/workspace", label: t("dashboard.relief.gotoWorkspace") };
+			case "tools":
+				return { path: "/agent/workspace", label: t("dashboard.relief.gotoWorkspace") };
+			case "audit":
+				return { path: "/agent/traces", label: t("dashboard.relief.gotoTraces") };
+			case "guard":
+				return { path: "/agent/traces", label: t("dashboard.relief.gotoTraces") };
+		}
+	};
+
 	return (
-		<PointerGlowCard className="p-0 w-full divide-y divide-border/65">
-			{/* 区块 1：核心拓扑枢纽排行（发丝分隔列表，去嵌套边框盒） */}
-			<section className="px-4 py-3.5">
+		<PointerGlowCard className="p-0 w-full h-full flex flex-col divide-y divide-border/65">
+			{/* 区块 1：核心拓扑枢纽排行 */}
+			<section className="px-4 py-3 shrink-0">
 				<div className="flex items-center justify-between gap-2 mb-2">
 					<h2 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground whitespace-nowrap break-keep">
 						{t("dashboard.relief.nodeRankingTitle")}
@@ -99,6 +141,7 @@ export function RightMetricsPanel({
 					{sortedNodes.map((node) => {
 						const isSelected = selectedNode === node.id;
 						const isHovered = hoveredNode === node.id;
+						const isPulsing = pulsingNode === node.id;
 						const toneColor = TONE_CSS[node.tone];
 
 						return (
@@ -120,7 +163,7 @@ export function RightMetricsPanel({
 										<span className="inline-flex items-center gap-1.5 min-w-0">
 											<span
 												aria-hidden="true"
-												className="h-1.5 w-1.5 rounded-full shrink-0"
+												className={cn("h-1.5 w-1.5 rounded-full shrink-0", isPulsing && "animate-ping")}
 												style={{ backgroundColor: toneColor }}
 											/>
 											<span className="text-[12.5px] font-semibold text-foreground whitespace-nowrap break-keep">
@@ -147,33 +190,59 @@ export function RightMetricsPanel({
 				</div>
 			</section>
 
-			{/* 区块 2：近期运行轨迹 / 节点透视（纯发丝账本，零套娃盒） */}
-			<section className="px-4 py-3.5">
+			{/* 区块 2：实时 AI 执行轨迹（点击看 Trace 瀑布） / 选中节点透视（弹性填充中间高度） */}
+			<section className="px-4 py-3 flex-1 min-h-0 flex flex-col">
 				<div className="flex items-center justify-between gap-2 mb-2.5">
 					<h2 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground whitespace-nowrap break-keep truncate">
 						{focusedNode
 							? t("dashboard.relief.nodeInspectorTitle", { name: t(focusedNode.nameKey) })
-							: t("dashboard.relief.recentActivityTitle")}
+							: t("dashboard.relief.recentRunsTitle")}
 					</h2>
 					<span className="font-[family-name:var(--font-data)] text-[11px] tabular-nums text-muted-foreground whitespace-nowrap shrink-0">
 						{focusedNode
 							? isZeroState
 								? t("dashboard.relief.nodeStandby")
 								: focusedNode.metricText
-							: activities.length > 0
-								? t("dashboard.relief.recentActivityLive")
+							: recentRuns.length > 0
+								? t("dashboard.relief.recentRunsHint")
 								: t("dashboard.relief.recentActivityEmptyCount")}
 					</span>
 				</div>
 
+				{!focusedNode && pendingApprovals > 0 ? (
+					<button
+						type="button"
+						onClick={onOpenApprovals}
+						className="mb-2.5 flex w-full items-center justify-between gap-2 rounded-[8px] bg-[var(--color-morandi-clay-soft)] px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--color-morandi-clay)] hover:opacity-90 cursor-pointer transition-opacity"
+					>
+						<span className="inline-flex items-center gap-1.5 truncate">
+							<ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+							<span className="truncate">
+								{t("dashboard.relief.pendingApprovalsBanner", { count: pendingApprovals })}
+							</span>
+						</span>
+						<span className="shrink-0 font-semibold">{t("dashboard.relief.handleNow")}</span>
+					</button>
+				) : null}
+
 				{focusedNode && focusedSummaryKey ? (
 					<div className="flex flex-col">
 						<div className="pb-2.5 flex flex-col gap-1">
-							<div className="text-[12px] font-medium text-foreground">
-								{t("dashboard.relief.nodeLoadLabel", {
-									role: t(focusedNode.roleKey),
-									load: focusedNode.loadPercent,
-								})}
+							<div className="flex items-center justify-between gap-2">
+								<span className="text-[12px] font-medium text-foreground">
+									{t("dashboard.relief.nodeLoadLabel", {
+										role: t(focusedNode.roleKey),
+										load: focusedNode.loadPercent,
+									})}
+								</span>
+								<button
+									type="button"
+									onClick={() => navigate({ to: getNodeQuickRoute(focusedNode.id).path as never })}
+									className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+								>
+									<span>{getNodeQuickRoute(focusedNode.id).label}</span>
+									<ArrowUpRight className="h-3 w-3" />
+								</button>
 							</div>
 							<p className="text-[11.5px] leading-relaxed text-[var(--color-ink-secondary)]">
 								{isZeroState ? t("dashboard.relief.nodeZeroSummary") : t(focusedSummaryKey, focusedNode.summaryMeta)}
@@ -184,7 +253,9 @@ export function RightMetricsPanel({
 							<div className="flex items-center justify-between gap-2 py-2 text-[12px]">
 								<span className="inline-flex items-center gap-1.5 font-medium text-[var(--color-ink-secondary)] whitespace-nowrap">
 									<span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: TONE_CSS[focusedNode.tone] }} />
-									{t("dashboard.relief.nodeLatencyLabel")}
+									{focusedNode.id === "audit"
+										? t("dashboard.relief.evalPassLabel")
+										: t("dashboard.relief.nodeLatencyLabel")}
 								</span>
 								<span className="font-[family-name:var(--font-data)] text-[11.5px] font-medium tabular-nums text-foreground">
 									{focusedNode.latencyText}
@@ -200,13 +271,23 @@ export function RightMetricsPanel({
 											? t("dashboard.relief.nodeApprovalsLabel")
 											: t("dashboard.relief.nodeEdgesLabel")}
 								</span>
-								<span className="font-[family-name:var(--font-data)] text-[11.5px] font-medium tabular-nums text-foreground">
-									{focusedNode.id === "tools" && agentData
-										? formatCompactCount(agentData.totalTokens7d)
-										: focusedNode.id === "guard" && agentData
-											? String(agentData.pendingApprovals)
-											: t("dashboard.relief.nodeEdgesCount", { count: linkedEdgeCount })}
-								</span>
+								{focusedNode.id === "guard" && pendingApprovals > 0 ? (
+									<button
+										type="button"
+										onClick={onOpenApprovals}
+										className="font-[family-name:var(--font-data)] text-[11.5px] font-semibold tabular-nums text-[var(--color-morandi-clay)] hover:underline cursor-pointer"
+									>
+										{pendingApprovals} ({t("dashboard.relief.handleNow")})
+									</button>
+								) : (
+									<span className="font-[family-name:var(--font-data)] text-[11.5px] font-medium tabular-nums text-foreground">
+										{focusedNode.id === "tools" && agentData
+											? formatCompactCount(agentData.totalTokens7d)
+											: focusedNode.id === "guard" && agentData
+												? String(agentData.pendingApprovals)
+												: t("dashboard.relief.nodeEdgesCount", { count: linkedEdgeCount })}
+									</span>
+								)}
 							</div>
 
 							{focusedNode.id === "agent" && agentData && agentData.topAgents.length > 0
@@ -227,40 +308,47 @@ export function RightMetricsPanel({
 							<div key={idx} className="h-6 rounded bg-muted animate-pulse" />
 						))}
 					</div>
-				) : activities.length > 0 ? (
-					<div className="divide-y divide-border/55">
-						{activities.slice(0, 4).map((act, idx) => {
-							const dotTone = ACTIVITY_TONES[idx % ACTIVITY_TONES.length] ?? "mist";
+				) : recentRuns.length > 0 ? (
+					<div className="divide-y divide-border/55 flex-1 min-h-0 overflow-y-auto pr-0.5">
+						{recentRuns.slice(0, 5).map((run) => {
+							const dotTone = getRunDotTone(run.status);
 							return (
-								<div
-									key={act.id}
-									className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 text-[12px]"
+								<button
+									key={run.id}
+									type="button"
+									onClick={() => onOpenTrace(run.id)}
+									title={run.inputSummary || run.agentName}
+									className="flex w-full items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 text-left text-[12px] rounded-md px-1 -mx-1 hover:bg-accent/55 cursor-pointer transition-colors"
 								>
-									<span className="flex items-center gap-1.5 min-w-0 whitespace-nowrap overflow-hidden">
+									<span className="flex items-center gap-1.5 min-w-0">
 										<span
 											aria-hidden="true"
-											className="h-1.5 w-1.5 rounded-full shrink-0"
+											className={cn("h-1.5 w-1.5 rounded-full shrink-0", run.status === "running" && "animate-pulse")}
 											style={{ backgroundColor: TONE_CSS[dotTone] }}
 										/>
-										<span className="font-semibold text-foreground shrink-0">{act.operator}</span>
-										<span className="text-[var(--color-ink-secondary)] truncate">{act.action}</span>
+										<span className="font-semibold text-foreground shrink-0 max-w-[92px] truncate">
+											{run.agentName}
+										</span>
+										<span className="text-[var(--color-ink-secondary)] truncate text-[11px]">
+											{run.inputSummary || run.model}
+										</span>
 									</span>
 									<span className="font-[family-name:var(--font-data)] text-[10.5px] tabular-nums text-muted-foreground whitespace-nowrap shrink-0">
-										{formatActivityTime(act.createdAt)}
+										{run.durationMs > 0 ? `${run.durationMs}ms` : formatRunTime(run.createdAt)}
 									</span>
-								</div>
+								</button>
 							);
 						})}
 					</div>
 				) : (
 					<div className="py-4 text-center text-[12px] text-muted-foreground">
-						{t("dashboard.relief.recentActivityEmpty")}
+						{t("dashboard.relief.recentRunsEmpty")}
 					</div>
 				)}
 			</section>
 
-			{/* 区块 3：24h 服务心跳脉冲 */}
-			<section className="px-4 py-3.5">
+			{/* 区块 3：24h AI 与服务心跳脉冲（锚定面板底部，与左侧面板底部齐平） */}
+			<section className="px-4 py-3 shrink-0">
 				<div className="flex items-center justify-between gap-2 mb-2.5">
 					<h2 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground whitespace-nowrap break-keep">
 						{t("dashboard.relief.heartbeatTitle")}
@@ -288,11 +376,13 @@ export function RightMetricsPanel({
 										: "var(--color-morandi-sage)";
 							const tooltipText = isIdle
 								? t("dashboard.relief.heartbeatIdleTooltip", { hour: beat.hour })
-								: t("dashboard.relief.heartbeatTooltip", {
-										hour: beat.hour,
-										total: beat.total,
-										failed: beat.failed,
-									});
+								: beat.tokens > 0
+									? `${beat.hour} · ${beat.total} runs (${beat.failed} fail) · ${formatCompactCount(beat.tokens)} tok`
+									: t("dashboard.relief.heartbeatTooltip", {
+											hour: beat.hour,
+											total: beat.total,
+											failed: beat.failed,
+										});
 
 							return (
 								<Tooltip key={beat.hour}>

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type {
+	FlowChannel,
 	MorandiTone,
 	ReliefFlowEdge,
 	ReliefLayerState,
@@ -68,6 +69,7 @@ export interface ReliefOverlaysHandle {
 		hoveredId: ReliefNodeId | null,
 		isZeroState: boolean,
 	) => void;
+	triggerPulse: (nodeId: ReliefNodeId, channel: FlowChannel) => void;
 	setTheme: (isDark: boolean) => void;
 	setLayers: (layers: ReliefLayerState) => void;
 	setPixelRatio: (pixelRatio: number) => void;
@@ -484,56 +486,75 @@ export function createReliefOverlays(
 
 	const tmpPoint = new THREE.Vector3();
 	const beadWorldY = new Map<ReliefNodeId, number>();
+	const pulseMap = new Map<ReliefNodeId, number>();
+	const channelBoostMap = new Map<FlowChannel, number>();
+	const channelPhaseOffset = new Map<FlowChannel, number>();
+	let lastElapsed = 0;
 
 	return {
 		group,
+		triggerPulse(nodeId, channel) {
+			pulseMap.set(nodeId, 1);
+			channelBoostMap.set(channel, 1);
+		},
 		update(elapsed, reliefScale, selectedId, hoveredId, isZeroState) {
+			const dt = Math.max(0, Math.min(0.1, elapsed - lastElapsed));
+			lastElapsed = elapsed;
+			const decay = Math.exp(-1.7 * dt);
+
+			for (const [id, val] of pulseMap) {
+				const next = val * decay;
+				if (next < 0.01) pulseMap.delete(id);
+				else pulseMap.set(id, next);
+			}
+			for (const [ch, val] of channelBoostMap) {
+				const prevOffset = channelPhaseOffset.get(ch) ?? 0;
+				channelPhaseOffset.set(ch, prevOffset + dt * val * 0.42);
+				const next = val * decay;
+				if (next < 0.01) channelBoostMap.delete(ch);
+				else channelBoostMap.set(ch, next);
+			}
+
 			const focusId = hoveredId ?? selectedId;
 			const stemH = getNodeBeadOffsetY(reliefScale);
 
-			// 1. 精致垂直锚线 + 釉面金属微珠实时贴合起伏山体，仅悬停/选中绽放柔光晕与单圈涟漪
+			// 1. 精致垂直锚线 + 釉面金属微珠实时贴合起伏山体，聚焦或实时脉冲时绽放柔光晕与单圈涟漪
 			for (const entry of beacons) {
 				const isCore = entry.node.id === "core";
 				const isFocused = focusId === entry.node.id;
-				const dim = focusId !== null && !isFocused;
+				const pulseStrength = pulseMap.get(entry.node.id) ?? 0;
+				const dim = focusId !== null && !isFocused && pulseStrength < 0.05;
 
 				const groundY = sampleReliefHeight(entry.node.pos[0], entry.node.pos[1], reliefScale, elapsed);
 				entry.group.position.set(entry.node.pos[0], groundY, entry.node.pos[1]);
 				beadWorldY.set(entry.node.id, groundY + stemH);
 
 				entry.stem.scale.y = stemH;
-				entry.stemUniforms.uOpacity.value = dim ? 0.22 : isFocused ? 0.92 : 0.62;
-				entry.touchpoint.material.opacity = dim ? 0.14 : isFocused ? 0.56 : 0.34;
+				entry.stemUniforms.uOpacity.value = dim ? 0.22 : isFocused ? 0.92 : Math.min(0.95, 0.62 + pulseStrength * 0.3);
+				entry.touchpoint.material.opacity = dim ? 0.14 : isFocused ? 0.56 : Math.min(0.6, 0.34 + pulseStrength * 0.24);
 
 				entry.bead.position.y = stemH;
 				const baseBeadScale = isCore ? 1.16 : 0.96;
-				entry.bead.scale.setScalar(baseBeadScale * (isFocused ? 1.24 : 1));
-				entry.bead.material.emissiveIntensity = isDarkTheme
-					? isFocused
-						? 0.58
-						: dim
-							? 0.14
-							: 0.28
-					: isFocused
-						? 0.34
-						: dim
-							? 0.06
-							: 0.12;
+				entry.bead.scale.setScalar(baseBeadScale * (isFocused ? 1.24 : 1 + pulseStrength * 0.22));
+				entry.bead.material.emissiveIntensity =
+					(isDarkTheme ? (isFocused ? 0.58 : dim ? 0.14 : 0.28) : isFocused ? 0.34 : dim ? 0.06 : 0.12) +
+					pulseStrength * 0.42;
 
-				// 聚焦态轻柔光晕 + 单圈扩散涟漪（常态完全隐藏，画面纯净无杂讯）
-				if (isFocused) {
+				// 聚焦态或实时脉冲态：轻柔光晕 + 单圈扩散涟漪
+				if (isFocused || pulseStrength > 0.02) {
+					const activeWeight = isFocused ? 1 : pulseStrength;
 					entry.focusHalo.visible = true;
 					entry.focusHalo.position.y = stemH;
 					const haloBreath = 1 + Math.sin(elapsed * 3.0) * 0.08;
-					entry.focusHalo.scale.setScalar((isCore ? 0.52 : 0.44) * haloBreath);
-					entry.focusHaloMaterial.opacity = isDarkTheme ? 0.56 : 0.44;
+					entry.focusHalo.scale.setScalar((isCore ? 0.52 : 0.44) * haloBreath * (0.92 + pulseStrength * 0.24));
+					entry.focusHaloMaterial.opacity = (isDarkTheme ? 0.56 : 0.44) * activeWeight;
 
-					const pulse = (elapsed * 0.72) % 1;
+					const pulse = isFocused ? (elapsed * 0.72) % 1 : 1 - pulseStrength;
 					entry.focusRipple.visible = true;
 					entry.focusRipple.position.y = stemH;
-					entry.rippleUniforms.uScale.value = isCore ? 0.62 : 0.52;
+					entry.rippleUniforms.uScale.value = (isCore ? 0.62 : 0.52) * (1 + pulseStrength * 0.18);
 					entry.rippleUniforms.uRadius.value = 0.26 + pulse * 0.7;
-					entry.rippleUniforms.uOpacity.value = (1 - pulse) ** 1.25 * (isDarkTheme ? 0.78 : 0.68);
+					entry.rippleUniforms.uOpacity.value = (1 - pulse) ** 1.25 * (isDarkTheme ? 0.78 : 0.68) * activeWeight;
 				} else {
 					entry.focusHalo.visible = false;
 					entry.focusHaloMaterial.opacity = 0;
@@ -547,7 +568,9 @@ export function createReliefOverlays(
 
 			for (const entry of flowEntries) {
 				const channelVisible = currentVisibleFlows[entry.edge.channel];
-				const active = channelVisible && !isZeroState;
+				const boost = channelBoostMap.get(entry.edge.channel) ?? 0;
+				const extraPhase = channelPhaseOffset.get(entry.edge.channel) ?? 0;
+				const active = channelVisible && (!isZeroState || boost > 0.05);
 				entry.line.visible = active;
 
 				if (!active) {
@@ -588,14 +611,17 @@ export function createReliefOverlays(
 				entry.positionAttr.needsUpdate = true;
 
 				const connected = focusId !== null && (entry.edge.from === focusId || entry.edge.to === focusId);
-				const dim = focusId !== null && !connected;
+				const dim = focusId !== null && !connected && boost < 0.05;
 				const dimMul = dim ? 0.18 : 1;
 
-				entry.uniforms.uOpacity.value = (connected ? 0.84 : isDarkTheme ? 0.42 : 0.48) * dimMul;
+				entry.uniforms.uOpacity.value = Math.min(
+					0.96,
+					((connected ? 0.84 : isDarkTheme ? 0.42 : 0.48) + boost * 0.34) * dimMul,
+				);
 
 				// 沿高拱弧线更新每尾游鱼的 18 节渐隐彗尾粒子
 				for (const koi of entry.fish) {
-					const headT = (koi.phase + elapsed * koi.speed) % 1;
+					const headT = (koi.phase + elapsed * koi.speed + extraPhase) % 1;
 					for (let s = 0; s < KOI_TAIL_SEGMENTS; s++) {
 						const pi = koi.pointOffset + s;
 						const frac = s / (KOI_TAIL_SEGMENTS - 1);
@@ -612,12 +638,12 @@ export function createReliefOverlays(
 						// 鱼头明亮、向尾尖按书法笔锋自然收隐，两端进出微珠平滑淡入淡出
 						const endSmooth = Math.min(1, t / 0.06, (1 - t) / 0.06);
 						const tailProfile = (1 - frac) ** 1.42;
-						koiAlphas[pi] = tailProfile * endSmooth * (connected ? 1 : 0.92) * dimMul;
+						koiAlphas[pi] = Math.min(1, tailProfile * endSmooth * (connected || boost > 0.1 ? 1 : 0.92) * dimMul);
 					}
 				}
 			}
 
-			if (!isZeroState) {
+			if (!isZeroState || channelBoostMap.size > 0) {
 				koiPosAttr.needsUpdate = true;
 				koiAlphaAttr.needsUpdate = true;
 			}

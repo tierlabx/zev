@@ -64,3 +64,26 @@ type ProviderPingRes struct {
 	LatencyMs int64  `json:"latency_ms"`
 	Message   string `json:"message"`
 }
+
+type ProviderPresetRes struct {
+	ID             string   `json:"id"`
+	Name           string   `json:"name"`
+	Region         string   `json:"region"`
+	ProviderType   string   `json:"provider_type"`
+	BaseURL        string   `json:"base_url"`
+	DefaultModel   string   `json:"default_model"`
+	Models         []string `json:"models"`
+	RequiresAPIKey bool     `json:"requires_api_key"`
+	Description    string   `json:"description"`
+}
+
+type ProviderFetchModelsReq struct {
+	ProviderID   uint   `json:"provider_id"`
+	ProviderType string `json:"provider_type"`
+	BaseURL      string `json:"base_url"`
+	APIKey       string `json:"api_key"`
+}
+
+type ProviderFetchModelsRes struct {
+	Models []string `json:"models"`
+}

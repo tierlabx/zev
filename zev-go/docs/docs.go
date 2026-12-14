@@ -152,6 +152,23 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/agent/dashboard/stream": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "智能体中心-仪表盘"
+                ],
+                "summary": "订阅智能体实时遥测事件流 (SSE)",
+                "responses": {}
+            }
+        },
         "/api/agent/dashboard/summary": {
             "get": {
                 "security": [
@@ -159,7 +176,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
-                "description": "聚合当前用户 DataScope 内的智能体与供应商规模、近 7 天运行与 Span 统计、实时活跃会话、待审批事项及 Top 5 智能体排行",
+                "description": "聚合当前用户 DataScope 内的智能体与供应商规模、近 7 天运行与 Span 统计、日趋势、24h 心跳、供应商负载、近期轨迹与评测摘要",
                 "produces": [
                     "application/json"
                 ],
@@ -873,6 +890,56 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/agent/provider/fetch-models": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "智能体中心-模型网关"
+                ],
+                "summary": "拉取远端模型列表",
+                "parameters": [
+                    {
+                        "description": "拉取参数",
+                        "name": "data",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ProviderFetchModelsReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "成功",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ProviderFetchModelsRes"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/agent/provider/get/{id}": {
             "get": {
                 "security": [
@@ -1043,6 +1110,45 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.ProviderPingRes"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/agent/provider/presets": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "智能体中心-模型网关"
+                ],
+                "summary": "获取厂商预设目录",
+                "responses": {
+                    "200": {
+                        "description": "成功",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.ProviderPresetRes"
+                                            }
                                         }
                                     }
                                 }
@@ -3159,14 +3265,14 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
-                "description": "获取用户、角色、菜单等数量，近期趋势和最新活动记录",
+                "description": "获取主机 CPU/内存占用、数据库连通率与延迟以及近 24 小时服务心跳统计",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "系统管理-仪表盘"
                 ],
-                "summary": "获取仪表盘统计数据",
+                "summary": "获取系统健康与心跳数据",
                 "responses": {
                     "200": {
                         "description": "成功",
@@ -6568,6 +6674,75 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.AgentDailyTrendItem": {
+            "type": "object",
+            "properties": {
+                "completed": {
+                    "type": "integer"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "failed": {
+                    "type": "integer"
+                },
+                "tokens": {
+                    "type": "integer"
+                },
+                "toolSpans": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.AgentDashboardEvalSummary": {
+            "type": "object",
+            "properties": {
+                "datasetTotal": {
+                    "type": "integer"
+                },
+                "hasCompletedEval": {
+                    "type": "boolean"
+                },
+                "latestPassRate": {
+                    "type": "number"
+                }
+            }
+        },
+        "dto.AgentDashboardRunItem": {
+            "type": "object",
+            "properties": {
+                "agentId": {
+                    "type": "integer"
+                },
+                "agentName": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "durationMs": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "inputSummary": {
+                    "type": "string"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "stepCount": {
+                    "type": "integer"
+                },
+                "totalTokens": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.AgentDashboardSummaryRes": {
             "type": "object",
             "properties": {
@@ -6580,14 +6755,41 @@ const docTemplate = `{
                 "completedCount7d": {
                     "type": "integer"
                 },
+                "dailyTrends": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AgentDailyTrendItem"
+                    }
+                },
+                "evalSummary": {
+                    "$ref": "#/definitions/dto.AgentDashboardEvalSummary"
+                },
                 "failedCount7d": {
                     "type": "integer"
+                },
+                "hourlyHeartbeats": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AgentHourlyHeartbeatItem"
+                    }
                 },
                 "pendingApprovals": {
                     "type": "integer"
                 },
+                "providerMetrics": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AgentProviderMetricItem"
+                    }
+                },
                 "providerTotal": {
                     "type": "integer"
+                },
+                "recentRuns": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AgentDashboardRunItem"
+                    }
                 },
                 "runTotal7d": {
                     "type": "integer"
@@ -6635,6 +6837,23 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.AgentHourlyHeartbeatItem": {
+            "type": "object",
+            "properties": {
+                "failed": {
+                    "type": "integer"
+                },
+                "hour": {
+                    "type": "string"
+                },
+                "tokens": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "dto.AgentOptionRes": {
             "type": "object",
             "properties": {
@@ -6655,6 +6874,35 @@ const docTemplate = `{
                 },
                 "provider_name": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.AgentProviderMetricItem": {
+            "type": "object",
+            "properties": {
+                "avgDurationMs": {
+                    "type": "integer"
+                },
+                "failedCount": {
+                    "type": "integer"
+                },
+                "providerId": {
+                    "type": "integer"
+                },
+                "providerName": {
+                    "type": "string"
+                },
+                "providerType": {
+                    "type": "string"
+                },
+                "runCount": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "totalTokens": {
+                    "type": "integer"
                 }
             }
         },
@@ -7303,23 +7551,6 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.DashboardActivityRes": {
-            "type": "object",
-            "properties": {
-                "action": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "operator": {
-                    "type": "string"
-                }
-            }
-        },
         "dto.DashboardHealthRes": {
             "type": "object",
             "properties": {
@@ -7355,26 +7586,9 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.DashboardModuleRes": {
-            "type": "object",
-            "properties": {
-                "count": {
-                    "type": "integer"
-                },
-                "module": {
-                    "type": "string"
-                }
-            }
-        },
         "dto.DashboardRes": {
             "type": "object",
             "properties": {
-                "activities": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.DashboardActivityRes"
-                    }
-                },
                 "health": {
                     "$ref": "#/definitions/dto.DashboardHealthRes"
                 },
@@ -7383,62 +7597,6 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.DashboardHeartbeatRes"
                     }
-                },
-                "modules": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.DashboardModuleRes"
-                    }
-                },
-                "stats": {
-                    "$ref": "#/definitions/dto.DashboardStatsRes"
-                },
-                "trends": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dto.DashboardTrendRes"
-                    }
-                }
-            }
-        },
-        "dto.DashboardStatsRes": {
-            "type": "object",
-            "properties": {
-                "dictTotal": {
-                    "type": "integer"
-                },
-                "menuTotal": {
-                    "type": "integer"
-                },
-                "roleTotal": {
-                    "type": "integer"
-                },
-                "userTotal": {
-                    "type": "integer"
-                }
-            }
-        },
-        "dto.DashboardTrendRes": {
-            "type": "object",
-            "properties": {
-                "count": {
-                    "description": "新增用户数",
-                    "type": "integer"
-                },
-                "date": {
-                    "type": "string"
-                },
-                "failures": {
-                    "description": "异常操作次数",
-                    "type": "integer"
-                },
-                "logins": {
-                    "description": "登录次数",
-                    "type": "integer"
-                },
-                "operations": {
-                    "description": "操作次数",
-                    "type": "integer"
                 }
             }
         },
@@ -8229,6 +8387,34 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ProviderFetchModelsReq": {
+            "type": "object",
+            "properties": {
+                "api_key": {
+                    "type": "string"
+                },
+                "base_url": {
+                    "type": "string"
+                },
+                "provider_id": {
+                    "type": "integer"
+                },
+                "provider_type": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ProviderFetchModelsRes": {
+            "type": "object",
+            "properties": {
+                "models": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "dto.ProviderOptionRes": {
             "type": "object",
             "properties": {
@@ -8262,6 +8448,41 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reachable": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "dto.ProviderPresetRes": {
+            "type": "object",
+            "properties": {
+                "base_url": {
+                    "type": "string"
+                },
+                "default_model": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "models": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "provider_type": {
+                    "type": "string"
+                },
+                "region": {
+                    "type": "string"
+                },
+                "requires_api_key": {
                     "type": "boolean"
                 }
             }

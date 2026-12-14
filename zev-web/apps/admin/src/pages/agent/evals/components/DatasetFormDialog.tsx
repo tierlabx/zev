@@ -111,7 +111,7 @@ export function DatasetFormDialog({ open, onOpenChange, editing, onSuccess }: Da
 									>
 										<FormControl>
 											<SelectTrigger>
-												<SelectValue placeholder={t("agent.playground.selectAgent")} />
+												<SelectValue placeholder={t("agent.common.selectAgent")} />
 											</SelectTrigger>
 										</FormControl>
 										<SelectContent>

@@ -53,7 +53,6 @@ const MIN_GRACEFUL_BEAT_MS: Record<LoginTransitionPreset, number> = {
 
 const REDUCED_MOTION_BEAT_MS = 180;
 const DASHBOARD_PREFETCH_TIMEOUT_MS = 3000;
-const DASHBOARD_VIEW_MODE_STORAGE_KEY = "zev:dashboard-view-mode";
 
 class NoAccessibleMenuError extends Error {
 	constructor() {
@@ -76,15 +75,6 @@ function withTimeout(promise: Promise<unknown>, timeoutMs: number): Promise<void
 			resolve();
 		});
 	});
-}
-
-function readSavedDashboardViewMode(): "relief" | "classic" {
-	if (typeof window === "undefined") return "relief";
-	try {
-		return window.localStorage.getItem(DASHBOARD_VIEW_MODE_STORAGE_KEY) === "classic" ? "classic" : "relief";
-	} catch {
-		return "relief";
-	}
 }
 
 export default function Login() {
@@ -261,12 +251,9 @@ export default function Login() {
 
 					const preloadTasks: Promise<unknown>[] = [layoutWarmup];
 					if (firstPage === "/dashboard") {
-						const viewMode = readSavedDashboardViewMode();
 						preloadTasks.push(
 							preloadRouteComponent("dashboard/index"),
-							viewMode === "classic"
-								? import("@/pages/dashboard/ClassicDashboardView").catch(() => undefined)
-								: import("@/pages/dashboard/relief/ReliefCanvasLayer").catch(() => undefined),
+							import("@/pages/dashboard/relief/ReliefCanvasLayer").catch(() => undefined),
 							withTimeout(
 								Promise.all([
 									queryClient

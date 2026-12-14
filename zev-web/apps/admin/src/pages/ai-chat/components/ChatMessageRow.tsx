@@ -15,11 +15,11 @@ import {
 	TraceLine,
 	TraceTitle,
 } from "@zev/ui/components/trace";
-import { AlertTriangle, Brain, Check, Copy, RotateCcw, ShieldAlert, User, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, Brain, Check, Copy, RotateCcw, ShieldAlert, User, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { AgentApproval } from "@/api/agent";
+import { ApprovalActionCard } from "@/components/agent/ApprovalActionCard";
 import { useI18n } from "@/i18n";
-import { ApprovalActionCard } from "@/pages/agent/playground/components/ApprovalActionCard";
 import { formatJsonString } from "@/utils/download";
 import type { ChatToolStep, ChatTurn } from "../types";
 import { ChatMarkdown } from "./ChatMarkdown";
@@ -33,6 +33,7 @@ interface ChatMessageRowProps {
 	userNickname?: string;
 	onRegenerate?: () => void;
 	onApprovalDecided: (turnId: string, updated: AgentApproval) => void;
+	onOpenTrace?: (runId: number) => void;
 }
 
 function ToolStepItem({ step }: { step: ChatToolStep }) {
@@ -100,6 +101,7 @@ export function ChatMessageRow({
 	userNickname,
 	onRegenerate,
 	onApprovalDecided,
+	onOpenTrace,
 }: ChatMessageRowProps) {
 	const { t } = useI18n();
 	const [copied, setCopied] = useState(false);
@@ -252,6 +254,18 @@ export function ChatMessageRow({
 							>
 								<RotateCcw className="mr-1 size-3.5" />
 								{t("aiChat.regenerate")}
+							</Button>
+						) : null}
+						{turn.runId && onOpenTrace ? (
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+								onClick={() => onOpenTrace(turn.runId as number)}
+							>
+								<Activity className="mr-1 size-3.5" />
+								{t("aiChat.viewTrace")}
 							</Button>
 						) : null}
 						{turn.usage ? (

@@ -145,7 +145,7 @@ export default function AgentWorkspacePage() {
 								size="icon"
 								className="h-8 w-8"
 								title={t("agent.workspace.debug")}
-								onClick={() => navigate({ to: `/agent/playground?agentId=${item.id}` as never })}
+								onClick={() => navigate({ to: `/ai-chat?agentId=${item.id}` as never })}
 							>
 								<Play className="h-4 w-4" />
 							</Button>

@@ -81,6 +81,7 @@ type Client interface {
 	Chat(ctx context.Context, req ChatRequest) (*ChatResponse, error)
 	ChatStream(ctx context.Context, req ChatRequest, onChunk func(StreamChunk) error) (*ChatResponse, error)
 	Ping(ctx context.Context, model string) (int64, error)
+	ListModels(ctx context.Context) ([]string, error)
 }
 
 // EstimateTokens 在部分兼容接口未返回 usage 时提供保守的本地 Token 估算，确保预算熔断不失效

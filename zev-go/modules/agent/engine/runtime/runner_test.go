@@ -43,6 +43,10 @@ func (s *scriptProvider) ChatStream(ctx context.Context, req provider.ChatReques
 
 func (s *scriptProvider) Ping(_ context.Context, _ string) (int64, error) { return 1, nil }
 
+func (s *scriptProvider) ListModels(_ context.Context) ([]string, error) {
+	return []string{"mock-model"}, nil
+}
+
 func TestRunnerToolApprovalFlowAndSpans(t *testing.T) {
 	reg := tool.NewRegistry()
 	executed := false

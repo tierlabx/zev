@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"strings"
+	"time"
 
 	"zev-go/modules/agent/dto"
 	agentcrypto "zev-go/modules/agent/engine/crypto"
@@ -215,6 +217,83 @@ func (s *ProviderService) Ping(ctx context.Context, id uint, scope *datascope.Sc
 		LatencyMs: latency,
 		Message:   "连接正常",
 	}, nil
+}
+
+// Presets 返回内置国内外主流大模型厂商预设列表
+func (s *ProviderService) Presets() []dto.ProviderPresetRes {
+	raw := provider.DefaultPresets()
+	res := make([]dto.ProviderPresetRes, 0, len(raw))
+	for _, p := range raw {
+		res = append(res, dto.ProviderPresetRes{
+			ID:             p.ID,
+			Name:           p.Name,
+			Region:         p.Region,
+			ProviderType:   p.ProviderType,
+			BaseURL:        p.BaseURL,
+			DefaultModel:   p.DefaultModel,
+			Models:         p.Models,
+			RequiresAPIKey: p.RequiresAPIKey,
+			Description:    p.Description,
+		})
+	}
+	return res
+}
+
+// FetchModels 从指定模型网关端点实时拉取可用模型列表（支持新建临时参数或复用已存加密密钥）
+func (s *ProviderService) FetchModels(ctx context.Context, req dto.ProviderFetchModelsReq, scope *datascope.Scope) (*dto.ProviderFetchModelsRes, error) {
+	pType := strings.ToLower(strings.TrimSpace(req.ProviderType))
+	baseURL := strings.TrimSpace(req.BaseURL)
+	apiKey := strings.TrimSpace(req.APIKey)
+
+	if req.ProviderID > 0 {
+		var row entity.AgentProvider
+		if err := s.DB.Scopes(datascope.Apply(scope, datascope.Options{})).First(&row, req.ProviderID).Error; err != nil {
+			return nil, errors.New("模型供应商不存在或无权访问")
+		}
+		if pType == "" {
+			pType = row.ProviderType
+		}
+		if baseURL == "" {
+			baseURL = row.BaseURL
+		}
+		if apiKey == "" && row.APIKeyEncrypted != "" {
+			decrypted, err := agentcrypto.Decrypt(row.APIKeyEncrypted, "")
+			if err != nil {
+				return nil, errors.New("解密供应商 API Key 失败，请重新填写密钥")
+			}
+			apiKey = decrypted
+		}
+	}
+
+	if pType == "" {
+		pType = provider.TypeOpenAI
+	}
+	resolvedURL := defaultBaseURL(pType, baseURL)
+	parsed, err := url.Parse(resolvedURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return nil, errors.New("端点 URL 不合法，仅支持 http:// 或 https:// 协议")
+	}
+
+	fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	client, err := provider.NewClient(provider.Config{
+		ProviderType: pType,
+		BaseURL:      resolvedURL,
+		APIKey:       apiKey,
+		TimeoutSec:   10,
+	})
+	if err != nil {
+		return nil, err
+	}
+	models, err := client.ListModels(fetchCtx)
+	if err != nil {
+		return nil, err
+	}
+	if models == nil {
+		models = []string{}
+	}
+	return &dto.ProviderFetchModelsRes{Models: models}, nil
 }
 
 func toProviderRes(row entity.AgentProvider) dto.ProviderRes {

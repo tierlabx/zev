@@ -22,8 +22,9 @@ import (
 // RunService 编排 Agent 执行会话生命周期、全链路 Span 持久化、取消控制与 Trace 检索
 type RunService struct {
 	*crud.BaseService[entity.AgentRun]
-	providerSvc *ProviderService
-	approvalSvc *ApprovalService
+	providerSvc  *ProviderService
+	approvalSvc  *ApprovalService
+	telemetryHub *agentrt.TelemetryHub
 
 	mu      sync.Mutex
 	cancels map[uint]context.CancelFunc
@@ -36,6 +37,11 @@ func NewRunService(db *gorm.DB, providerSvc *ProviderService, approvalSvc *Appro
 		approvalSvc: approvalSvc,
 		cancels:     make(map[uint]context.CancelFunc),
 	}
+}
+
+// SetTelemetryHub 注入 3D 态势实时遥测总线
+func (s *RunService) SetTelemetryHub(hub *agentrt.TelemetryHub) {
+	s.telemetryHub = hub
 }
 
 // ExecuteStream 启动一次流式交互 Run，完整记录 Span 并支持高危工具挂起审批与实时 SSE 推送
@@ -145,7 +151,12 @@ func (s *RunService) executeInternal(
 		Client:          client,
 		Tools:           toolsReg,
 		Guardrail:       guardrail.NewEngine(policy),
-		OnEvent:         onEvent,
+		OnEvent: func(evt agentrt.Event) {
+			if onEvent != nil {
+				onEvent(evt)
+			}
+			s.publishTelemetry(runRow, evt)
+		},
 		OnSpan: func(sp agentrt.SpanRecord) {
 			ended := sp.EndedAt
 			row := entity.AgentRunSpan{
@@ -207,6 +218,103 @@ func (s *RunService) executeInternal(
 
 	res := toRunRes(runRow)
 	return &res, nil
+}
+
+func (s *RunService) publishTelemetry(runRow entity.AgentRun, evt agentrt.Event) {
+	if s.telemetryHub == nil {
+		return
+	}
+	var te *agentrt.TelemetryEvent
+	switch evt.Type {
+	case agentrt.EventRunStarted:
+		te = &agentrt.TelemetryEvent{
+			EventType: "run_started",
+			NodeID:    "core",
+			Channel:   "agent",
+			Status:    "running",
+			Summary:   runRow.InputSummary,
+		}
+	case agentrt.EventStepStarted:
+		te = &agentrt.TelemetryEvent{
+			EventType: "llm_step",
+			NodeID:    "agent",
+			Channel:   "agent",
+			Status:    "running",
+			Summary:   "推理步 #" + strings.TrimSpace(strconvItoa(evt.Step)),
+		}
+	case agentrt.EventToolCall:
+		te = &agentrt.TelemetryEvent{
+			EventType: "tool_call",
+			NodeID:    "tools",
+			Channel:   "tool",
+			Status:    "running",
+			Summary:   evt.ToolName,
+		}
+	case agentrt.EventGuardrail:
+		ch := "event"
+		if evt.Status == "blocked" {
+			ch = "error"
+		}
+		te = &agentrt.TelemetryEvent{
+			EventType: "guardrail",
+			NodeID:    "guard",
+			Channel:   ch,
+			Status:    evt.Status,
+			Summary:   evt.Reason,
+		}
+	case agentrt.EventCompleted:
+		tokens := 0
+		if u, ok := evt.Usage.(provider.Usage); ok {
+			tokens = u.TotalTokens
+		}
+		te = &agentrt.TelemetryEvent{
+			EventType:  "run_completed",
+			NodeID:     "audit",
+			Channel:    "event",
+			Status:     "completed",
+			Tokens:     tokens,
+			DurationMs: evt.Duration,
+		}
+	case agentrt.EventError:
+		te = &agentrt.TelemetryEvent{
+			EventType:  "run_failed",
+			NodeID:     "guard",
+			Channel:    "error",
+			Status:     evt.Status,
+			Summary:    evt.Reason,
+			DurationMs: evt.Duration,
+		}
+	}
+	if te == nil {
+		return
+	}
+	te.RunID = runRow.ID
+	te.AgentID = runRow.AgentID
+	te.AgentName = runRow.AgentName
+	te.Model = runRow.ModelName
+	s.telemetryHub.Publish(runRow.DeptID, runRow.CreatedBy, *te)
+}
+
+func strconvItoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [20]byte
+	i := len(buf)
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	if neg {
+		i--
+		buf[i] = '-'
+	}
+	return string(buf[i:])
 }
 
 func (s *RunService) Cancel(id uint, scope *datascope.Scope) error {

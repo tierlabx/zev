@@ -184,6 +184,9 @@ export function createReliefScene(
 			isZeroState = zero;
 			targetReliefScale = zero ? 0.24 : 1;
 		},
+		triggerPulse(nodeId, channel) {
+			overlays.triggerPulse(nodeId, channel);
+		},
 		orbitBy(dx, dy) {
 			userInteracted = true;
 			targetTheta -= dx * 0.0058;

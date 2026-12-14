@@ -3,6 +3,7 @@ package service
 import (
 	"log/slog"
 	"math"
+	"sort"
 	"time"
 
 	"zev-go/modules/agent/dto"
@@ -13,8 +14,10 @@ import (
 )
 
 const (
-	dashboardWindowDays = 7
-	dashboardTopLimit   = 5
+	dashboardWindowDays   = 7
+	dashboardTopLimit     = 5
+	dashboardRecentLimit  = 8
+	dashboardHeartbeatHrs = 24
 )
 
 // DashboardService 聚合 Agent 子系统运行态势指标（近 7 天 + 当前实时态），严格遵循 DataScope 行级数据隔离
@@ -36,11 +39,16 @@ func (s *DashboardService) GetSummary(scope *datascope.Scope) (*dto.AgentDashboa
 	if s.nowFunc != nil {
 		now = s.nowFunc()
 	}
+	loc := now.Location()
 	// 近 7 天（含今天）：取本地时区 6 天前的零点作为时间窗口起点，与 system 模块仪表盘保持统一口径
 	since7d := startOfLocalDay(now.AddDate(0, 0, -(dashboardWindowDays - 1)))
 
 	res := &dto.AgentDashboardSummaryRes{
-		TopAgents: make([]dto.AgentDashboardTopItem, 0),
+		TopAgents:        make([]dto.AgentDashboardTopItem, 0),
+		DailyTrends:      make([]dto.AgentDailyTrendItem, 0),
+		HourlyHeartbeats: make([]dto.AgentHourlyHeartbeatItem, 0),
+		ProviderMetrics:  make([]dto.AgentProviderMetricItem, 0),
+		RecentRuns:       make([]dto.AgentDashboardRunItem, 0),
 	}
 	if s.db == nil {
 		return res, nil
@@ -203,6 +211,210 @@ func (s *DashboardService) GetSummary(scope *datascope.Scope) (*dto.AgentDashboa
 				AvgDurationMs: avgDur,
 			})
 		}
+	}
+
+	// 6. 近 7 日趋势、24h AI 心跳与供应商负载聚合（拉取轻量时间/状态列在 Go 侧按本地时区桶汇总，兼顾 PG 与单测内存驱动）
+	type runSeriesRow struct {
+		ID          uint      `gorm:"column:id"`
+		ProviderID  uint      `gorm:"column:provider_id"`
+		Status      string    `gorm:"column:status"`
+		TotalTokens int       `gorm:"column:total_tokens"`
+		DurationMs  int64     `gorm:"column:duration_ms"`
+		CreatedAt   time.Time `gorm:"column:created_at"`
+	}
+	var runSeries []runSeriesRow
+	if err := s.db.Model(&entity.AgentRun{}).
+		Scopes(defaultScope).
+		Select("id, provider_id, status, total_tokens, duration_ms, created_at").
+		Where("created_at >= ?", since7d).
+		Scan(&runSeries).Error; err != nil {
+		return nil, err
+	}
+
+	type toolSpanTimeRow struct {
+		CreatedAt time.Time `gorm:"column:created_at"`
+	}
+	var toolSpanTimes []toolSpanTimeRow
+	if err := s.db.Model(&entity.AgentRunSpan{}).
+		Joins("JOIN agent_runs ON agent_runs.id = agent_run_spans.run_id AND agent_runs.deleted_at IS NULL").
+		Scopes(spanScope).
+		Select("agent_run_spans.created_at").
+		Where("agent_run_spans.created_at >= ? AND agent_run_spans.span_type = ?", since7d, "tool").
+		Scan(&toolSpanTimes).Error; err != nil {
+		return nil, err
+	}
+
+	// 初始化 7 天日历桶
+	dayIndex := make(map[string]int, dashboardWindowDays)
+	res.DailyTrends = make([]dto.AgentDailyTrendItem, dashboardWindowDays)
+	for i := 0; i < dashboardWindowDays; i++ {
+		d := since7d.AddDate(0, 0, i)
+		key := d.In(loc).Format(time.DateOnly)
+		dayIndex[key] = i
+		res.DailyTrends[i] = dto.AgentDailyTrendItem{
+			Date: d.In(loc).Format("01-02"),
+		}
+	}
+
+	// 初始化 24 小时心跳桶
+	currentHour := now.In(loc).Truncate(time.Hour)
+	hourStart := currentHour.Add(-time.Duration(dashboardHeartbeatHrs-1) * time.Hour)
+	hourIndex := make(map[int64]int, dashboardHeartbeatHrs)
+	res.HourlyHeartbeats = make([]dto.AgentHourlyHeartbeatItem, dashboardHeartbeatHrs)
+	for i := 0; i < dashboardHeartbeatHrs; i++ {
+		h := hourStart.Add(time.Duration(i) * time.Hour)
+		hourIndex[h.Unix()] = i
+		res.HourlyHeartbeats[i] = dto.AgentHourlyHeartbeatItem{
+			Hour: h.Format("15:00"),
+		}
+	}
+
+	type providerStatAcc struct {
+		runCount      int64
+		failedCount   int64
+		totalTokens   int64
+		finishedCount int64
+		finishedDur   int64
+	}
+	providerAcc := make(map[uint]*providerStatAcc)
+
+	for _, r := range runSeries {
+		localCreated := r.CreatedAt.In(loc)
+		dayKey := localCreated.Format(time.DateOnly)
+		if idx, ok := dayIndex[dayKey]; ok {
+			switch r.Status {
+			case "completed":
+				res.DailyTrends[idx].Completed++
+			case "failed":
+				res.DailyTrends[idx].Failed++
+			}
+			res.DailyTrends[idx].Tokens += int64(r.TotalTokens)
+		}
+
+		hourKey := localCreated.Truncate(time.Hour).Unix()
+		if idx, ok := hourIndex[hourKey]; ok {
+			res.HourlyHeartbeats[idx].Total++
+			if r.Status == "failed" {
+				res.HourlyHeartbeats[idx].Failed++
+			}
+			res.HourlyHeartbeats[idx].Tokens += int64(r.TotalTokens)
+		}
+
+		if r.ProviderID > 0 {
+			acc, ok := providerAcc[r.ProviderID]
+			if !ok {
+				acc = &providerStatAcc{}
+				providerAcc[r.ProviderID] = acc
+			}
+			acc.runCount++
+			if r.Status == "failed" {
+				acc.failedCount++
+			}
+			acc.totalTokens += int64(r.TotalTokens)
+			if r.Status != "running" && r.Status != "waiting_approval" {
+				acc.finishedCount++
+				acc.finishedDur += r.DurationMs
+			}
+		}
+	}
+
+	for _, sp := range toolSpanTimes {
+		dayKey := sp.CreatedAt.In(loc).Format(time.DateOnly)
+		if idx, ok := dayIndex[dayKey]; ok {
+			res.DailyTrends[idx].ToolSpans++
+		}
+	}
+
+	// 7. 汇总各模型供应商运行健康指标
+	type providerRow struct {
+		ID           uint   `gorm:"column:id"`
+		Name         string `gorm:"column:name"`
+		ProviderType string `gorm:"column:provider_type"`
+		Status       int    `gorm:"column:status"`
+	}
+	var providers []providerRow
+	if err := s.db.Model(&entity.AgentProvider{}).
+		Scopes(defaultScope).
+		Select("id, name, provider_type, status").
+		Order("status ASC, id ASC").
+		Scan(&providers).Error; err != nil {
+		return nil, err
+	}
+	res.ProviderMetrics = make([]dto.AgentProviderMetricItem, 0, len(providers))
+	for _, p := range providers {
+		item := dto.AgentProviderMetricItem{
+			ProviderID:   p.ID,
+			ProviderName: p.Name,
+			ProviderType: p.ProviderType,
+			Status:       p.Status,
+		}
+		if acc, ok := providerAcc[p.ID]; ok {
+			item.RunCount = acc.runCount
+			item.FailedCount = acc.failedCount
+			item.TotalTokens = acc.totalTokens
+			if acc.finishedCount > 0 {
+				item.AvgDurationMs = int64(math.Round(float64(acc.finishedDur) / float64(acc.finishedCount)))
+			}
+		}
+		res.ProviderMetrics = append(res.ProviderMetrics, item)
+	}
+	sort.SliceStable(res.ProviderMetrics, func(i, j int) bool {
+		if res.ProviderMetrics[i].RunCount != res.ProviderMetrics[j].RunCount {
+			return res.ProviderMetrics[i].RunCount > res.ProviderMetrics[j].RunCount
+		}
+		if res.ProviderMetrics[i].TotalTokens != res.ProviderMetrics[j].TotalTokens {
+			return res.ProviderMetrics[i].TotalTokens > res.ProviderMetrics[j].TotalTokens
+		}
+		return res.ProviderMetrics[i].ProviderID < res.ProviderMetrics[j].ProviderID
+	})
+
+	// 8. 最近 8 条真实执行轨迹摘要（支持前端点击一键钻取 Span 瀑布流）
+	var recentRows []entity.AgentRun
+	if err := s.db.Model(&entity.AgentRun{}).
+		Scopes(defaultScope).
+		Select("id, agent_id, agent_name, model, status, step_count, total_tokens, duration_ms, input_summary, created_at").
+		Order("id DESC").
+		Limit(dashboardRecentLimit).
+		Find(&recentRows).Error; err != nil {
+		return nil, err
+	}
+	res.RecentRuns = make([]dto.AgentDashboardRunItem, 0, len(recentRows))
+	for _, r := range recentRows {
+		res.RecentRuns = append(res.RecentRuns, dto.AgentDashboardRunItem{
+			ID:           r.ID,
+			AgentID:      r.AgentID,
+			AgentName:    r.AgentName,
+			Model:        r.ModelName,
+			Status:       r.Status,
+			StepCount:    r.StepCount,
+			TotalTokens:  r.TotalTokens,
+			DurationMs:   r.DurationMs,
+			InputSummary: r.InputSummary,
+			CreatedAt:    r.CreatedAt,
+		})
+	}
+
+	// 9. 评测质量摘要（评测集总数 + 最近一次已完成回归通过率）
+	if err := s.db.Model(&entity.AgentEvalDataset{}).
+		Scopes(defaultScope).
+		Count(&res.EvalSummary.DatasetTotal).Error; err != nil {
+		return nil, err
+	}
+	var latestEval []struct {
+		PassRate float64 `gorm:"column:pass_rate"`
+	}
+	if err := s.db.Model(&entity.AgentEvalRun{}).
+		Scopes(defaultScope).
+		Select("pass_rate").
+		Where("status = ?", "completed").
+		Order("id DESC").
+		Limit(1).
+		Scan(&latestEval).Error; err != nil {
+		return nil, err
+	}
+	if len(latestEval) > 0 {
+		res.EvalSummary.LatestPassRate = latestEval[0].PassRate
+		res.EvalSummary.HasCompletedEval = true
 	}
 
 	return res, nil

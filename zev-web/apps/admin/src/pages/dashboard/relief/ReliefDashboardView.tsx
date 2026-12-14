@@ -1,30 +1,34 @@
-import { useQuery } from "@tanstack/react-query";
-import { Button } from "@zev/ui/components/button";
-import { cn } from "@zev/ui/lib/utils";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@zev/ui/components/sheet";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { getAgentDashboardSummary } from "@/api/agent";
+import { getAgentDashboardSummary, getApprovalList } from "@/api/agent";
 import { getDashboardStats } from "@/api/system/dashboard";
+import { ApprovalActionCard } from "@/components/agent/ApprovalActionCard";
 import { useI18n } from "@/i18n";
+import { TraceWaterfallSheet } from "@/pages/agent/traces/components/TraceWaterfallSheet";
 import { LeftMetricsPanel } from "./panels/LeftMetricsPanel";
 import { RightMetricsPanel } from "./panels/RightMetricsPanel";
+import { StageChatDock } from "./panels/StageChatDock";
 import { StageControlRail } from "./panels/StageControlRail";
 import { ReliefStage } from "./ReliefStage";
 import { buildReliefTopologyModel } from "./topology-data";
 import type { FlowChannel, ReliefLayerState, ReliefNodeId, ReliefStageHandle } from "./types";
+import { useDashboardTelemetry } from "./useDashboardTelemetry";
 
 interface ReliefDashboardViewProps {
 	isImmersive: boolean;
 	onToggleImmersive: () => void;
-	onSwitchToClassic: () => void;
 }
 
 /**
- * Zev v2.1「月雾霜瓷 × 墨曜丝绒」3D 实时交互拓扑沙盘仪表盘主视图：
- * 并行拉取 /api/system/dashboard/stats 与 /api/agent/dashboard/summary 真实聚合数据，
- * 具备完整加载态、局部降级错误态、真实零态展示与宽窄屏零遮挡自适应布局。
+ * Zev「月雾霜瓷 × 墨曜丝绒」3D 实时 AI 可观测与智能对话沙盘主视图：
+ * - 并行拉取 /api/agent/dashboard/summary 与 /api/system/dashboard/stats 真实聚合数据
+ * - 订阅 /api/agent/dashboard/stream 实时 SSE 遥测流联动 3D 节点光环与游鱼光束
+ * - 集成底部悬浮 AI 对话胶囊、一键 Trace Span 瀑布流钻取与高危工具审批抽屉
  */
-export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchToClassic }: ReliefDashboardViewProps) {
+export function ReliefDashboardView({ isImmersive, onToggleImmersive }: ReliefDashboardViewProps) {
 	const { t } = useI18n();
+	const queryClient = useQueryClient();
 
 	const systemQuery = useQuery({
 		queryKey: ["dashboardStats"],
@@ -53,7 +57,27 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 		},
 	});
 
+	const [traceRunId, setTraceRunId] = useState<number | null>(null);
+	const [traceOpen, setTraceOpen] = useState(false);
+	const [approvalSheetOpen, setApprovalSheetOpen] = useState(false);
+
+	const { data: pendingApprovalsData } = useQuery({
+		queryKey: ["agentPendingApprovals"],
+		queryFn: () => getApprovalList({ page: 1, pageSize: 20, status: "pending" }),
+		enabled: approvalSheetOpen,
+	});
+
 	const stageControlsRef = useRef<ReliefStageHandle | null>(null);
+
+	const handleTriggerPulse = useCallback((nodeId: ReliefNodeId, channel: FlowChannel) => {
+		stageControlsRef.current?.triggerPulse(nodeId, channel);
+	}, []);
+
+	const { connected: telemetryConnected, pulsingNode } = useDashboardTelemetry({
+		onPulse: (nodeId, channel) => {
+			handleTriggerPulse(nodeId, channel);
+		},
+	});
 
 	const model = useMemo(
 		() =>
@@ -103,28 +127,22 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 		}));
 	}, []);
 
-	const handleRefreshAll = useCallback(() => {
-		void systemQuery.refetch();
-		void agentQuery.refetch();
-	}, [systemQuery, agentQuery]);
+	const handleOpenTrace = useCallback((runId: number) => {
+		setTraceRunId(runId);
+		setTraceOpen(true);
+	}, []);
 
 	const isLoading = systemQuery.isLoading && agentQuery.isLoading;
-	const isInitialSettled = !systemQuery.isLoading && !agentQuery.isLoading;
-	const hasAnyError = systemQuery.isError || agentQuery.isError;
 	const focusedNode = selectedNode ? (model.nodes.find((n) => n.id === selectedNode) ?? null) : null;
+	const pendingApprovalCount = agentQuery.data?.pendingApprovals ?? 0;
 
 	return (
 		<div
-			className={cn(
-				"relative flex flex-col overflow-hidden",
-				isImmersive
-					? "fixed inset-0 z-40 rounded-none border-0 p-4 sm:p-5 overflow-y-auto"
-					: "flex-1 min-h-[680px] rounded-[22px] border border-border shadow-[inset_0_1px_0_var(--color-glint),var(--shadow-soft)]",
-			)}
+			className="relative flex-1 flex flex-col min-h-0 overflow-hidden"
 			style={{ background: "var(--zev-stage-bg)" }}
 		>
-			{/* 全画幅 3D 莫兰迪丝绸沙盘舞台 + 桌面端左右悬浮磨砂面板 + 最右独立工具轨 */}
-			<div className="relative flex-1 min-h-[420px] xl:min-h-[660px]">
+			{/* 全画幅 3D 莫兰迪丝绸沙盘舞台（直接融入 Main） + 左右对称悬浮面板 + 工具轨 + 底部悬浮 AI 对话 */}
+			<div className="relative flex-1 min-h-[440px] xl:min-h-0">
 				<div className="absolute inset-0">
 					<ReliefStage
 						nodes={model.nodes}
@@ -138,18 +156,7 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 					/>
 				</div>
 
-				{/* 真实零态柔和引导浮层（仅双端无异常且真实零流量时呈现，与局部异常降级条互斥） */}
-				{model.isZeroState && !hasAnyError && isInitialSettled ? (
-					<div className="pointer-events-auto absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 max-w-[336px] rounded-[18px] bg-[var(--color-surface-glass-strong)] backdrop-blur-xl border border-[var(--color-line-strong)] px-5 py-4 text-center shadow-[inset_0_1px_0_var(--color-glint),var(--shadow-panel)]">
-						<h3 className="text-[14.5px] font-semibold text-foreground">{t("dashboard.relief.zeroTitle")}</h3>
-						<p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{t("dashboard.relief.zeroDesc")}</p>
-						<Button type="button" size="sm" onClick={handleRefreshAll} className="mt-3 h-8 rounded-[10px] text-xs">
-							{t("dashboard.relief.zeroCta")}
-						</Button>
-					</div>
-				) : null}
-
-				{/* 最右侧独立悬浮控制工具轨（right-4，宽 ~46px） */}
+				{/* 最右侧独立悬浮控制工具轨 */}
 				<div className="absolute right-4 top-4 xl:top-1/2 xl:-translate-y-1/2 z-30 pointer-events-none">
 					<StageControlRail
 						layers={layers}
@@ -160,39 +167,31 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 						onToggleOrbit={handleToggleOrbit}
 						onResetCamera={handleResetCamera}
 						onToggleImmersive={onToggleImmersive}
-						onSwitchToClassic={onSwitchToClassic}
 					/>
 				</div>
 
-				{/* 舞台底部居中交互与聚焦状态胶囊 */}
-				<div className="hidden xl:inline-flex pointer-events-auto absolute bottom-4 left-1/2 -translate-x-1/2 z-30 items-center gap-2.5 rounded-full bg-[var(--color-surface-glass-strong)] backdrop-blur-lg border border-border px-3.5 py-1.5 shadow-[var(--shadow-soft)] text-[12px] text-[var(--color-ink-secondary)] whitespace-nowrap">
-					<span>
-						{focusedNode
-							? t("dashboard.relief.stageFocused", {
-									name: t(focusedNode.nameKey),
-									role: t(focusedNode.roleKey),
-									metric: model.isZeroState ? t("dashboard.relief.nodeStandby") : focusedNode.metricText,
-								})
-							: t("dashboard.relief.stageHint")}
-					</span>
-					{focusedNode ? (
-						<button
-							type="button"
-							onClick={() => setSelectedNode(null)}
-							className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-accent/80 cursor-pointer transition-colors"
-						>
-							{t("dashboard.relief.clearFocus")}
-						</button>
-					) : null}
+				{/* 舞台底部居中悬浮 AI 对话胶囊与可展开对话面板 */}
+				<div className="pointer-events-none absolute bottom-3.5 left-1/2 -translate-x-1/2 z-30 flex justify-center w-[min(460px,calc(100%-24px))]">
+					<StageChatDock
+						focusedNode={focusedNode}
+						isZeroState={model.isZeroState}
+						telemetryConnected={telemetryConnected}
+						pendingApprovals={pendingApprovalCount}
+						onClearFocus={() => setSelectedNode(null)}
+						onPulse={handleTriggerPulse}
+						onOpenTrace={handleOpenTrace}
+						onOpenApprovals={() => setApprovalSheetOpen(true)}
+					/>
 				</div>
 
-				{/* 桌面端（xl+）左侧悬浮指标列（宽 348px，所有中文指标单行零折行） */}
-				<div className="hidden xl:block pointer-events-none absolute left-4 top-4 z-20 w-[348px]">
+				{/* 桌面端（xl+）左侧悬浮指标列（宽 316px，上下与右侧面板像素级齐平） */}
+				<div className="hidden xl:flex pointer-events-none absolute left-4 top-4 bottom-4 z-20 w-[316px]">
 					<LeftMetricsPanel
 						systemData={systemQuery.data}
 						agentData={agentQuery.data}
 						isLoading={isLoading}
 						isZeroState={model.isZeroState}
+						telemetryConnected={telemetryConnected}
 						availabilityRate={model.availabilityRate}
 						flowChannels={model.flowChannels}
 						visibleFlows={layers.visibleFlows}
@@ -204,12 +203,11 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 					/>
 				</div>
 
-				{/* 桌面端（xl+）右侧悬浮实时态势列（宽 326px，right-[82px] 与最右工具轨保持 20px >= 18px 安全间距） */}
-				<div className="hidden xl:block pointer-events-none absolute right-[82px] top-4 z-20 w-[326px]">
+				{/* 桌面端（xl+）右侧悬浮实时态势列（宽 316px，right-[72px] 与最右工具轨留安全间距，上下与左侧齐平） */}
+				<div className="hidden xl:flex pointer-events-none absolute right-[72px] top-4 bottom-4 z-20 w-[316px]">
 					<RightMetricsPanel
 						nodes={model.nodes}
-						activities={systemQuery.data?.activities ?? []}
-						heartbeats={systemQuery.data?.heartbeats ?? []}
+						systemHeartbeats={systemQuery.data?.heartbeats ?? []}
 						agentData={agentQuery.data}
 						isLoading={isLoading}
 						isZeroState={model.isZeroState}
@@ -217,8 +215,11 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 						heartbeatFailedTotal={model.heartbeatFailedTotal}
 						selectedNode={selectedNode}
 						hoveredNode={hoveredNode}
+						pulsingNode={pulsingNode}
 						onSelectNode={handleSelectNode}
 						onHoverNode={setHoveredNode}
+						onOpenTrace={handleOpenTrace}
+						onOpenApprovals={() => setApprovalSheetOpen(true)}
 					/>
 				</div>
 			</div>
@@ -230,6 +231,7 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 					agentData={agentQuery.data}
 					isLoading={isLoading}
 					isZeroState={model.isZeroState}
+					telemetryConnected={telemetryConnected}
 					availabilityRate={model.availabilityRate}
 					flowChannels={model.flowChannels}
 					visibleFlows={layers.visibleFlows}
@@ -241,8 +243,7 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 				/>
 				<RightMetricsPanel
 					nodes={model.nodes}
-					activities={systemQuery.data?.activities ?? []}
-					heartbeats={systemQuery.data?.heartbeats ?? []}
+					systemHeartbeats={systemQuery.data?.heartbeats ?? []}
 					agentData={agentQuery.data}
 					isLoading={isLoading}
 					isZeroState={model.isZeroState}
@@ -250,10 +251,42 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive, onSwitchTo
 					heartbeatFailedTotal={model.heartbeatFailedTotal}
 					selectedNode={selectedNode}
 					hoveredNode={hoveredNode}
+					pulsingNode={pulsingNode}
 					onSelectNode={handleSelectNode}
 					onHoverNode={setHoveredNode}
+					onOpenTrace={handleOpenTrace}
+					onOpenApprovals={() => setApprovalSheetOpen(true)}
 				/>
 			</div>
+
+			{/* 执行轨迹 Span 瀑布流抽屉（右侧轨迹点击 & 底部 AI 对话共享） */}
+			<TraceWaterfallSheet open={traceOpen} onOpenChange={setTraceOpen} runId={traceRunId} />
+
+			{/* 高危工具待审批快捷处理抽屉 */}
+			<Sheet open={approvalSheetOpen} onOpenChange={setApprovalSheetOpen}>
+				<SheetContent side="right" className="w-full sm:max-w-lg flex flex-col p-0 gap-0">
+					<SheetHeader className="border-b px-6 py-4 text-left">
+						<SheetTitle className="text-base">{t("aiChat.approvalDrawerTitle")}</SheetTitle>
+						<SheetDescription className="text-xs">{t("aiChat.approvalDrawerDesc")}</SheetDescription>
+					</SheetHeader>
+					<div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+						{(pendingApprovalsData?.list ?? []).length === 0 ? (
+							<div className="py-12 text-center text-xs text-muted-foreground">{t("aiChat.noPendingApprovals")}</div>
+						) : (
+							(pendingApprovalsData?.list ?? []).map((ap) => (
+								<ApprovalActionCard
+									key={ap.id}
+									approval={ap}
+									onDecided={() => {
+										void queryClient.invalidateQueries({ queryKey: ["agentPendingApprovals"] });
+										void queryClient.invalidateQueries({ queryKey: ["agentDashboardSummary"] });
+									}}
+								/>
+							))
+						)}
+					</div>
+				</SheetContent>
+			</Sheet>
 		</div>
 	);
 }

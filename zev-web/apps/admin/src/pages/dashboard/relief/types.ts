@@ -63,6 +63,7 @@ export interface ProjectedNodePin {
 export interface ReliefStageHandle {
 	zoomBy: (delta: number) => void;
 	resetCamera: () => void;
+	triggerPulse: (nodeId: ReliefNodeId, channel: FlowChannel) => void;
 }
 
 export interface ReliefSceneController {
@@ -71,6 +72,7 @@ export interface ReliefSceneController {
 	setHoveredNode: (id: ReliefNodeId | null) => void;
 	setLayers: (layers: ReliefLayerState) => void;
 	setZeroState: (isZero: boolean) => void;
+	triggerPulse: (nodeId: ReliefNodeId, channel: FlowChannel) => void;
 	orbitBy: (dx: number, dy: number) => void;
 	setParallax: (nx: number, ny: number) => void;
 	zoomBy: (delta: number) => void;

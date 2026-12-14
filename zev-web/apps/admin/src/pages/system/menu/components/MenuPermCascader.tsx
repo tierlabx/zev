@@ -25,7 +25,6 @@ const PERM_SEGMENT_HINTS: Record<string, string> = {
 	loginlog: "登录日志",
 	provider: "模型网关",
 	workspace: "编排",
-	playground: "演练场",
 	chat: "对话",
 	traces: "轨迹",
 	approval: "审批",

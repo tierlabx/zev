@@ -1,5 +1,42 @@
 export type ProviderType = "openai" | "anthropic" | "gemini" | "ollama";
 
+export type ProviderRegion = "cn" | "global" | "local";
+
+export interface AgentProviderPreset {
+	id: string;
+	name: string;
+	region: ProviderRegion;
+	provider_type: ProviderType;
+	base_url: string;
+	default_model: string;
+	models: string[];
+	requires_api_key: boolean;
+	description: string;
+}
+
+export interface AgentTelemetryEvent {
+	eventType:
+		| "run_started"
+		| "llm_step"
+		| "tool_call"
+		| "guardrail"
+		| "approval_required"
+		| "approval_resolved"
+		| "run_completed"
+		| "run_failed";
+	runId: number;
+	agentId: number;
+	agentName: string;
+	model?: string;
+	nodeId: "core" | "agent" | "tools" | "audit" | "guard";
+	channel: "agent" | "tool" | "event" | "error";
+	status: string;
+	summary?: string;
+	tokens?: number;
+	durationMs?: number;
+	timestamp: string;
+}
+
 export interface AgentProvider {
 	id: number;
 	name: string;

@@ -85,11 +85,11 @@ export function ReliefStage({
 			el.style.visibility = "visible";
 			const bw = el.offsetWidth || 136;
 			const bh = el.offsetHeight || 28;
-			const leftGuard = (isDesktopHud ? 374 : 14) + bw * 0.5;
-			const rightGuard = (isDesktopHud ? stageW - 412 : stageW - 14) - bw * 0.5;
+			const leftGuard = (isDesktopHud ? 344 : 14) + bw * 0.5;
+			const rightGuard = (isDesktopHud ? stageW - 404 : stageW - 14) - bw * 0.5;
 			const safeRight = Math.max(leftGuard, rightGuard);
 			const cx = Math.max(leftGuard, Math.min(safeRight, pin.x));
-			const cy = Math.max(28, Math.min(stageH - 64, pin.y - 24));
+			const cy = Math.max(28, Math.min(stageH - 84, pin.y - 24));
 			boxes.push({ el, cx, cy, bw, bh });
 		}
 
@@ -104,8 +104,8 @@ export function ReliefStage({
 					const oy = (a.bh + b.bh) * 0.5 + 8 - Math.abs(a.cy - b.cy);
 					if (ox > 0 && oy > 0) {
 						const pushY = oy * 0.55 * (a.cy <= b.cy ? -1 : 1);
-						a.cy = Math.max(26, Math.min(stageH - 64, a.cy + pushY));
-						b.cy = Math.max(26, Math.min(stageH - 64, b.cy - pushY));
+						a.cy = Math.max(26, Math.min(stageH - 84, a.cy + pushY));
+						b.cy = Math.max(26, Math.min(stageH - 84, b.cy - pushY));
 					}
 				}
 			}

@@ -18,9 +18,9 @@ func NewDashboardController(dashboardService *service.DashboardService) *Dashboa
 	}
 }
 
-// GetStats 获取仪表盘统计数据
-// @Summary 获取仪表盘统计数据
-// @Description 获取用户、角色、菜单等数量，近期趋势和最新活动记录
+// GetStats 获取系统基础设施健康与近 24h 心跳数据
+// @Summary 获取系统健康与心跳数据
+// @Description 获取主机 CPU/内存占用、数据库连通率与延迟以及近 24 小时服务心跳统计
 // @Tags 系统管理-仪表盘
 // @Produce json
 // @Security Bearer

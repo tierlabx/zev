@@ -20,8 +20,6 @@ export interface ReliefTopologyModel {
 	isZeroState: boolean;
 	availabilityRate: string;
 	heartbeatFailedTotal: number;
-	systemOps7d: number;
-	systemFailures7d: number;
 }
 
 /** 固定 5 枢纽空间拓扑骨架（严格保持中央构图与两侧悬浮面板安全间距） */
@@ -124,27 +122,26 @@ export interface BuildReliefTopologyOptions {
 }
 
 /**
- * 将 /api/system/dashboard/stats 与 /api/agent/dashboard/summary 真实聚合数据
- * 映射为 3D 莫兰迪拓扑沙盘节点、链路计数与真实零态模型（绝不伪造静态假数据）。
+ * 将 /api/agent/dashboard/summary（AI 可观测核心数据）与 /api/system/dashboard/stats（基础设施健康与心跳）
+ * 映射为 3D 莫兰迪拓扑沙盘节点、链路计数与真实零态模型。
  */
 export function buildReliefTopologyModel(
 	systemData?: DashboardRes,
 	agentData?: AgentDashboardSummaryRes,
 	options?: BuildReliefTopologyOptions,
 ): ReliefTopologyModel {
-	const trends = systemData?.trends ?? [];
-	const heartbeats = systemData?.heartbeats ?? [];
-	const activities = systemData?.activities ?? [];
+	const sysHeartbeats = systemData?.heartbeats ?? [];
 	const health = systemData?.health;
 
-	const last7Trends = trends.slice(-7);
-	const systemLogins7d = last7Trends.reduce((sum, item) => sum + item.logins, 0);
-	const systemOps7d = last7Trends.reduce((sum, item) => sum + item.operations, 0);
-	const systemFailures7d = last7Trends.reduce((sum, item) => sum + item.failures, 0);
-	const systemTraffic7d = systemLogins7d + systemOps7d + systemFailures7d;
+	const aiHeartbeats = agentData?.hourlyHeartbeats ?? [];
+	const aiHbTotal = aiHeartbeats.reduce((sum, item) => sum + item.total, 0);
+	const aiHbFailed = aiHeartbeats.reduce((sum, item) => sum + item.failed, 0);
 
-	const hbTotal = heartbeats.reduce((sum, item) => sum + item.total, 0);
-	const hbFailed = heartbeats.reduce((sum, item) => sum + item.failed, 0);
+	const sysHbTotal = sysHeartbeats.reduce((sum, item) => sum + item.total, 0);
+	const sysHbFailed = sysHeartbeats.reduce((sum, item) => sum + item.failed, 0);
+
+	const hbTotal = aiHbTotal > 0 ? aiHbTotal : sysHbTotal;
+	const hbFailed = aiHbTotal > 0 ? aiHbFailed : sysHbFailed;
 	const availabilityRate = hbTotal > 0 ? (((hbTotal - hbFailed) / hbTotal) * 100).toFixed(1) : "100.0";
 
 	const agentRuns7d = agentData?.runTotal7d ?? 0;
@@ -155,21 +152,32 @@ export function buildReliefTopologyModel(
 	const pendingApprovals = agentData?.pendingApprovals ?? 0;
 	const agentTotal = agentData?.agentTotal ?? 0;
 	const providerTotal = agentData?.providerTotal ?? 0;
+	const totalTokens7d = agentData?.totalTokens7d ?? 0;
 	const avgDurationMs = agentData?.avgDurationMs7d ?? 0;
+	const evalPassRate = agentData?.evalSummary?.hasCompletedEval
+		? `${Math.round(agentData.evalSummary.latestPassRate * 100)}%`
+		: "—";
 
 	const hasAnyError = Boolean(options?.hasSystemError || options?.hasAgentError);
-	const totalSignals = systemTraffic7d + hbTotal + activities.length + agentRuns7d + agentSpans7d + agentToolSpans7d;
+	const totalSignals =
+		agentRuns7d +
+		agentSpans7d +
+		agentToolSpans7d +
+		providerTotal +
+		agentTotal +
+		Math.max(0, aiHbTotal) +
+		Math.max(0, sysHbTotal);
 	const isZeroState = !hasAnyError && Boolean(systemData || agentData) && totalSignals === 0;
 
 	const dbLatencyMs = health?.dbLatency ?? 0;
 	const cpuUsage = health?.cpuUsage ?? 0;
 	const memUsage = health?.memoryUsage ?? 0;
 
-	const coreVolume = systemTraffic7d + agentRuns7d;
+	const coreVolume = providerTotal + agentRuns7d + sysHbTotal;
 	const agentVolume = agentRuns7d;
-	const toolsVolume = agentToolSpans7d + providerTotal;
-	const auditVolume = agentSpans7d + systemOps7d;
-	const guardVolume = agentFailed7d + systemFailures7d + pendingApprovals;
+	const toolsVolume = agentToolSpans7d;
+	const auditVolume = agentSpans7d + (agentData?.evalSummary?.datasetTotal ?? 0);
+	const guardVolume = agentFailed7d + pendingApprovals;
 
 	const maxVol = Math.max(1, coreVolume, agentVolume, toolsVolume, auditVolume, guardVolume);
 
@@ -185,10 +193,11 @@ export function buildReliefTopologyModel(
 			peak: BASE_TOPOLOGY_LAYOUT.core.peak,
 			clusterCount: BASE_TOPOLOGY_LAYOUT.core.clusterCount,
 			loadPercent: isZeroState ? 0 : clampPercent(Math.max(cpuUsage, (coreVolume / maxVol) * 100)),
-			metricText: isZeroState ? "0" : `${formatCompactCount(coreVolume)} ops`,
+			metricText: providerTotal > 0 ? `${providerTotal} GW · ${formatCompactCount(totalTokens7d)}` : "0 GW",
 			latencyText: dbLatencyMs > 0 ? `${dbLatencyMs} ms` : "—",
 			volume: coreVolume,
 			summaryMeta: {
+				providers: providerTotal,
 				cpu: cpuUsage,
 				mem: memUsage,
 			},
@@ -221,8 +230,8 @@ export function buildReliefTopologyModel(
 			clusterCount: BASE_TOPOLOGY_LAYOUT.tools.clusterCount,
 			loadPercent: isZeroState
 				? 0
-				: clampPercent(agentToolSpans7d > 0 ? Math.max(14, (toolsVolume / maxVol) * 100) : providerTotal > 0 ? 12 : 0),
-			metricText: agentToolSpans7d > 0 ? `${formatCompactCount(agentToolSpans7d)} spans` : `${providerTotal} GW`,
+				: clampPercent(agentToolSpans7d > 0 ? Math.max(14, (toolsVolume / maxVol) * 100) : 0),
+			metricText: agentToolSpans7d > 0 ? `${formatCompactCount(agentToolSpans7d)} calls` : "0 calls",
 			latencyText: avgDurationMs > 0 ? `${Math.max(8, Math.round(avgDurationMs * 0.45))} ms` : "—",
 			volume: toolsVolume,
 			summaryMeta: {
@@ -239,12 +248,12 @@ export function buildReliefTopologyModel(
 			peak: BASE_TOPOLOGY_LAYOUT.audit.peak,
 			clusterCount: BASE_TOPOLOGY_LAYOUT.audit.clusterCount,
 			loadPercent: isZeroState ? 0 : clampPercent(auditVolume > 0 ? Math.max(14, (auditVolume / maxVol) * 100) : 0),
-			metricText: auditVolume > 0 ? `${formatCompactCount(auditVolume)} logs` : "0",
-			latencyText: dbLatencyMs > 0 ? `${dbLatencyMs} ms` : "—",
+			metricText: agentSpans7d > 0 ? `${formatCompactCount(agentSpans7d)} spans` : "0 spans",
+			latencyText: evalPassRate,
 			volume: auditVolume,
 			summaryMeta: {
 				spans: agentSpans7d,
-				ops: systemOps7d,
+				passRate: evalPassRate,
 			},
 		},
 		{
@@ -260,7 +269,7 @@ export function buildReliefTopologyModel(
 			latencyText: pendingApprovals > 0 ? `${pendingApprovals} 待批` : dbLatencyMs > 0 ? `${dbLatencyMs} ms` : "—",
 			volume: guardVolume,
 			summaryMeta: {
-				failed: agentFailed7d + systemFailures7d,
+				failed: agentFailed7d,
 				approvals: pendingApprovals,
 			},
 		},
@@ -269,7 +278,7 @@ export function buildReliefTopologyModel(
 	const flowChannels: FlowChannelMeta[] = [
 		{ key: "agent", labelKey: "dashboard.relief.flows.agent", tone: "mist", count: agentRuns7d },
 		{ key: "tool", labelKey: "dashboard.relief.flows.tool", tone: "sand", count: agentToolSpans7d },
-		{ key: "event", labelKey: "dashboard.relief.flows.event", tone: "plum", count: auditVolume },
+		{ key: "event", labelKey: "dashboard.relief.flows.event", tone: "plum", count: agentSpans7d },
 		{ key: "error", labelKey: "dashboard.relief.flows.error", tone: "clay", count: guardVolume },
 	];
 
@@ -280,7 +289,5 @@ export function buildReliefTopologyModel(
 		isZeroState,
 		availabilityRate,
 		heartbeatFailedTotal: hbFailed,
-		systemOps7d,
-		systemFailures7d,
 	};
 }

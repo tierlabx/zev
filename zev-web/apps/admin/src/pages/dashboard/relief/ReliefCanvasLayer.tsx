@@ -108,6 +108,7 @@ export default function ReliefCanvasLayer({
 			bindControls({
 				zoomBy: (delta) => controller?.zoomBy(delta),
 				resetCamera: () => controller?.resetCamera(),
+				triggerPulse: (nodeId, channel) => controller?.triggerPulse(nodeId, channel),
 			});
 			notifyReady();
 		} catch {

@@ -379,8 +379,33 @@ func applyModuleSeed(tx *gorm.DB, seed SeedData) error {
 	return nil
 }
 
-// backfillLegacyPermissions 为存量数据库幂等补齐角色数据范围、用户部门与多角色关联表
+// backfillLegacyPermissions 为存量数据库幂等补齐角色数据范围、用户部门与多角色关联表，并清理已收口菜单
 func backfillLegacyPermissions(tx *gorm.DB, seed SeedData) error {
+	// 清理已收口至 AI 对话的旧版「调试演练场」菜单及其角色权限关联
+	var legacyPlaygroundIDs []uint
+	if err := tx.Model(&entity.Menu{}).Unscoped().
+		Where("component = ? OR perms = ?", "agent/playground/index", "agent:playground:run").
+		Pluck("id", &legacyPlaygroundIDs).Error; err != nil {
+		return err
+	}
+	if len(legacyPlaygroundIDs) > 0 {
+		var aiChatMenuID uint
+		_ = tx.Model(&entity.Menu{}).Where("component = ?", "ai-chat/index").Limit(1).Pluck("id", &aiChatMenuID).Error
+		if aiChatMenuID > 0 {
+			if err := tx.Model(&entity.Menu{}).
+				Where("perms = ? AND parent_id IN ?", "agent:approval:decide", legacyPlaygroundIDs).
+				Update("parent_id", aiChatMenuID).Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Exec("DELETE FROM sys_role_menus WHERE menu_id IN ?", legacyPlaygroundIDs).Error; err != nil {
+			return err
+		}
+		if err := tx.Unscoped().Where("id IN ?", legacyPlaygroundIDs).Delete(&entity.Menu{}).Error; err != nil {
+			return err
+		}
+	}
+
 	// 超管角色强制保持 ScopeAll，未知历史数据范围回填为 ScopeSelf
 	if err := tx.Model(&entity.Role{}).
 		Where("(id = ? OR code = ?) AND data_scope <> ?", 1, "admin", datascope.ScopeAll).

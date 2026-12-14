@@ -1,36 +1,9 @@
 import request from "../request";
 
-export interface DashboardTrendRes {
-	date: string;
-	count: number;
-	logins: number;
-	operations: number;
-	failures: number;
-}
-
 export interface DashboardHeartbeatRes {
 	hour: string;
 	total: number;
 	failed: number;
-}
-
-export interface DashboardModuleRes {
-	module: string;
-	count: number;
-}
-
-export interface DashboardActivityRes {
-	id: number;
-	operator: string;
-	action: string;
-	createdAt: string;
-}
-
-export interface DashboardStatsRes {
-	userTotal: number;
-	roleTotal: number;
-	menuTotal: number;
-	dictTotal: number;
 }
 
 export interface DashboardHealthRes {
@@ -42,11 +15,7 @@ export interface DashboardHealthRes {
 }
 
 export interface DashboardRes {
-	stats: DashboardStatsRes;
-	trends: DashboardTrendRes[];
 	heartbeats: DashboardHeartbeatRes[];
-	modules: DashboardModuleRes[];
-	activities: DashboardActivityRes[];
 	health: DashboardHealthRes;
 }
 

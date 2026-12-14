@@ -223,3 +223,86 @@ func TestAnthropicAndGeminiTrueStreamingAndToolMerge(t *testing.T) {
 		t.Fatalf("unexpected gemini stream result: reason=%q text=%q res=%+v", gemReason.String(), gemText.String(), gemRes)
 	}
 }
+
+func TestDefaultPresetsAndListModels(t *testing.T) {
+	presets := DefaultPresets()
+	if len(presets) < 15 {
+		t.Fatalf("expected >= 15 presets, got %d", len(presets))
+	}
+	seenIDs := map[string]bool{}
+	for _, p := range presets {
+		if seenIDs[p.ID] {
+			t.Fatalf("duplicate preset id: %s", p.ID)
+		}
+		seenIDs[p.ID] = true
+		if p.ID != "custom" && p.BaseURL == "" {
+			t.Fatalf("preset %s missing base_url", p.ID)
+		}
+	}
+	for _, required := range []string{"deepseek", "dashscope", "volcengine", "moonshot", "zhipu", "openai", "anthropic", "gemini", "ollama"} {
+		if !seenIDs[required] {
+			t.Fatalf("missing required preset %s", required)
+		}
+	}
+
+	// OpenAI / 兼容协议 ListModels
+	openAISrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/models" || r.Header.Get("Authorization") != "Bearer sk-test" {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{
+				{"id": "deepseek-reasoner"},
+				{"id": "deepseek-chat"},
+				{"id": "deepseek-chat"},
+			},
+		})
+	}))
+	defer openAISrv.Close()
+
+	oClient, _ := NewClient(Config{ProviderType: TypeOpenAI, BaseURL: openAISrv.URL, APIKey: "sk-test"})
+	oModels, err := oClient.ListModels(context.Background())
+	if err != nil || strings.Join(oModels, ",") != "deepseek-chat,deepseek-reasoner" {
+		t.Fatalf("unexpected openai ListModels: %v err=%v", oModels, err)
+	}
+
+	// Anthropic ListModels
+	anthSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" || r.Header.Get("x-api-key") != "ant-key" {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]any{{"id": "claude-sonnet-4-20250514"}},
+		})
+	}))
+	defer anthSrv.Close()
+
+	aClient, _ := NewClient(Config{ProviderType: TypeAnthropic, BaseURL: anthSrv.URL, APIKey: "ant-key"})
+	aModels, err := aClient.ListModels(context.Background())
+	if err != nil || len(aModels) != 1 || aModels[0] != "claude-sonnet-4-20250514" {
+		t.Fatalf("unexpected anthropic ListModels: %v err=%v", aModels, err)
+	}
+
+	// Gemini ListModels (仅保留支持 generateContent 且剥离 models/ 前缀)
+	gemSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/models" || r.URL.Query().Get("key") != "gem-key" {
+			http.Error(w, "bad key", http.StatusUnauthorized)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"models": []map[string]any{
+				{"name": "models/gemini-2.5-flash", "supportedGenerationMethods": []string{"generateContent"}},
+				{"name": "models/embedding-001", "supportedGenerationMethods": []string{"embedContent"}},
+			},
+		})
+	}))
+	defer gemSrv.Close()
+
+	gClient, _ := NewClient(Config{ProviderType: TypeGemini, BaseURL: gemSrv.URL, APIKey: "gem-key"})
+	gModels, err := gClient.ListModels(context.Background())
+	if err != nil || len(gModels) != 1 || gModels[0] != "gemini-2.5-flash" {
+		t.Fatalf("unexpected gemini ListModels: %v err=%v", gModels, err)
+	}
+}

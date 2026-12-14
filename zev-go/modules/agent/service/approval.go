@@ -22,7 +22,8 @@ const defaultApprovalTTL = 10 * time.Minute
 // ApprovalService 负责高危工具审批单的持久化、pkg/noticehub 实时提醒推送与挂起协程唤醒
 type ApprovalService struct {
 	*crud.BaseService[entity.AgentApproval]
-	broker *agentrt.ApprovalBroker
+	broker       *agentrt.ApprovalBroker
+	telemetryHub *agentrt.TelemetryHub
 }
 
 func NewApprovalService(db *gorm.DB, broker *agentrt.ApprovalBroker) *ApprovalService {
@@ -30,6 +31,11 @@ func NewApprovalService(db *gorm.DB, broker *agentrt.ApprovalBroker) *ApprovalSe
 		BaseService: crud.NewBaseService[entity.AgentApproval](db),
 		broker:      broker,
 	}
+}
+
+// SetTelemetryHub 注入 3D 态势实时遥测总线
+func (s *ApprovalService) SetTelemetryHub(hub *agentrt.TelemetryHub) {
+	s.telemetryHub = hub
 }
 
 func (s *ApprovalService) Broker() *agentrt.ApprovalBroker {
@@ -79,8 +85,21 @@ func (s *ApprovalService) CreateAndNotify(
 			Type:        2,
 			Level:       2,
 			Sender:      "Agent 护栏",
-			Link:        fmt.Sprintf("/agent/playground?approvalId=%d", row.ID),
+			Link:        fmt.Sprintf("/ai-chat?approvalId=%d", row.ID),
 			PublishedAt: now,
+		})
+	}
+	if s.telemetryHub != nil {
+		s.telemetryHub.Publish(row.DeptID, row.CreatedBy, agentrt.TelemetryEvent{
+			EventType: "approval_required",
+			RunID:     row.RunID,
+			AgentID:   row.AgentID,
+			AgentName: row.AgentName,
+			NodeID:    "guard",
+			Channel:   "error",
+			Status:    "waiting_approval",
+			Summary:   toolName,
+			Timestamp: now,
 		})
 	}
 
@@ -174,6 +193,19 @@ func (s *ApprovalService) Decide(id uint, req dto.ApprovalDecideReq, approverID 
 			Approved:   req.Approved,
 			Approver:   approverName,
 			Comment:    row.DecisionComment,
+		})
+	}
+	if s.telemetryHub != nil {
+		s.telemetryHub.Publish(row.DeptID, row.CreatedBy, agentrt.TelemetryEvent{
+			EventType: "approval_resolved",
+			RunID:     row.RunID,
+			AgentID:   row.AgentID,
+			AgentName: row.AgentName,
+			NodeID:    "guard",
+			Channel:   "event",
+			Status:    row.Status,
+			Summary:   row.ToolName,
+			Timestamp: now,
 		})
 	}
 

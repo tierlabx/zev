@@ -170,3 +170,37 @@ func (c *ProviderController) Ping(ctx *gin.Context) {
 	}
 	response.SuccessData(res, ctx)
 }
+
+// Presets 获取内置国内外主流大模型厂商预设目录
+// @Summary 获取厂商预设目录
+// @Tags 智能体中心-模型网关
+// @Produce json
+// @Security Bearer
+// @Success 200 {object} response.Response{data=[]dto.ProviderPresetRes} "成功"
+// @Router /api/agent/provider/presets [get]
+func (c *ProviderController) Presets(ctx *gin.Context) {
+	response.SuccessData(c.providerSvc.Presets(), ctx)
+}
+
+// FetchModels 从模型网关远端端点实时拉取可用模型列表
+// @Summary 拉取远端模型列表
+// @Tags 智能体中心-模型网关
+// @Accept json
+// @Produce json
+// @Security Bearer
+// @Param data body dto.ProviderFetchModelsReq true "拉取参数"
+// @Success 200 {object} response.Response{data=dto.ProviderFetchModelsRes} "成功"
+// @Router /api/agent/provider/fetch-models [post]
+func (c *ProviderController) FetchModels(ctx *gin.Context) {
+	var req dto.ProviderFetchModelsReq
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.FailMessage("参数校验失败: "+err.Error(), ctx)
+		return
+	}
+	res, err := c.providerSvc.FetchModels(ctx.Request.Context(), req, middleware.GetDataScope(ctx))
+	if err != nil {
+		response.FailMessage("拉取模型列表失败: "+err.Error(), ctx)
+		return
+	}
+	response.SuccessData(res, ctx)
+}

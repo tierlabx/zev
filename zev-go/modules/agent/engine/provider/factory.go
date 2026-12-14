@@ -162,6 +162,10 @@ func (r *resilientClient) Ping(ctx context.Context, model string) (int64, error)
 	return r.inner.Ping(ctx, model)
 }
 
+func (r *resilientClient) ListModels(ctx context.Context) ([]string, error) {
+	return r.inner.ListModels(ctx)
+}
+
 // NewClient 根据供应商类型构造统一客户端，并自动包装指数退避重试与熔断器
 func NewClient(cfg Config) (Client, error) {
 	var inner Client

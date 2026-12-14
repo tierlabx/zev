@@ -1,5 +1,5 @@
 import { Navigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MenuItem } from "@/api/interface/system/user";
 import { getUserInfoApi } from "@/api/system/auth";
 import { UploadFloatingTray } from "@/components/storage";
@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n";
 import { scheduleIdleRoutePreload } from "@/router/components";
 import { clearSessionAndRedirectToLogin, invalidateRouter, syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
+import { useLayoutStore } from "@/store/layout";
 import { Header } from "./header";
 import { Main } from "./main";
 import { Sidebar } from "./sidebar";
@@ -25,16 +26,38 @@ function collectMenuComponentKeys(items: MenuItem[]): string[] {
 	return keys;
 }
 
+function menuSignature(items: MenuItem[]): string {
+	return JSON.stringify(
+		items.map((m) => [m.ID, m.path, m.component, m.perms, m.children ? menuSignature(m.children) : ""]),
+	);
+}
+
 export default function DashboardLayout() {
 	const { t } = useI18n();
 	const token = useUserStore((state) => state.token);
 	const userInfo = useUserStore((state) => state.userInfo);
 	const menus = useUserStore((state) => state.menus);
 	const setUserInfo = useUserStore((state) => state.setUserInfo);
+	const immersive = useLayoutStore((state) => state.immersive);
+	const setImmersive = useLayoutStore((state) => state.setImmersive);
+
 	const [loading, setLoading] = useState(false);
-	const isNavigatingToLogin = useRouterState({
-		select: (s) => s.location.pathname === "/login" || s.resolvedLocation?.pathname === "/login",
+	const syncedTokenRef = useRef<string | null>(null);
+
+	const currentPath = useRouterState({
+		select: (s) => s.location.pathname,
 	});
+	const resolvedPath = useRouterState({
+		select: (s) => s.resolvedLocation?.pathname,
+	});
+	const isNavigatingToLogin = currentPath === "/login" || resolvedPath === "/login";
+
+	// 离开仪表盘时自动退出沉浸全屏，防止切换其他业务页被隐藏壳子困住
+	useEffect(() => {
+		if (immersive && currentPath !== "/dashboard" && currentPath !== "/") {
+			setImmersive(false);
+		}
+	}, [immersive, currentPath, setImmersive]);
 
 	// 空闲时段静默预热所有已授权菜单路由分包，确保点击任意菜单即时播放 iris 切页动画
 	useEffect(() => {
@@ -42,37 +65,48 @@ export default function DashboardLayout() {
 		return scheduleIdleRoutePreload(collectMenuComponentKeys(menus));
 	}, [userInfo, menus]);
 
+	// 每次挂载或 token 变化时向服务端校验并同步最新菜单与权限，防止清库重建后仍读 localStorage 旧菜单缓存
 	useEffect(() => {
-		// 有 token 但没有 userInfo（如持久化数据不完整），自动获取
-		if (token && !userInfo && !loading) {
-			setLoading(true);
-			// 记录获取前的 menus 状态
-			const hadMenus = useUserStore.getState().menus.length > 0;
-			getUserInfoApi()
-				.then((info) => {
-					setUserInfo(info);
-					// 如果之前 menus 为空但现在有数据，运行时重建路由树并重新校验当前路由
-					if (!hadMenus && info.menus?.length > 0) {
-						syncRouterRoutes(info.menus);
-						void invalidateRouter();
-					}
-				})
-				.catch(() => {
-					// 获取用户信息失败（token 过期等），清除登录状态并跳转登录页
-					clearSessionAndRedirectToLogin();
-				})
-				.finally(() => {
-					setLoading(false);
-				});
+		if (!token) {
+			syncedTokenRef.current = null;
+			return;
 		}
-	}, [token, userInfo, loading, setUserInfo]);
+		if (syncedTokenRef.current === token) return;
+		syncedTokenRef.current = token;
+
+		const needBlockingSpinner = !useUserStore.getState().userInfo;
+		if (needBlockingSpinner) {
+			setLoading(true);
+		}
+		const prevSig = menuSignature(useUserStore.getState().menus);
+
+		getUserInfoApi()
+			.then((info) => {
+				setUserInfo(info);
+				const nextMenus = info.menus || [];
+				if (prevSig !== menuSignature(nextMenus)) {
+					syncRouterRoutes(nextMenus);
+					void invalidateRouter();
+				}
+			})
+			.catch(() => {
+				if (needBlockingSpinner) {
+					clearSessionAndRedirectToLogin();
+				}
+			})
+			.finally(() => {
+				if (needBlockingSpinner) {
+					setLoading(false);
+				}
+			});
+	}, [token, setUserInfo]);
 
 	if (!token) {
 		return isNavigatingToLogin ? null : <Navigate to="/login" replace />;
 	}
 
-	// 正在获取用户信息时显示加载状态
-	if (!userInfo) {
+	// 仅在本地无任何用户信息缓存且正在拉取时显示加载态
+	if (!userInfo || loading) {
 		return (
 			<div className="flex h-screen w-full items-center justify-center bg-background">
 				<div className="flex flex-col items-center gap-3">
@@ -85,13 +119,13 @@ export default function DashboardLayout() {
 
 	return (
 		<div className="flex h-screen w-full overflow-hidden bg-background">
-			<Sidebar />
+			{!immersive ? <Sidebar /> : null}
 			<div className="flex-1 flex flex-col min-w-0 bg-background">
-				<Header />
-				<TagsView />
+				{!immersive ? <Header /> : null}
+				{!immersive ? <TagsView /> : null}
 				<Main />
 			</div>
-			<UploadFloatingTray />
+			{!immersive ? <UploadFloatingTray /> : null}
 		</div>
 	);
 }

@@ -20,7 +20,8 @@ import {
 	MessageScrollerProvider,
 	MessageScrollerViewport,
 } from "@zev/ui/components/message-scroller";
-import { Bot, ChevronDown, PanelLeft, Plus } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@zev/ui/components/sheet";
+import { Bot, ChevronDown, PanelLeft, Plus, ShieldAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -28,11 +29,14 @@ import {
 	type AgentChatMessage,
 	cancelAgentRun,
 	getAgentOptions,
+	getApprovalList,
 	type RunStreamEvent,
 	streamAgentRun,
 } from "@/api/agent";
+import { ApprovalActionCard } from "@/components/agent/ApprovalActionCard";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useI18n } from "@/i18n";
+import { TraceWaterfallSheet } from "@/pages/agent/traces/components/TraceWaterfallSheet";
 import { useUserStore } from "@/store";
 import { useAgentChatStore } from "@/store/agent-chat";
 import { getAvatarInitials } from "@/utils/avatar";
@@ -66,12 +70,45 @@ export default function AiChatPage() {
 	const [input, setInput] = useState("");
 	const [isStreaming, setIsStreaming] = useState(false);
 	const [activeRunId, setActiveRunId] = useState<number | null>(null);
+	const [approvalSheetOpen, setApprovalSheetOpen] = useState(false);
+	const [highlightedApprovalId, setHighlightedApprovalId] = useState<number | null>(null);
+	const [traceRunId, setTraceRunId] = useState<number | null>(null);
+	const [traceOpen, setTraceOpen] = useState(false);
 	const abortRef = useRef<AbortController | null>(null);
+	const handledQueryRef = useRef(false);
 
 	const { data: agents = [] } = useQuery({
 		queryKey: ["agentOptions"],
 		queryFn: getAgentOptions,
 	});
+
+	const { data: pendingApprovals } = useQuery({
+		queryKey: ["agentPendingApprovals"],
+		queryFn: () => getApprovalList({ page: 1, pageSize: 20, status: "pending" }),
+		refetchInterval: 8000,
+	});
+
+	// 解析 URL 查询参数 ?agentId= 与 ?approvalId=（支持从智能体编排调试或通知中心直达）
+	useEffect(() => {
+		if (handledQueryRef.current || agents.length === 0) return;
+		const params = new URLSearchParams(window.location.search);
+		const urlApprovalId = Number(params.get("approvalId"));
+		const urlAgentId = Number(params.get("agentId"));
+
+		if (urlApprovalId > 0) {
+			setHighlightedApprovalId(urlApprovalId);
+			setApprovalSheetOpen(true);
+		}
+		if (urlAgentId > 0 && agents.some((a) => a.id === urlAgentId)) {
+			handledQueryRef.current = true;
+			setSelectedAgentId(urlAgentId);
+			createSession(urlAgentId);
+			return;
+		}
+		if (urlApprovalId > 0) {
+			handledQueryRef.current = true;
+		}
+	}, [agents, createSession, setSelectedAgentId]);
 
 	// 自动初始化有效智能体（优先沿用当前会话绑定智能体，否则回退首个可用智能体）
 	useEffect(() => {
@@ -164,6 +201,7 @@ export default function AiChatPage() {
 		const onEvent = (evt: RunStreamEvent) => {
 			if (evt.run_id) {
 				setActiveRunId(evt.run_id);
+				mutateAssistant((turn) => (turn.runId === evt.run_id ? turn : { ...turn, runId: evt.run_id }));
 			}
 			switch (evt.type) {
 				case "reasoning":
@@ -441,17 +479,35 @@ export default function AiChatPage() {
 						</DropdownMenu>
 					</div>
 
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						className="h-8 gap-1.5"
-						disabled={isStreaming}
-						onClick={() => createSession(currentAgent?.id)}
-					>
-						<Plus className="size-3.5" />
-						<span className="hidden sm:inline">{t("aiChat.newChat")}</span>
-					</Button>
+					<div className="flex items-center gap-1.5">
+						<Button
+							type="button"
+							variant={(pendingApprovals?.total ?? 0) > 0 ? "outline" : "ghost"}
+							size="sm"
+							className="h-8 gap-1.5"
+							onClick={() => setApprovalSheetOpen(true)}
+						>
+							<ShieldAlert className="size-3.5" />
+							<span className="hidden sm:inline">{t("aiChat.pendingApprovalsBtn")}</span>
+							{(pendingApprovals?.total ?? 0) > 0 ? (
+								<Badge variant="destructive" className="h-4 px-1.5 text-[10px] tabular-nums">
+									{pendingApprovals?.total}
+								</Badge>
+							) : null}
+						</Button>
+
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="h-8 gap-1.5"
+							disabled={isStreaming}
+							onClick={() => createSession(currentAgent?.id)}
+						>
+							<Plus className="size-3.5" />
+							<span className="hidden sm:inline">{t("aiChat.newChat")}</span>
+						</Button>
+					</div>
 				</div>
 
 				{/* 中间消息流容器：由 shadcn MessageScroller 统一托管自动跟随与回底 */}
@@ -509,6 +565,10 @@ export default function AiChatPage() {
 												userNickname={userInfo?.nickname || userInfo?.username}
 												onRegenerate={turn.id === lastAssistantId ? () => void handleRegenerate() : undefined}
 												onApprovalDecided={handleApprovalDecided}
+												onOpenTrace={(id) => {
+													setTraceRunId(id);
+													setTraceOpen(true);
+												}}
 											/>
 										</MessageScrollerItem>
 									))
@@ -529,6 +589,33 @@ export default function AiChatPage() {
 					modelLabel={currentAgent ? `${currentAgent.name} · ${currentAgent.model}` : undefined}
 				/>
 			</div>
+
+			<Sheet open={approvalSheetOpen} onOpenChange={setApprovalSheetOpen}>
+				<SheetContent side="right" className="w-full sm:max-w-lg flex flex-col p-0 gap-0">
+					<SheetHeader className="border-b px-6 py-4 text-left">
+						<SheetTitle className="text-base">{t("aiChat.approvalDrawerTitle")}</SheetTitle>
+						<SheetDescription className="text-xs">{t("aiChat.approvalDrawerDesc")}</SheetDescription>
+					</SheetHeader>
+					<div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+						{(pendingApprovals?.list ?? []).length === 0 ? (
+							<div className="py-12 text-center text-xs text-muted-foreground">{t("aiChat.noPendingApprovals")}</div>
+						) : (
+							(pendingApprovals?.list ?? []).map((ap) => (
+								<ApprovalActionCard
+									key={ap.id}
+									approval={ap}
+									highlighted={ap.id === highlightedApprovalId}
+									onDecided={() => {
+										queryClient.invalidateQueries({ queryKey: ["agentPendingApprovals"] });
+									}}
+								/>
+							))
+						)}
+					</div>
+				</SheetContent>
+			</Sheet>
+
+			<TraceWaterfallSheet open={traceOpen} onOpenChange={setTraceOpen} runId={traceRunId} />
 
 			<ConfirmDialog />
 		</div>

@@ -15,6 +15,7 @@ export interface ChatGuardrailNote {
 
 export interface ChatTurn {
 	id: string;
+	runId?: number;
 	role: "user" | "assistant";
 	content: string;
 	reasoning: string;

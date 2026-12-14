@@ -16,6 +16,9 @@ func (s *stubJudge) ChatStream(ctx context.Context, req provider.ChatRequest, _ 
 	return s.Chat(ctx, req)
 }
 func (s *stubJudge) Ping(_ context.Context, _ string) (int64, error) { return 1, nil }
+func (s *stubJudge) ListModels(_ context.Context) ([]string, error) {
+	return []string{"judge-model"}, nil
+}
 
 func TestEvaluateDeterministicAndJudge(t *testing.T) {
 	spec := CaseSpec{
