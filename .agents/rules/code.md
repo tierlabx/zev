@@ -28,7 +28,8 @@ trigger: always_on
 ### 组件、动效与背景工程约束
 - **视觉与动效遵循 `DESIGN.md`**：配色、材质、动效节奏与氛围动效规范均以根目录 [DESIGN.md](../../DESIGN.md) 为准。
 - **页面过渡与全屏沉浸红线**：
-  - `PageTransition` 的 `viewTransitionName` 会建立新的包含块，**严禁**子页面依赖 `fixed inset-0` 实现跨壳全屏遮罩——仪表盘 `/dashboard` 全屏沉浸态必须通过 `store/layout.ts` 在 `DashboardLayout` 层隐藏导航壳子并联动浏览器原生 Fullscreen；`::view-transition*` 伪元素须保留 `pointer-events: none` 防止切页过渡期点击穿透。
+  - `PageTransition` 的 `viewTransitionName` 会建立新的包含块，**严禁**子页面依赖 `fixed inset-0` 实现跨壳全屏遮罩——仪表盘 `/dashboard` 全屏沉浸态必须通过 `store/layout.ts` 在 `DashboardLayout` 层隐藏导航壳子并联动浏览器原生 Fullscreen。
+  - **切页过渡防吞点击与异常兜底**：在路由切页期间必须通过 `:root[data-page-transition]{view-transition-name:none}` 将根文档移出快照捕获，并保留 `:root[data-page-transition]::view-transition*{pointer-events:none}`（不影响非路由的 `ThemeToggler`），防止切页期间侧栏/顶栏点击落到 `<html>` 导致需要点两下；侧栏高亮滑块（`Highlight`）与选中背板须设 `pointer-events-none`；`transition.finished` 须尾接 `.catch(() => {})` 且 `document.hidden` 时跳过动画调度。
   - `/dashboard` 已移除经典视图，在 `layouts/dashboard/main.tsx` 去除内边距直融 3D 实时 AI 态势台。
 - **Animate UI 防踩坑**：
   - 交互图标优先用 `@zev/ui/components/animate-ui/icons/*` + `<AnimateIcon animateOnHover asChild>`；若父级已是 Radix `Trigger asChild`，必须把 `<AnimateIcon animateOnHover>` 置于触发按钮内部，避免双层 `asChild` 冲突。
@@ -38,6 +39,8 @@ trigger: always_on
   - 虚拟滚动表格（`ZevTable`）行内严禁加进场动画或动画图标，保证 60FPS 滚动。
   - **登录页（`Login.tsx`）固定保留基于 Three.js WebGL 的 3D 黑白锦鲤水池 `ShaderKoiBackground`**（`React.lazy` 异步分包 + `StaticKoiFallback` 降级），禁止替换为其他背景或增加背景切换控件。
   - 侧边栏等氛围微动效（如 `SidebarFireworksBackground`）与 3D 沙盘须尊重 `useShouldReduceMotion` 并在失焦/离屏时暂停绘制。
+  - **rAF 零回流与减动效真休眠**：`requestAnimationFrame` 帧循环（如 3D 沙盘铭牌投影、2.5D 头像物理步进）严禁每帧同步读取 `offsetWidth`/`offsetHeight`/`getBoundingClientRect`，须改用 `ResizeObserver` 或脏标记节流缓存尺寸并在写 `style` 前做变更阈值校验；`prefers-reduced-motion` 分支下的停帧判停目标必须与降级赋值目标严格一致，确保首帧休眠（0 Layout）。
+  - **首屏分包与按需预热**：`en-US` 词典由 `src/i18n/index.ts` 动态按需加载，严禁在业务组件静态导入 `@/locales/en-US`；空闲路由预热仅限轻量高频入口（避开 Recharts 等重型图表页），其余菜单走侧栏悬停/聚焦按需预热；Vite 8 通过 `build.rolldownOptions.output.codeSplitting` 合并 `lucide-react` 等碎片依赖，保持 `three`/`recharts` 独立懒加载。
 - **图表、命令面板与 Storybook**：
   - 图表统一用 `@zev/ui/components/chart`（Recharts v3 封装），禁止执行 `shadcn add chart`；遥测组件优先复用 `@zev/ui/components/{tracker,bar-list,delta-badge}`。
   - 全局命令面板（`⌘K`/`Ctrl+K`）集中维护在 `layouts/dashboard/components/global-search.tsx`。
