@@ -129,27 +129,27 @@ const request = {
 	get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T> {
 		// 若调用方显式传入 AbortSignal，则不共享 Promise，交由调用方控制生命周期
 		if (config?.signal) {
-			return service.get(url, config);
+			return service.get<unknown, T>(url, config);
 		}
 		const key = buildRequestKey(url, config);
 		const existing = inflightGetRequests.get(key);
 		if (existing) {
 			return existing as Promise<T>;
 		}
-		const promise = service.get(url, config).finally(() => {
+		const promise = service.get<unknown, T>(url, config).finally(() => {
 			inflightGetRequests.delete(key);
 		});
 		inflightGetRequests.set(key, promise);
-		return promise as Promise<T>;
+		return promise;
 	},
 	post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
-		return service.post(url, data, config);
+		return service.post<unknown, T>(url, data, config);
 	},
 	put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
-		return service.put(url, data, config);
+		return service.put<unknown, T>(url, data, config);
 	},
 	delete<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T> {
-		return service.delete(url, config);
+		return service.delete<unknown, T>(url, config);
 	},
 };
 

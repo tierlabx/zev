@@ -134,7 +134,7 @@ export function SidebarOnlineUsers({ collapsed, dark = false, maxVisible = 5 }: 
 									>
 										<BotAvatar
 											size={24}
-											track="none"
+											track="hover"
 											breathing={false}
 											blink="off"
 											src={user.avatar || undefined}
@@ -181,7 +181,7 @@ export function SidebarOnlineUsers({ collapsed, dark = false, maxVisible = 5 }: 
 								<div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted/80 ring-1 ring-border/70">
 									<BotAvatar
 										size={24}
-										track="none"
+										track="hover"
 										breathing={false}
 										blink="off"
 										src={user.avatar || undefined}

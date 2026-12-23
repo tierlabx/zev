@@ -29,6 +29,13 @@ if [ -n "$js_files" ]; then
   echo "$js_files" | xargs git add
 fi
 
+# 2.5 前端 TypeScript 类型检查（仅当暂存区包含前端 TS/配置改动时触发）
+ts_files=$(echo "$staged_files" | grep -E '^zev-web/.*(\.(ts|tsx)|tsconfig.*\.json|package\.json)$' || true)
+if [ -n "$ts_files" ]; then
+  echo "🔍 Typechecking Frontend..."
+  (cd zev-web && pnpm run typecheck) || exit 1
+fi
+
 # 3. 运行仓库级机械化架构守卫
 if command -v node >/dev/null 2>&1 && [ -f "scripts/harness/cli.mjs" ]; then
   echo "🛡️ Running ZEV Harness quick checks..."

@@ -134,7 +134,7 @@ export function registerSystemHandlers(router: MockRouter) {
 			sort: Number(p.sort ?? 10),
 			status: Number(p.status ?? 0),
 			data_scope: 5,
-			remark: String(p.remark ?? ""),
+			desc: String(p.desc ?? p.remark ?? ""),
 			menu_ids: [1],
 			dept_ids: [],
 		};
@@ -150,7 +150,7 @@ export function registerSystemHandlers(router: MockRouter) {
 			if (p.name !== undefined) role.name = String(p.name);
 			if (p.code !== undefined) role.code = String(p.code);
 			if (p.status !== undefined) role.status = Number(p.status);
-			if (p.remark !== undefined) role.remark = String(p.remark);
+			if (p.desc !== undefined || p.remark !== undefined) role.desc = String(p.desc ?? p.remark ?? "");
 		}
 		return role ?? null;
 	});

@@ -143,14 +143,14 @@ export default function UserManagement() {
 			await Promise.all(
 				targets.map((u) =>
 					updateUser({
-						id: u.ID,
+						ID: u.ID,
 						username: u.username,
 						nickname: u.nickname,
 						email: u.email,
 						avatar: u.avatar,
 						dept_id: u.dept_id,
 						role_id: u.role_id,
-						role_ids: u.role_ids,
+						role_ids: u.role_ids ?? (u.role_id > 0 ? [u.role_id] : []),
 						status,
 					}),
 				),

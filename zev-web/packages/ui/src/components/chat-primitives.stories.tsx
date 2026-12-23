@@ -30,7 +30,7 @@ export const ConversationAndCode: Story = {
 			<MessageGroup>
 				<Message align="end">
 					<MessageContent>
-						<BubbleGroup align="end">
+						<BubbleGroup>
 							<Bubble variant="default">
 								<BubbleContent>帮我查一下在线成员接口是否需要权限？</BubbleContent>
 							</Bubble>
@@ -44,7 +44,7 @@ export const ConversationAndCode: Story = {
 					</MessageAvatar>
 					<MessageContent>
 						<MessageHeader>Zev Assistant</MessageHeader>
-						<BubbleGroup align="start">
+						<BubbleGroup>
 							<Bubble variant="muted">
 								<BubbleContent>不需要 RBAC 权限，只要通过登录鉴权即可调用。</BubbleContent>
 							</Bubble>
@@ -53,7 +53,7 @@ export const ConversationAndCode: Story = {
 							<CodeBlockHeader>
 								<CodeBlockTitle>init.go</CodeBlockTitle>
 								<CodeBlockActions>
-									<CodeBlockCopyButton code='userGroup.GET("/online", userController.OnlineUsers)' />
+									<CodeBlockCopyButton value='userGroup.GET("/online", userController.OnlineUsers)' />
 								</CodeBlockActions>
 							</CodeBlockHeader>
 							<CodeBlockContent>
