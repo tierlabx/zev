@@ -1,10 +1,18 @@
-import { motion } from "motion/react";
 import { useEffect, useRef } from "react";
+import jiangnanBoatUrl from "@/assets/locale-stage/jiangnan-boat.webp";
+import jiangnanLandmarkUrl from "@/assets/locale-stage/jiangnan-landmark.webp";
+import londonBusUrl from "@/assets/locale-stage/london-bus.webp";
+import londonLandmarkUrl from "@/assets/locale-stage/london-landmark.webp";
 import type { Locale } from "@/store/locale";
 
 export interface CityPalette {
-	skyDay: readonly [string, string, string];
-	skyNight: readonly [string, string, string];
+	skyDayBase: string;
+	skyNightTop: string;
+	skyNightBottom: string;
+	dayWashA: readonly [number, number, number, number];
+	dayWashB: readonly [number, number, number, number];
+	waterDay: readonly [number, number, number, number];
+	waterNight: readonly [number, number, number, number];
 	accentDay: string;
 	accentNight: string;
 	horizonDay: string;
@@ -13,33 +21,63 @@ export interface CityPalette {
 
 export const CITY_PALETTES: Record<Locale, CityPalette> = {
 	"zh-CN": {
-		skyDay: ["#dbe9e4", "#ecf3f0", "#f8faf9"],
-		skyNight: ["#122429", "#0f1c22", "#0a1317"],
-		accentDay: "#5b8577",
+		skyDayBase: "#fbfcfa",
+		skyNightTop: "#0e1d22",
+		skyNightBottom: "#142930",
+		dayWashA: [174, 214, 200, 0.34],
+		dayWashB: [246, 224, 192, 0.3],
+		waterDay: [154, 194, 186, 0.34],
+		waterNight: [18, 40, 48, 0.62],
+		accentDay: "#4c8070",
 		accentNight: "#f2c879",
 		horizonDay:
-			"linear-gradient(90deg, transparent 0%, rgba(91,133,119,0.5) 28%, rgba(91,133,119,0.8) 72%, transparent 100%)",
+			"linear-gradient(90deg, rgba(154,194,186,0.1) 0%, rgba(114,158,146,0.44) 42%, rgba(114,158,146,0.56) 78%, rgba(154,194,186,0.14) 100%)",
 		horizonNight:
-			"linear-gradient(90deg, transparent 0%, rgba(242,200,121,0.38) 32%, rgba(242,200,121,0.88) 74%, transparent 100%)",
+			"linear-gradient(90deg, rgba(242,200,121,0.08) 0%, rgba(242,200,121,0.34) 40%, rgba(242,200,121,0.62) 78%, rgba(242,200,121,0.12) 100%)",
 	},
 	"en-US": {
-		skyDay: ["#d1dfee", "#e7eef6", "#f6f9fc"],
-		skyNight: ["#111c32", "#0d1628", "#090f1d"],
-		accentDay: "#527194",
+		skyDayBase: "#fafcff",
+		skyNightTop: "#0c1526",
+		skyNightBottom: "#15233d",
+		dayWashA: [172, 194, 220, 0.38],
+		dayWashB: [208, 219, 232, 0.24],
+		waterDay: [152, 182, 210, 0.32],
+		waterNight: [16, 28, 52, 0.65],
+		accentDay: "#c83b32",
 		accentNight: "#f3c778",
 		horizonDay:
-			"linear-gradient(90deg, transparent 0%, rgba(82,113,148,0.48) 28%, rgba(82,113,148,0.82) 72%, transparent 100%)",
+			"linear-gradient(90deg, rgba(136,164,194,0.1) 0%, rgba(110,140,174,0.42) 42%, rgba(110,140,174,0.56) 78%, rgba(136,164,194,0.14) 100%)",
 		horizonNight:
-			"linear-gradient(90deg, transparent 0%, rgba(122,165,224,0.42) 28%, rgba(243,199,120,0.88) 74%, transparent 100%)",
+			"linear-gradient(90deg, rgba(122,165,224,0.1) 0%, rgba(243,199,120,0.34) 42%, rgba(243,199,120,0.62) 78%, rgba(122,165,224,0.12) 100%)",
 	},
 };
+
+function clamp01(v: number): number {
+	return v < 0 ? 0 : v > 1 ? 1 : v;
+}
 
 function lerp(a: number, b: number, t: number): number {
 	return a + (b - a) * t;
 }
 
 function easeOutCubic(t: number): number {
-	return 1 - (1 - t) ** 3;
+	const u = 1 - clamp01(t);
+	return 1 - u * u * u;
+}
+
+/** 轻微欠阻尼弹簧收敛曲线，复刻参考卡片切城时的物理落位质感 */
+function springSettle(t: number): number {
+	if (t <= 0) return 0;
+	if (t >= 1) return 1;
+	return 1 - Math.exp(-6.4 * t) * Math.cos(5.2 * t);
+}
+
+/** 先加速冲出、随后丝滑减速的入场缓动曲线（速度峰值在 ~22% 处，结尾无缝衔接慢速巡航） */
+function easeSurgeOut(u: number): number {
+	const x = clamp01(u);
+	const accel = x * x * (3 - 2 * x);
+	const decel = 1 - (1 - x) ** 4;
+	return lerp(accel, decel, Math.min(1, x * 1.65));
 }
 
 function parseHexRgb(hex: string): [number, number, number] {
@@ -48,13 +86,8 @@ function parseHexRgb(hex: string): [number, number, number] {
 	return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
-function mixHex(a: string, b: string, t: number): string {
-	const [r1, g1, b1] = parseHexRgb(a);
-	const [r2, g2, b2] = parseHexRgb(b);
-	const r = Math.round(lerp(r1, r2, t));
-	const g = Math.round(lerp(g1, g2, t));
-	const bl = Math.round(lerp(b1, b2, t));
-	return `rgb(${r}, ${g}, ${bl})`;
+function mixRgb(a: readonly [number, number, number], b: readonly [number, number, number], t: number): string {
+	return `rgb(${Math.round(lerp(a[0], b[0], t))}, ${Math.round(lerp(a[1], b[1], t))}, ${Math.round(lerp(a[2], b[2], t))})`;
 }
 
 interface StarParticle {
@@ -92,38 +125,29 @@ interface PetalParticle {
 	phase: number;
 }
 
-interface CloudBlob {
-	x: number;
-	y: number;
-	rx: number;
-	ry: number;
-	speed: number;
-	alpha: number;
-}
-
 const STARS: StarParticle[] = [
-	{ x: 0.34, y: 0.14, r: 1.2, phase: 0.2, speed: 1.9 },
-	{ x: 0.42, y: 0.22, r: 0.9, phase: 1.1, speed: 2.3 },
-	{ x: 0.49, y: 0.11, r: 1.4, phase: 2.4, speed: 1.6 },
-	{ x: 0.56, y: 0.28, r: 1.0, phase: 0.8, speed: 2.6 },
-	{ x: 0.62, y: 0.12, r: 1.3, phase: 3.1, speed: 1.8 },
-	{ x: 0.69, y: 0.19, r: 0.85, phase: 4.0, speed: 2.1 },
-	{ x: 0.76, y: 0.1, r: 1.5, phase: 1.7, speed: 1.5 },
-	{ x: 0.83, y: 0.21, r: 1.0, phase: 2.9, speed: 2.4 },
-	{ x: 0.89, y: 0.14, r: 1.2, phase: 0.5, speed: 2.0 },
-	{ x: 0.94, y: 0.26, r: 0.95, phase: 3.8, speed: 2.2 },
-	{ x: 0.73, y: 0.33, r: 0.8, phase: 5.1, speed: 2.7 },
-	{ x: 0.86, y: 0.31, r: 1.1, phase: 1.3, speed: 1.7 },
+	{ x: 0.36, y: 0.14, r: 1.15, phase: 0.2, speed: 1.9 },
+	{ x: 0.44, y: 0.22, r: 0.85, phase: 1.1, speed: 2.3 },
+	{ x: 0.51, y: 0.11, r: 1.35, phase: 2.4, speed: 1.6 },
+	{ x: 0.58, y: 0.27, r: 0.95, phase: 0.8, speed: 2.6 },
+	{ x: 0.64, y: 0.12, r: 1.25, phase: 3.1, speed: 1.8 },
+	{ x: 0.71, y: 0.19, r: 0.85, phase: 4.0, speed: 2.1 },
+	{ x: 0.78, y: 0.1, r: 1.4, phase: 1.7, speed: 1.5 },
+	{ x: 0.85, y: 0.2, r: 0.95, phase: 2.9, speed: 2.4 },
+	{ x: 0.91, y: 0.14, r: 1.15, phase: 0.5, speed: 2.0 },
+	{ x: 0.95, y: 0.25, r: 0.9, phase: 3.8, speed: 2.2 },
 ];
 
-const CLOUDS: CloudBlob[] = [
-	{ x: 0.38, y: 0.26, rx: 46, ry: 12, speed: 4.5, alpha: 0.55 },
-	{ x: 0.66, y: 0.18, rx: 58, ry: 14, speed: 3.2, alpha: 0.48 },
-	{ x: 0.88, y: 0.28, rx: 42, ry: 10, speed: 5.1, alpha: 0.42 },
-];
+const LANDMARK_MASK = "linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.48) 14%, rgba(0,0,0,1) 30%)";
 
-/** 基于 ResizeObserver 缓存尺寸的双 Canvas 引擎，零回流且支持离屏/减动效真休眠 */
-export function LocaleCityCanvasStage({
+/**
+ * 统一单 rAF 物理引擎驱动的 5 层景深水彩城市舞台：
+ * - 两个城市的 WebP 地标与前景载具常驻 DOM（零挂载/卸载卡顿、零图片重解码闪烁）
+ * - 切换语言时旧城退场与新城欠阻尼弹簧入场同时重叠进行（彻底消除 mode="wait" 空窗停顿）
+ * - 明暗模式切换采用径向暮色日蚀扫掠 + 精灵滤镜逐帧同步插值
+ * - 巴士车灯、乌篷船灯火倒影与精灵坐标在同一 rAF 帧内像素级锁死
+ */
+export function LocaleCityStage({
 	locale,
 	dark,
 	active,
@@ -134,66 +158,134 @@ export function LocaleCityCanvasStage({
 	active: boolean;
 	reduce: boolean;
 }) {
+	const stageRef = useRef<HTMLDivElement | null>(null);
 	const backRef = useRef<HTMLCanvasElement | null>(null);
 	const frontRef = useRef<HTMLCanvasElement | null>(null);
+
+	// 常驻 DOM 精灵引用（由 rAF 直接写 transform / opacity / filter，零 React 重渲染）
+	const zhLandmarkWrapRef = useRef<HTMLDivElement | null>(null);
+	const enLandmarkWrapRef = useRef<HTMLDivElement | null>(null);
+	const zhLandmarkImgRef = useRef<HTMLImageElement | null>(null);
+	const enLandmarkImgRef = useRef<HTMLImageElement | null>(null);
+	const zhBoatWrapRef = useRef<HTMLDivElement | null>(null);
+	const enBusWrapRef = useRef<HTMLDivElement | null>(null);
+	const zhBoatImgRef = useRef<HTMLImageElement | null>(null);
+	const enBusImgRef = useRef<HTMLImageElement | null>(null);
+
 	const sizeRef = useRef<{ w: number; h: number; dpr: number }>({ w: 424, h: 212, dpr: 1 });
 
-	const targetLocaleRef = useRef<Locale>(locale);
-	const prevLocaleRef = useRef<Locale>(locale);
-	const skyProgressRef = useRef(1);
-	const skyStartRef = useRef(0);
-
-	const targetNightRef = useRef(dark ? 1 : 0);
-	const nightProgressRef = useRef(dark ? 1 : 0);
+	// 动画状态机（支持随时中断、平滑衔接）
+	const stateRef = useRef({
+		currentLocale: locale,
+		prevLocale: locale,
+		cityT: 1, // 0 -> 1 (切城重叠过渡进度)
+		night: dark ? 1 : 0,
+		targetNight: dark ? 1 : 0,
+		eclipseT: 1, // 明暗切换径向日蚀扫掠进度
+		eclipseToDark: dark,
+		zhBoatElapsed: 0, // 切换至江南后的经过时间（触发先加速后减速入场）
+		enBusElapsed: 0, // 切换至伦敦后的经过时间（触发先加速后减速入场）
+		lastFilterKey: "",
+	});
 
 	const rainRef = useRef<RainParticle[]>([]);
 	const splashesRef = useRef<SplashParticle[]>([]);
 	const petalsRef = useRef<PetalParticle[]>([]);
 
 	useEffect(() => {
-		if (targetLocaleRef.current !== locale) {
-			prevLocaleRef.current = targetLocaleRef.current;
-			targetLocaleRef.current = locale;
-			skyProgressRef.current = 0;
-			skyStartRef.current = performance.now();
+		const s = stateRef.current;
+		if (s.currentLocale !== locale) {
+			s.prevLocale = s.currentLocale;
+			s.currentLocale = locale;
+			s.cityT = reduce ? 1 : 0;
+			// 仅重置即将入场城市的载具计时器，退场城市保持原位平滑淡出
+			if (locale === "zh-CN") {
+				s.zhBoatElapsed = reduce ? 1.5 : 0;
+			} else {
+				s.enBusElapsed = reduce ? 1.5 : 0;
+			}
 		}
-	}, [locale]);
+	}, [locale, reduce]);
 
 	useEffect(() => {
-		targetNightRef.current = dark ? 1 : 0;
-	}, [dark]);
+		if (!active) return;
+		const s = stateRef.current;
+		// 每次打开语言弹窗时触发当前城市载具的“加速出来 -> 丝滑减速”开场编排
+		if (s.currentLocale === "zh-CN") {
+			s.zhBoatElapsed = reduce ? 1.5 : 0;
+		} else {
+			s.enBusElapsed = reduce ? 1.5 : 0;
+		}
+	}, [active, reduce]);
 
 	useEffect(() => {
+		const s = stateRef.current;
+		const nextTarget = dark ? 1 : 0;
+		if (s.targetNight !== nextTarget) {
+			s.targetNight = nextTarget;
+			s.eclipseToDark = dark;
+			s.eclipseT = reduce ? 1 : 0;
+		}
+	}, [dark, reduce]);
+
+	useEffect(() => {
+		const stageEl = stageRef.current;
 		const backCanvas = backRef.current;
 		const frontCanvas = frontRef.current;
-		if (!backCanvas || !frontCanvas) return;
+		if (!stageEl || !backCanvas || !frontCanvas) return;
 
 		const backCtx = backCanvas.getContext("2d");
 		const frontCtx = frontCanvas.getContext("2d");
 		if (!backCtx || !frontCtx) return;
 
-		// 初始化粒子池（固定长度，避免每帧分配）
+		// 离屏预渲染新月精灵（避免每帧重新合成月牙）
+		const moonSprite = document.createElement("canvas");
+		moonSprite.width = 64;
+		moonSprite.height = 64;
+		const mCtx = moonSprite.getContext("2d");
+		if (mCtx) {
+			const halo = mCtx.createRadialGradient(32, 32, 4, 32, 32, 30);
+			halo.addColorStop(0, "rgba(248, 232, 186, 0.42)");
+			halo.addColorStop(0.55, "rgba(248, 232, 186, 0.12)");
+			halo.addColorStop(1, "rgba(248, 232, 186, 0)");
+			mCtx.fillStyle = halo;
+			mCtx.beginPath();
+			mCtx.arc(32, 32, 30, 0, Math.PI * 2);
+			mCtx.fill();
+
+			mCtx.save();
+			mCtx.fillStyle = "#f9ecc8";
+			mCtx.beginPath();
+			mCtx.arc(32, 32, 11.5, 0, Math.PI * 2);
+			mCtx.fill();
+			mCtx.globalCompositeOperation = "destination-out";
+			mCtx.beginPath();
+			mCtx.arc(37.2, 28.6, 10.2, 0, Math.PI * 2);
+			mCtx.fill();
+			mCtx.restore();
+		}
+
 		if (rainRef.current.length === 0) {
-			for (let i = 0; i < 42; i++) {
+			for (let i = 0; i < 34; i++) {
 				rainRef.current.push({
-					x: Math.random(),
+					x: 0.26 + Math.random() * 0.8,
 					y: Math.random(),
-					len: 9 + Math.random() * 12,
-					speed: 0.72 + Math.random() * 0.45,
-					drift: -0.18 - Math.random() * 0.08,
-					alpha: 0.22 + Math.random() * 0.28,
+					len: 8 + Math.random() * 11,
+					speed: 0.78 + Math.random() * 0.42,
+					drift: -0.17 - Math.random() * 0.06,
+					alpha: 0.16 + Math.random() * 0.22,
 				});
 			}
 		}
 		if (petalsRef.current.length === 0) {
-			for (let i = 0; i < 16; i++) {
+			for (let i = 0; i < 12; i++) {
 				petalsRef.current.push({
-					x: 0.25 + Math.random() * 0.78,
+					x: 0.34 + Math.random() * 0.66,
 					y: Math.random(),
-					vx: 0.018 + Math.random() * 0.02,
-					vy: 0.055 + Math.random() * 0.045,
+					vx: 0.014 + Math.random() * 0.018,
+					vy: 0.048 + Math.random() * 0.036,
 					rot: Math.random() * Math.PI * 2,
-					size: 2.1 + Math.random() * 1.9,
+					size: 2.0 + Math.random() * 1.5,
 					phase: Math.random() * Math.PI * 2,
 				});
 			}
@@ -211,57 +303,178 @@ export function LocaleCityCanvasStage({
 			frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		};
 
+		const initRect = stageEl.getBoundingClientRect();
+		if (initRect.width > 0 && initRect.height > 0) {
+			applyCanvasSize(initRect.width, initRect.height);
+		}
+
 		const ro = new ResizeObserver((entries) => {
 			const rect = entries[0]?.contentRect;
 			if (!rect) return;
 			applyCanvasSize(rect.width, rect.height);
 		});
-		ro.observe(backCanvas);
+		ro.observe(stageEl);
 
-		const paintSky = (ctx: CanvasRenderingContext2D, w: number, h: number, loc: Locale, night: number) => {
-			const p = CITY_PALETTES[loc];
-			const g = ctx.createRadialGradient(w * 0.74, h * 0.26, 8, w * 0.7, h * 0.34, Math.max(w, h) * 0.96);
-			g.addColorStop(0, mixHex(p.skyDay[0], p.skyNight[0], night));
-			g.addColorStop(0.56, mixHex(p.skyDay[1], p.skyNight[1], night));
-			g.addColorStop(1, mixHex(p.skyDay[2], p.skyNight[2], night));
-			ctx.fillStyle = g;
+		const zhDayRgb = parseHexRgb(CITY_PALETTES["zh-CN"].skyDayBase);
+		const enDayRgb = parseHexRgb(CITY_PALETTES["en-US"].skyDayBase);
+		const zhNightTopRgb = parseHexRgb(CITY_PALETTES["zh-CN"].skyNightTop);
+		const enNightTopRgb = parseHexRgb(CITY_PALETTES["en-US"].skyNightTop);
+		const zhNightBotRgb = parseHexRgb(CITY_PALETTES["zh-CN"].skyNightBottom);
+		const enNightBotRgb = parseHexRgb(CITY_PALETTES["en-US"].skyNightBottom);
+
+		const paintSkyMood = (
+			ctx: CanvasRenderingContext2D,
+			w: number,
+			h: number,
+			zhW: number,
+			enW: number,
+			night: number,
+			t: number,
+		) => {
+			const total = Math.max(0.0001, zhW + enW);
+			const enRatio = enW / total;
+
+			const dayTop = mixRgb(zhDayRgb, enDayRgb, enRatio);
+			const nightTop = mixRgb(zhNightTopRgb, enNightTopRgb, enRatio);
+			const nightBot = mixRgb(zhNightBotRgb, enNightBotRgb, enRatio);
+
+			const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+			if (night <= 0.001) {
+				bgGrad.addColorStop(0, dayTop);
+				bgGrad.addColorStop(1, "#ffffff");
+			} else if (night >= 0.999) {
+				bgGrad.addColorStop(0, nightTop);
+				bgGrad.addColorStop(1, nightBot);
+			} else {
+				const dTop = [lerp(zhDayRgb[0], enDayRgb[0], enRatio), lerp(zhDayRgb[1], enDayRgb[1], enRatio), lerp(zhDayRgb[2], enDayRgb[2], enRatio)] as const;
+				const nTop = [lerp(zhNightTopRgb[0], enNightTopRgb[0], enRatio), lerp(zhNightTopRgb[1], enNightTopRgb[1], enRatio), lerp(zhNightTopRgb[2], enNightTopRgb[2], enRatio)] as const;
+				const nBot = [lerp(zhNightBotRgb[0], enNightBotRgb[0], enRatio), lerp(zhNightBotRgb[1], enNightBotRgb[1], enRatio), lerp(zhNightBotRgb[2], enNightBotRgb[2], enRatio)] as const;
+				bgGrad.addColorStop(0, mixRgb(dTop, nTop, night));
+				bgGrad.addColorStop(1, mixRgb([255, 255, 255], nBot, night));
+			}
+			ctx.fillStyle = bgGrad;
 			ctx.fillRect(0, 0, w, h);
+
+			// 白昼双层水彩径向晕染（按权重平滑交叉淡入淡出）
+			if (night < 0.98) {
+				const dayAlpha = 1 - night;
+				const drawCityWash = (p: CityPalette, weight: number) => {
+					if (weight <= 0.01) return;
+					const [rA, gA, bA, aA] = p.dayWashA;
+					const washA = ctx.createRadialGradient(w * 0.78, h * 0.22, 8, w * 0.76, h * 0.28, w * 0.56);
+					washA.addColorStop(0, `rgba(${rA}, ${gA}, ${bA}, ${aA * dayAlpha * weight})`);
+					washA.addColorStop(0.65, `rgba(${rA}, ${gA}, ${bA}, ${aA * 0.35 * dayAlpha * weight})`);
+					washA.addColorStop(1, `rgba(${rA}, ${gA}, ${bA}, 0)`);
+					ctx.fillStyle = washA;
+					ctx.fillRect(0, 0, w, h);
+
+					const [rB, gB, bB, aB] = p.dayWashB;
+					const washB = ctx.createRadialGradient(w * 0.56, h * 0.16, 4, w * 0.54, h * 0.22, w * 0.44);
+					washB.addColorStop(0, `rgba(${rB}, ${gB}, ${bB}, ${aB * dayAlpha * weight})`);
+					washB.addColorStop(1, `rgba(${rB}, ${gB}, ${bB}, 0)`);
+					ctx.fillStyle = washB;
+					ctx.fillRect(0, 0, w, h);
+				};
+				drawCityWash(CITY_PALETTES["zh-CN"], zhW);
+				drawCityWash(CITY_PALETTES["en-US"], enW);
+
+				// 江南白昼右上柔和斜光与淡墨远空飞鸟
+				if (zhW > 0.01) {
+					ctx.save();
+					ctx.translate(w * 0.74, -h * 0.1);
+					ctx.rotate(0.46);
+					for (let i = 0; i < 3; i++) {
+						const bx = -44 + i * 38;
+						const beam = ctx.createLinearGradient(0, 0, 0, h * 1.15);
+						beam.addColorStop(0, `rgba(255, 240, 208, ${(0.22 - i * 0.04) * dayAlpha * zhW})`);
+						beam.addColorStop(0.65, `rgba(255, 240, 208, ${0.06 * dayAlpha * zhW})`);
+						beam.addColorStop(1, "rgba(255, 240, 208, 0)");
+						ctx.fillStyle = beam;
+						ctx.fillRect(bx, 0, 24, h * 1.15);
+					}
+					ctx.restore();
+
+					ctx.save();
+					ctx.strokeStyle = `rgba(92, 108, 104, ${0.4 * dayAlpha * zhW})`;
+					ctx.lineWidth = 1.15;
+					ctx.lineCap = "round";
+					const birds = [
+						{ x: 0.58, y: 0.24, s: 5.5, sp: 0.9 },
+						{ x: 0.67, y: 0.16, s: 4.5, sp: 1.15 },
+						{ x: 0.72, y: 0.28, s: 4.0, sp: 0.8 },
+					];
+					for (const b of birds) {
+						const bx = ((b.x * w + (reduce ? 0 : t * 4.5 * b.sp)) % (w * 0.65)) + w * 0.38;
+						const by = b.y * h + (reduce ? 0 : Math.sin(t * 2.4 * b.sp + b.x * 10) * 2.2);
+						const wing = reduce ? 1.5 : 1.2 + Math.sin(t * 5.2 * b.sp + b.x * 8) * 1.4;
+						ctx.beginPath();
+						ctx.moveTo(bx - b.s, by + wing);
+						ctx.quadraticCurveTo(bx - b.s * 0.45, by - wing, bx, by);
+						ctx.quadraticCurveTo(bx + b.s * 0.45, by - wing, bx + b.s, by + wing);
+						ctx.stroke();
+					}
+					ctx.restore();
+				}
+			}
+
+			// 暗夜星群与离屏新月精灵
+			if (night > 0.02) {
+				for (const star of STARS) {
+					const twinkle = reduce ? 0.8 : 0.45 + 0.55 * Math.sin(t * star.speed + star.phase);
+					ctx.fillStyle = `rgba(244, 241, 228, ${night * twinkle * 0.85})`;
+					ctx.beginPath();
+					ctx.arc(star.x * w, star.y * h, star.r, 0, Math.PI * 2);
+					ctx.fill();
+				}
+
+				const moonCurve = easeOutCubic(night);
+				const moonX = lerp(w * 0.62, w * 0.54, moonCurve);
+				const moonY = lerp(h * 0.42, h * 0.19, moonCurve);
+				ctx.save();
+				ctx.globalAlpha = moonCurve * 0.95;
+				ctx.drawImage(moonSprite, moonX - 32, moonY - 32);
+				ctx.restore();
+			}
 		};
 
-		const paintLondonEye = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, night: number) => {
-			const cx = w * 0.84;
-			const cy = h * 0.56;
-			const radius = Math.min(h * 0.34, 68);
-			const rot = reduce ? 0.15 : t * 0.16;
+		const paintLondonEye = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, night: number, weight: number) => {
+			if (weight <= 0.01) return;
+			const cx = w * 0.68;
+			const cy = h * 0.47;
+			const radius = Math.min(h * 0.265, 54);
+			const rot = reduce ? 0.15 : t * 0.14;
 
 			ctx.save();
 			ctx.translate(cx, cy);
 
-			// 支撑 A 型斜架
-			ctx.strokeStyle = mixHex("#6e849e", "#364b6e", night);
-			ctx.lineWidth = 1.6;
+			const rimRgb = [lerp(151, 100, night), lerp(174, 130, night), lerp(198, 176, night)] as const;
+			const spokeRgb = [lerp(178, 79, night), lerp(196, 107, night), lerp(214, 150, night)] as const;
+			const rimStroke = `rgb(${Math.round(rimRgb[0])}, ${Math.round(rimRgb[1])}, ${Math.round(rimRgb[2])})`;
+			const spokeStroke = `rgb(${Math.round(spokeRgb[0])}, ${Math.round(spokeRgb[1])}, ${Math.round(spokeRgb[2])})`;
+
+			ctx.strokeStyle = rimStroke;
+			ctx.globalAlpha = lerp(0.36, 0.55, night) * weight;
+			ctx.lineWidth = 1.25;
 			ctx.beginPath();
 			ctx.moveTo(0, 0);
-			ctx.lineTo(-radius * 0.58, radius * 1.18);
+			ctx.lineTo(-radius * 0.46, radius * 1.15);
 			ctx.moveTo(0, 0);
-			ctx.lineTo(radius * 0.58, radius * 1.18);
+			ctx.lineTo(radius * 0.46, radius * 1.15);
 			ctx.stroke();
 
-			// 双层轮缘
-			ctx.strokeStyle = mixHex("#5a7391", "#6c87b0", night);
-			ctx.globalAlpha = lerp(0.58, 0.8, night);
-			ctx.lineWidth = 1.4;
+			ctx.globalAlpha = lerp(0.46, 0.72, night) * weight;
+			ctx.lineWidth = 1.25;
 			ctx.beginPath();
 			ctx.arc(0, 0, radius, 0, Math.PI * 2);
 			ctx.stroke();
-			ctx.lineWidth = 0.9;
+			ctx.lineWidth = 0.75;
 			ctx.beginPath();
-			ctx.arc(0, 0, radius * 0.84, 0, Math.PI * 2);
+			ctx.arc(0, 0, radius * 0.86, 0, Math.PI * 2);
 			ctx.stroke();
 
-			// 24 根辐射钢索与 24 个椭圆客舱
-			ctx.globalAlpha = lerp(0.45, 0.65, night);
-			ctx.lineWidth = 0.7;
+			ctx.strokeStyle = spokeStroke;
+			ctx.globalAlpha = lerp(0.32, 0.52, night) * weight;
+			ctx.lineWidth = 0.6;
 			for (let i = 0; i < 24; i++) {
 				const angle = rot + (i / 24) * Math.PI * 2;
 				const px = Math.cos(angle) * radius;
@@ -271,156 +484,299 @@ export function LocaleCityCanvasStage({
 				ctx.lineTo(px, py);
 				ctx.stroke();
 
-				// 夜间客舱点亮暖金/冷白微光
 				ctx.save();
 				ctx.translate(px, py);
-				ctx.fillStyle = night > 0.35 ? `rgba(248, 212, 138, ${lerp(0.3, 0.95, night)})` : "#eef3f8";
-				ctx.strokeStyle = mixHex("#4f6885", "#f6d796", night);
-				ctx.lineWidth = 0.75;
-				ctx.globalAlpha = lerp(0.92, 0.96, night);
+				ctx.fillStyle = night > 0.35 ? `rgba(248, 214, 146, ${lerp(0.35, 0.9, night)})` : "#f4f8fc";
+				ctx.strokeStyle = rimStroke;
+				ctx.lineWidth = 0.65;
+				ctx.globalAlpha = lerp(0.68, 0.9, night) * weight;
 				ctx.beginPath();
-				ctx.ellipse(0, 0, 3.1, 2.2, 0, 0, Math.PI * 2);
+				ctx.ellipse(0, 0, 2.5, 1.75, 0, 0, Math.PI * 2);
 				ctx.fill();
 				ctx.stroke();
 				ctx.restore();
 			}
 
-			// 轮毂中心光点
-			ctx.fillStyle = mixHex("#4a627d", "#f3ca7d", night);
+			ctx.fillStyle = night > 0.45 ? "#f3ca7d" : rimStroke;
+			ctx.globalAlpha = lerp(0.55, 0.85, night) * weight;
 			ctx.beginPath();
-			ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+			ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
 			ctx.fill();
 			ctx.restore();
+		};
+
+		const paintSoftGlow = (
+			ctx: CanvasRenderingContext2D,
+			x: number,
+			y: number,
+			r: number,
+			rgb: string,
+			alpha: number,
+		) => {
+			if (alpha <= 0.005) return;
+			const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+			g.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+			g.addColorStop(0.45, `rgba(${rgb}, ${alpha * 0.38})`);
+			g.addColorStop(1, `rgba(${rgb}, 0)`);
+			ctx.fillStyle = g;
+			ctx.beginPath();
+			ctx.arc(x, y, r, 0, Math.PI * 2);
+			ctx.fill();
+		};
+
+		const applySpriteTransform = (
+			el: HTMLDivElement | null,
+			alpha: number,
+			tx: number,
+			ty: number,
+			scale: number,
+			rotDeg = 0,
+		) => {
+			if (!el) return;
+			if (alpha <= 0.004) {
+				el.style.opacity = "0";
+				el.style.visibility = "hidden";
+				return;
+			}
+			el.style.visibility = "visible";
+			el.style.opacity = alpha.toFixed(3);
+			el.style.transform =
+				rotDeg !== 0
+					? `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)}) rotate(${rotDeg.toFixed(2)}deg)`
+					: `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
 		};
 
 		const renderFrame = (nowMs: number, dt: number) => {
 			const { w, h } = sizeRef.current;
 			if (w <= 0 || h <= 0) return;
 
+			const s = stateRef.current;
 			const t = nowMs * 0.001;
-			// 非对称暗夜对比度曲线过渡
+
+			// 1. 推进状态机（支持切城、明暗随时无缝中断）
 			if (reduce) {
-				nightProgressRef.current = targetNightRef.current;
-				skyProgressRef.current = 1;
+				s.cityT = 1;
+				s.night = s.targetNight;
+				s.eclipseT = 1;
+				s.zhBoatElapsed = 1.5;
+				s.enBusElapsed = 1.5;
 			} else {
-				const nRate = targetNightRef.current > nightProgressRef.current ? 4.2 : 3.2;
-				nightProgressRef.current += (targetNightRef.current - nightProgressRef.current) * Math.min(1, dt * nRate);
-				if (Math.abs(targetNightRef.current - nightProgressRef.current) < 0.002) {
-					nightProgressRef.current = targetNightRef.current;
+				if (s.cityT < 1) {
+					s.cityT = Math.min(1, s.cityT + dt / 0.86);
 				}
-				if (skyProgressRef.current < 1) {
-					const elapsed = nowMs - skyStartRef.current;
-					skyProgressRef.current = Math.min(1, elapsed / 950);
+				if (s.eclipseT < 1) {
+					s.eclipseT = Math.min(1, s.eclipseT + dt / 0.72);
+				}
+				const nRate = s.targetNight > s.night ? 4.6 : 3.8;
+				s.night += (s.targetNight - s.night) * Math.min(1, dt * nRate);
+				if (Math.abs(s.targetNight - s.night) < 0.002) {
+					s.night = s.targetNight;
+				}
+				// 推进当前与退场城市的载具入场/巡航时间
+				if (s.currentLocale === "zh-CN" || s.cityT < 1) {
+					s.zhBoatElapsed += dt;
+				}
+				if (s.currentLocale === "en-US" || s.cityT < 1) {
+					s.enBusElapsed += dt;
 				}
 			}
 
-			const night = nightProgressRef.current;
-			const curLoc = targetLocaleRef.current;
-			const prevLoc = prevLocaleRef.current;
+			const night = s.night;
+			const isTransitioning = s.prevLocale !== s.currentLocale && s.cityT < 1;
+
+			// 2. 计算两个城市的实时重叠权重与弹簧位移（零空窗）
+			let zhAlpha = s.currentLocale === "zh-CN" ? 1 : 0;
+			let enAlpha = s.currentLocale === "en-US" ? 1 : 0;
+			let zhTx = 0;
+			let zhTy = 0;
+			let zhScale = 1;
+			let enTx = 0;
+			let enTy = 0;
+			let enScale = 1;
+
+			if (isTransitioning) {
+				const enterSpring = springSettle(s.cityT);
+				const enterAlpha = easeOutCubic(clamp01(s.cityT * 1.65));
+				const leaveE = easeOutCubic(clamp01(s.cityT * 1.55));
+				const leaveAlpha = (1 - leaveE) ** 1.35;
+
+				if (s.currentLocale === "zh-CN") {
+					zhAlpha = enterAlpha;
+					zhTy = (1 - enterSpring) * 24;
+					zhScale = 0.955 + 0.045 * enterSpring;
+
+					enAlpha = leaveAlpha;
+					enTx = -16 * leaveE;
+					enTy = 12 * leaveE;
+					enScale = 1 - 0.035 * leaveE;
+				} else {
+					enAlpha = enterAlpha;
+					enTy = (1 - enterSpring) * 24;
+					enScale = 0.955 + 0.045 * enterSpring;
+
+					zhAlpha = leaveAlpha;
+					zhTx = -16 * leaveE;
+					zhTy = 12 * leaveE;
+					zhScale = 1 - 0.035 * leaveE;
+				}
+			}
+
+			// 3. 同步更新常驻 DOM 地标与前景载具（GPU 合成 transform3d，零 React 重渲染）
+			applySpriteTransform(zhLandmarkWrapRef.current, zhAlpha, zhTx, zhTy, zhScale);
+			applySpriteTransform(enLandmarkWrapRef.current, enAlpha, enTx, enTy, enScale);
+
+			// 暗夜水彩滤镜逐帧同步插值（避免 CSS transition 与 Canvas 脱节）
+			const filterKey = Math.round(night * 100).toString();
+			if (s.lastFilterKey !== filterKey) {
+				s.lastFilterKey = filterKey;
+				const lmFilter =
+					night <= 0.005
+						? "none"
+						: `brightness(${lerp(1, 0.5, night).toFixed(3)}) contrast(${lerp(1, 1.14, night).toFixed(3)}) saturate(${lerp(1, 0.78, night).toFixed(3)}) hue-rotate(${lerp(0, -7, night).toFixed(2)}deg)`;
+				const acFilter =
+					night <= 0.005
+						? "none"
+						: `brightness(${lerp(1, 0.58, night).toFixed(3)}) contrast(${lerp(1, 1.12, night).toFixed(3)}) saturate(${lerp(1, 0.84, night).toFixed(3)}) hue-rotate(${lerp(0, -5, night).toFixed(2)}deg)`;
+				if (zhLandmarkImgRef.current) zhLandmarkImgRef.current.style.filter = lmFilter;
+				if (enLandmarkImgRef.current) enLandmarkImgRef.current.style.filter = lmFilter;
+				if (zhBoatImgRef.current) zhBoatImgRef.current.style.filter = acFilter;
+				if (enBusImgRef.current) enBusImgRef.current.style.filter = acFilter;
+			}
+
+			// 江南乌篷船：切换后从左侧短促加速滑出 -> 丝滑减速 -> 持续向右划过西湖水面（出界后从左柔和回环）
+			const boatTau = s.zhBoatElapsed;
+			const boatStart = -24;
+			const boatEnd = w + 16;
+			const boatSpan = boatEnd - boatStart;
+			const boatTravel = 72 * easeSurgeOut(boatTau / 1.1) + boatTau * 11.5;
+			const boatX = reduce ? 42 : boatStart + (boatTravel % boatSpan);
+			const boatFade = reduce
+				? 1
+				: clamp01(boatTau / 0.22) * clamp01((boatX - boatStart) / 22) * clamp01((boatEnd - boatX) / 36);
+			const boatBobY = reduce ? 0 : Math.sin(t * 1.45) * 1.55;
+			const boatRot = reduce ? 0 : Math.sin(t * 1.1 + 0.6) * 1.2;
+			applySpriteTransform(zhBoatWrapRef.current, zhAlpha * boatFade, boatX + zhTx * 0.7, boatBobY + zhTy * 0.5, 1, boatRot);
+
+			// 伦敦双层巴士：切换后从右侧桥头短促加速冲出 -> 丝滑减速 -> 平稳向左慢速巡航（出界后从右柔和回环）
+			const busTau = s.enBusElapsed;
+			const busEntryStart = w - 62;
+			const busWrapStart = w + 14;
+			const busEnd = -92;
+			const busTravel = 108 * easeSurgeOut(busTau / 1.05) + busTau * 10;
+			const busFirstSpan = busEntryStart - busEnd;
+			const busWrapSpan = busWrapStart - busEnd;
+			const busX = reduce
+				? 228
+				: busTravel < busFirstSpan
+					? busEntryStart - busTravel
+					: busWrapStart - ((busTravel - busFirstSpan) % busWrapSpan);
+			const busEdgeFade = reduce
+				? 1
+				: clamp01(busTau / 0.22) * clamp01((busWrapStart - busX) / 24) * clamp01((busX - busEnd) / 36);
+			const busBobY = reduce ? 0 : Math.sin(t * 13) * (busTau < 1.0 ? 0.5 : 0.26);
+			applySpriteTransform(enBusWrapRef.current, enAlpha * busEdgeFade, busX + enTx * 0.7, busBobY + enTy * 0.5, 1);
 
 			// ========== BACK CANVAS ==========
 			backCtx.clearRect(0, 0, w, h);
-			if (skyProgressRef.current < 1 && prevLoc !== curLoc) {
-				paintSky(backCtx, w, h, prevLoc, night);
-				const e = easeOutCubic(skyProgressRef.current);
-				const maxR = Math.hypot(w, h) * 1.05;
+			if (s.eclipseT < 1) {
+				// 明暗切换：径向暮色日蚀扫掠（复刻参考视频丝滑切夜效果）
+				const oldNight = s.eclipseToDark ? 0 : 1;
+				const newNight = s.eclipseToDark ? 1 : 0;
+				paintSkyMood(backCtx, w, h, zhAlpha, enAlpha, oldNight, t);
+				const ec = easeOutCubic(s.eclipseT);
+				const maxR = Math.hypot(w, h) * 1.15;
 				backCtx.save();
 				backCtx.beginPath();
-				backCtx.arc(w * 0.72, h * 0.3, Math.max(1, maxR * e), 0, Math.PI * 2);
+				backCtx.arc(w * 0.56, h * 0.2, Math.max(1, maxR * ec), 0, Math.PI * 2);
 				backCtx.clip();
-				paintSky(backCtx, w, h, curLoc, night);
+				paintSkyMood(backCtx, w, h, zhAlpha, enAlpha, newNight, t);
 				backCtx.restore();
 			} else {
-				paintSky(backCtx, w, h, curLoc, night);
+				paintSkyMood(backCtx, w, h, zhAlpha, enAlpha, night, t);
 			}
 
-			// 暗夜星群（闪烁）
-			if (night > 0.02) {
-				for (const star of STARS) {
-					const twinkle = reduce ? 0.8 : 0.45 + 0.55 * Math.sin(t * star.speed + star.phase);
-					backCtx.fillStyle = `rgba(244, 241, 228, ${night * twinkle * 0.88})`;
-					backCtx.beginPath();
-					backCtx.arc(star.x * w, star.y * h, star.r, 0, Math.PI * 2);
-					backCtx.fill();
-				}
-
-				// 沿弧线升起的新月
-				const moonCurve = easeOutCubic(night);
-				const moonX = lerp(w * 0.66, w * 0.58, moonCurve);
-				const moonY = lerp(h * 0.46, h * 0.21, moonCurve);
-				backCtx.save();
-				backCtx.globalAlpha = moonCurve * 0.96;
-				const halo = backCtx.createRadialGradient(moonX, moonY, 4, moonX, moonY, 34);
-				halo.addColorStop(0, "rgba(246, 229, 184, 0.34)");
-				halo.addColorStop(1, "rgba(246, 229, 184, 0)");
-				backCtx.fillStyle = halo;
-				backCtx.beginPath();
-				backCtx.arc(moonX, moonY, 34, 0, Math.PI * 2);
-				backCtx.fill();
-
-				backCtx.fillStyle = "#f7e9c4";
-				backCtx.beginPath();
-				backCtx.arc(moonX, moonY, 12.5, 0, Math.PI * 2);
-				backCtx.fill();
-
-				const p = CITY_PALETTES[curLoc];
-				backCtx.fillStyle = mixHex(p.skyDay[0], p.skyNight[0], night);
-				backCtx.beginPath();
-				backCtx.arc(moonX + 5.2, moonY - 3.6, 10.6, 0, Math.PI * 2);
-				backCtx.fill();
-				backCtx.restore();
-			}
-
-			// 白天水彩云雾带（江南与雾都均柔和流动）
-			if (night < 0.95) {
-				const cloudAlpha = 1 - night;
-				backCtx.save();
-				for (const c of CLOUDS) {
-					const drift = reduce ? 0 : (t * c.speed) % (w + c.rx * 2.8);
-					const x = ((c.x * w + drift) % (w + c.rx * 2.2)) - c.rx;
-					const y = c.y * h;
-					const grad = backCtx.createRadialGradient(x, y, 2, x, y, c.rx);
-					grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha * cloudAlpha})`);
-					grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-					backCtx.fillStyle = grad;
-					backCtx.beginPath();
-					backCtx.ellipse(x, y, c.rx, c.ry, 0, 0, Math.PI * 2);
-					backCtx.fill();
-				}
-				backCtx.restore();
-			}
-
-			// 雾都 London Eye（在大本钟后方真实平滑旋转）
-			if (curLoc === "en-US") {
-				paintLondonEye(backCtx, w, h, t, night);
-			}
+			// 伦敦远景摩天轮（随 enAlpha 平滑淡入淡出）
+			paintLondonEye(backCtx, w, h, t, night, enAlpha);
 
 			// ========== FRONT CANVAS ==========
 			frontCtx.clearRect(0, 0, w, h);
 
-			if (curLoc === "en-US") {
-				// 夜间大本钟塔尖双束旋转金色探照灯
-				if (night > 0.08) {
-					const originX = w * 0.688;
-					const originY = h * 0.25;
-					const sweepA = reduce ? -0.45 : -0.45 + Math.sin(t * 0.55) * 0.58;
-					const sweepB = reduce ? 0.38 : 0.38 + Math.cos(t * 0.48) * 0.52;
+			// 底部水面柔光条带（双城水色平滑插值）
+			const waterTop = h - 16;
+			const totalW = Math.max(0.0001, zhAlpha + enAlpha);
+			const enR = enAlpha / totalW;
+			const wdZ = CITY_PALETTES["zh-CN"].waterDay;
+			const wdE = CITY_PALETTES["en-US"].waterDay;
+			const wnZ = CITY_PALETTES["zh-CN"].waterNight;
+			const wnE = CITY_PALETTES["en-US"].waterNight;
+			const wR = Math.round(lerp(lerp(wdZ[0], wdE[0], enR), lerp(wnZ[0], wnE[0], enR), night));
+			const wG = Math.round(lerp(lerp(wdZ[1], wdE[1], enR), lerp(wnZ[1], wnE[1], enR), night));
+			const wB = Math.round(lerp(lerp(wdZ[2], wdE[2], enR), lerp(wnZ[2], wnE[2], enR), night));
+			const wA = lerp(lerp(wdZ[3], wdE[3], enR), lerp(wnZ[3], wnE[3], enR), night);
 
+			const wg = frontCtx.createLinearGradient(0, waterTop, 0, h);
+			wg.addColorStop(0, `rgba(${wR}, ${wG}, ${wB}, ${wA.toFixed(3)})`);
+			wg.addColorStop(1, night > 0.5 ? `rgba(8, 16, 28, ${(0.86 * night).toFixed(3)})` : "rgba(255, 255, 255, 0.72)");
+			frontCtx.fillStyle = wg;
+			frontCtx.fillRect(0, waterTop, w, 16);
+
+			for (let i = 0; i < 9; i++) {
+				const rx = w * (0.14 + i * 0.095) + (reduce ? 0 : Math.sin(t * 1.3 + i * 1.1) * 4.5);
+				const rw = 16 + (i % 3) * 12;
+				const shimmer = reduce ? 0.45 : 0.24 + 0.26 * Math.sin(t * 2.1 + i * 1.35);
+				frontCtx.fillStyle =
+					night > 0.35
+						? enR > 0.5 && i === 3
+							? `rgba(224, 88, 76, ${0.32 * night * shimmer})`
+							: `rgba(246, 206, 128, ${0.34 * night * shimmer})`
+						: `rgba(255, 255, 255, ${0.65 * shimmer})`;
+				frontCtx.fillRect(rx, waterTop + 3 + (i % 3) * 3.8, rw, 1.35);
+			}
+
+			// ----- 伦敦前景层（细雨 + 夜间 screen 灯光 + 巴士实时车灯） -----
+			if (enAlpha > 0.01) {
+				if (night > 0.05) {
 					frontCtx.save();
-					frontCtx.globalCompositeOperation = "lighter";
+					frontCtx.globalCompositeOperation = "screen";
+					const nEn = night * enAlpha;
+
+					const clockPulse = reduce ? 1 : 0.92 + 0.08 * Math.sin(t * 2.1);
+					paintSoftGlow(frontCtx, w * 0.875, h * 0.42, 22, "255, 222, 148", 0.56 * nEn * clockPulse);
+					paintSoftGlow(frontCtx, w * 0.875, h * 0.25, 14, "255, 214, 132", 0.32 * nEn);
+
+					for (let i = 0; i < 6; i++) {
+						const gx = w * (0.5 + i * 0.062);
+						const gy = h * (0.68 + (i % 2) * 0.03);
+						const flick = reduce ? 1 : 0.82 + 0.18 * Math.sin(t * 1.9 + i * 1.7);
+						paintSoftGlow(frontCtx, gx, gy, 15, "252, 206, 122", 0.34 * nEn * flick);
+					}
+
+					// 与双层巴士像素级同步的车头灯束与车厢暖光
+					if (busEdgeFade > 0.05) {
+						const bx = busX + enTx * 0.7;
+						const by = h - 38 + busBobY + enTy * 0.5;
+						const busGlowAlpha = nEn * busEdgeFade;
+						paintSoftGlow(frontCtx, bx + 2, by + 4, 16, "255, 228, 160", 0.52 * busGlowAlpha);
+						paintSoftGlow(frontCtx, bx + 28, by - 4, 18, "255, 210, 135", 0.24 * busGlowAlpha);
+					}
+
+					const originX = w * 0.875;
+					const originY = h * 0.22;
+					const sweepA = reduce ? -0.42 : -0.42 + Math.sin(t * 0.5) * 0.48;
+					const sweepB = reduce ? 0.34 : 0.34 + Math.cos(t * 0.44) * 0.42;
 					for (const ang of [sweepA, sweepB]) {
 						frontCtx.save();
 						frontCtx.translate(originX, originY);
 						frontCtx.rotate(ang);
-						const beam = frontCtx.createLinearGradient(0, 0, 0, -h * 0.95);
-						beam.addColorStop(0, `rgba(246, 206, 122, ${0.34 * night})`);
-						beam.addColorStop(0.55, `rgba(246, 206, 122, ${0.1 * night})`);
+						const beam = frontCtx.createLinearGradient(0, 0, 0, -h * 0.88);
+						beam.addColorStop(0, `rgba(246, 206, 122, ${0.26 * nEn})`);
+						beam.addColorStop(0.55, `rgba(246, 206, 122, ${0.08 * nEn})`);
 						beam.addColorStop(1, "rgba(246, 206, 122, 0)");
 						frontCtx.fillStyle = beam;
 						frontCtx.beginPath();
 						frontCtx.moveTo(-2, 0);
-						frontCtx.lineTo(-28, -h * 0.95);
-						frontCtx.lineTo(28, -h * 0.95);
+						frontCtx.lineTo(-24, -h * 0.88);
+						frontCtx.lineTo(24, -h * 0.88);
 						frontCtx.lineTo(2, 0);
 						frontCtx.closePath();
 						frontCtx.fill();
@@ -429,33 +785,32 @@ export function LocaleCityCanvasStage({
 					frontCtx.restore();
 				}
 
-				// 雾都灰蓝斜雨与落地微溅水花
-				const rainColor = night > 0.5 ? "186, 212, 245" : "88, 120, 156";
-				frontCtx.lineWidth = 1;
+				const rainColor = night > 0.5 ? "186, 212, 245" : "98, 128, 162";
+				frontCtx.lineWidth = 0.9;
 				for (const drop of rainRef.current) {
 					if (!reduce) {
 						drop.y += drop.speed * dt;
 						drop.x += drop.drift * dt;
-						if (drop.y > 0.91) {
-							if (splashesRef.current.length < 18) {
+						if (drop.y > 0.92) {
+							if (splashesRef.current.length < 14) {
 								splashesRef.current.push({
 									x: drop.x,
-									y: 0.91 + Math.random() * 0.03,
+									y: 0.92 + Math.random() * 0.03,
 									r: 1,
-									maxR: 4 + Math.random() * 4,
-									alpha: 0.45,
+									maxR: 3.5 + Math.random() * 3.5,
+									alpha: 0.38,
 								});
 							}
 							drop.y = -0.05;
-							drop.x = 0.22 + Math.random() * 0.92;
+							drop.x = 0.28 + Math.random() * 0.82;
 						}
 					}
 					const px = drop.x * w;
 					const py = drop.y * h;
-					frontCtx.strokeStyle = `rgba(${rainColor}, ${drop.alpha * lerp(0.85, 0.52, night)})`;
+					frontCtx.strokeStyle = `rgba(${rainColor}, ${drop.alpha * lerp(0.75, 0.45, night) * enAlpha})`;
 					frontCtx.beginPath();
 					frontCtx.moveTo(px, py);
-					frontCtx.lineTo(px + drop.drift * 16, py + drop.len);
+					frontCtx.lineTo(px + drop.drift * 15, py + drop.len);
 					frontCtx.stroke();
 				}
 
@@ -463,72 +818,101 @@ export function LocaleCityCanvasStage({
 					const sp = splashesRef.current[i];
 					if (!sp) continue;
 					if (!reduce) {
-						sp.r += dt * 16;
-						sp.alpha -= dt * 1.4;
+						sp.r += dt * 14;
+						sp.alpha -= dt * 1.35;
 					}
 					if (sp.alpha <= 0 || sp.r > sp.maxR) {
 						splashesRef.current.splice(i, 1);
 						continue;
 					}
-					frontCtx.strokeStyle = `rgba(${rainColor}, ${sp.alpha * 0.7})`;
-					frontCtx.lineWidth = 0.8;
+					frontCtx.strokeStyle = `rgba(${rainColor}, ${sp.alpha * 0.65 * enAlpha})`;
+					frontCtx.lineWidth = 0.75;
 					frontCtx.beginPath();
-					frontCtx.ellipse(sp.x * w, sp.y * h, sp.r, sp.r * 0.3, 0, 0, Math.PI * 2);
+					frontCtx.ellipse(sp.x * w, sp.y * h, sp.r, sp.r * 0.28, 0, 0, Math.PI * 2);
 					frontCtx.stroke();
 				}
+			}
 
-				// 雨湿路面暖金与微红流光倒影
-				if (night > 0.1) {
-					const yBase = h * 0.92;
-					for (let i = 0; i < 6; i++) {
-						const rx = w * (0.46 + i * 0.085);
-						const shimmer = reduce ? 1 : 0.65 + 0.35 * Math.sin(t * 2.4 + i * 1.3);
-						frontCtx.fillStyle =
-							i === 2
-								? `rgba(220, 78, 68, ${0.28 * night * shimmer})`
-								: `rgba(244, 198, 114, ${0.26 * night * shimmer})`;
-						frontCtx.fillRect(rx - 14, yBase + (i % 2) * 3, 28, 2);
-					}
-				}
-			} else {
-				// 江南烟雨：柔和落英花瓣与水面波纹
+			// ----- 江南前景层（落英 + 乌篷船实时水影/灯火 + 夜间古塔与孔明灯） -----
+			if (zhAlpha > 0.01) {
 				for (const petal of petalsRef.current) {
 					if (!reduce) {
 						petal.y += petal.vy * dt;
-						petal.x += (petal.vx + Math.sin(t * 1.6 + petal.phase) * 0.015) * dt;
-						petal.rot += dt * 1.1;
+						petal.x += (petal.vx + Math.sin(t * 1.5 + petal.phase) * 0.014) * dt;
+						petal.rot += dt * 1.0;
 						if (petal.y > 0.92 || petal.x > 1.04) {
 							petal.y = -0.04;
-							petal.x = 0.32 + Math.random() * 0.66;
+							petal.x = 0.38 + Math.random() * 0.62;
 						}
 					}
 					frontCtx.save();
 					frontCtx.translate(petal.x * w, petal.y * h);
 					frontCtx.rotate(petal.rot);
 					frontCtx.fillStyle =
-						night > 0.45 ? `rgba(246, 206, 134, ${lerp(0.55, 0.34, night)})` : "rgba(224, 152, 162, 0.62)";
+						night > 0.45
+							? `rgba(246, 206, 134, ${lerp(0.45, 0.3, night) * zhAlpha})`
+							: `rgba(224, 158, 168, ${0.52 * zhAlpha})`;
 					frontCtx.beginPath();
-					frontCtx.ellipse(0, 0, petal.size, petal.size * 0.52, 0, 0, Math.PI * 2);
+					frontCtx.ellipse(0, 0, petal.size, petal.size * 0.5, 0, 0, Math.PI * 2);
 					frontCtx.fill();
 					frontCtx.restore();
 				}
 
-				// 湖面水平涟漪与夜间金色灯火倒影
-				const waterY = h * 0.915;
-				for (let i = 0; i < 8; i++) {
-					const waveX = w * (0.38 + i * 0.075) + (reduce ? 0 : Math.sin(t * 1.4 + i) * 5);
-					const waveW = 14 + (i % 3) * 10;
-					const alpha = reduce ? 0.42 : 0.24 + 0.24 * Math.sin(t * 2.1 + i * 1.1);
-					frontCtx.fillStyle =
-						night > 0.25
-							? `rgba(244, 202, 118, ${alpha * lerp(0.4, 1.15, night)})`
-							: `rgba(91, 133, 119, ${alpha * 0.7})`;
-					frontCtx.fillRect(waveX, waterY + (i % 3) * 4, waveW, 1.4);
+				// 与乌篷船像素级同步的湖面柔和倒影
+				const bx = boatX + zhTx * 0.7;
+				frontCtx.fillStyle =
+					night > 0.45
+						? `rgba(246, 206, 122, ${0.26 * night * zhAlpha})`
+						: `rgba(76, 128, 112, ${0.16 * (1 - night) * zhAlpha})`;
+				frontCtx.beginPath();
+				frontCtx.ellipse(bx + 46, h - 8, 34, 2.2, 0, 0, Math.PI * 2);
+				frontCtx.fill();
+
+				if (night > 0.05) {
+					frontCtx.save();
+					frontCtx.globalCompositeOperation = "screen";
+					const nZh = night * zhAlpha;
+
+					// 乌篷船船头灯笼与水中倒影微光
+					paintSoftGlow(frontCtx, bx + 84, h - 25 + boatBobY, 12, "255, 210, 120", 0.62 * nZh);
+					paintSoftGlow(frontCtx, bx + 84, h - 8, 14, "255, 198, 108", 0.32 * nZh);
+
+					const tiers = [0.29, 0.39, 0.49, 0.59, 0.7];
+					tiers.forEach((ty, idx) => {
+						const pulse = reduce ? 1 : 0.85 + 0.15 * Math.sin(t * 1.8 + idx * 0.9);
+						paintSoftGlow(frontCtx, w * 0.835, h * ty, 15, "255, 206, 118", 0.42 * nZh * pulse);
+					});
+
+					const lanterns = [
+						{ x: 0.62, y: 0.77 },
+						{ x: 0.71, y: 0.76 },
+						{ x: 0.76, y: 0.76 },
+					];
+					for (const lt of lanterns) {
+						paintSoftGlow(frontCtx, w * lt.x, h * lt.y, 13, "250, 140, 88", 0.44 * nZh);
+					}
+
+					const skyLanterns = [
+						{ x: 0.52, y: 0.44, s: 1.0, sp: 0.35, ph: 0 },
+						{ x: 0.63, y: 0.28, s: 0.8, sp: 0.28, ph: 1.8 },
+						{ x: 0.72, y: 0.38, s: 0.72, sp: 0.32, ph: 3.1 },
+					];
+					for (const sl of skyLanterns) {
+						const dy = reduce ? 0 : Math.sin(t * sl.sp + sl.ph) * 8;
+						const dx = reduce ? 0 : Math.cos(t * sl.sp * 0.8 + sl.ph) * 4;
+						const lx = w * sl.x + dx;
+						const ly = h * sl.y + dy;
+						paintSoftGlow(frontCtx, lx, ly, 12 * sl.s, "255, 206, 122", 0.48 * nZh);
+						frontCtx.fillStyle = `rgba(255, 224, 156, ${0.88 * nZh})`;
+						frontCtx.beginPath();
+						frontCtx.roundRect(lx - 2.4 * sl.s, ly - 3.2 * sl.s, 4.8 * sl.s, 6.2 * sl.s, 1.4 * sl.s);
+						frontCtx.fill();
+					}
+					frontCtx.restore();
 				}
 			}
 		};
 
-		// 初始绘制一帧完整静态画面
 		renderFrame(performance.now(), 0.016);
 
 		if (!active || reduce || document.hidden) {
@@ -570,296 +954,94 @@ export function LocaleCityCanvasStage({
 	}, [active, reduce]);
 
 	return (
-		<>
-			<canvas ref={backRef} className="pointer-events-none absolute inset-0 z-[1] h-full w-full" />
-			<canvas ref={frontRef} className="pointer-events-none absolute inset-0 z-[5] h-full w-full" />
-		</>
-	);
-}
+		<div ref={stageRef} className="pointer-events-none absolute inset-0 overflow-hidden">
+			{/* 第 1 层：天色晕染、星月与远景摩天轮 */}
+			<canvas ref={backRef} className="absolute inset-0 z-[1] h-full w-full" />
 
-/** 江南烟雨 · 西湖画桥（七层飞檐古塔 + 马头墙粉墙黛瓦 + 石拱桥 + 垂柳 + 乌篷船 + 孔明灯） */
-export function JiangnanCitySvg({ dark, reduce }: { dark: boolean; reduce: boolean }) {
-	const farMtn = dark ? "#182c31" : "#9db8b2";
-	const midMtn = dark ? "#132327" : "#789892";
-	const roof = dark ? "#1d3133" : "#3a5452";
-	const wall = dark ? "#2a3f42" : "#e5ece9";
-	const bridge = dark ? "#1b2c2f" : "#445f5d";
-	const gold = "#f4c872";
-	const lantern = "#e66b4c";
-
-	return (
-		<svg viewBox="0 0 424 212" fill="none" className="h-full w-full" aria-hidden="true">
-			{/* 水墨远山 */}
-			<path
-				d="M 110 192 Q 186 118 268 152 T 424 126 L 424 212 L 110 212 Z"
-				fill={farMtn}
-				opacity={dark ? 0.65 : 0.44}
-			/>
-			<path
-				d="M 176 196 Q 246 132 324 162 T 424 144 L 424 212 L 176 212 Z"
-				fill={midMtn}
-				opacity={dark ? 0.72 : 0.38}
-			/>
-
-			{/* 七层飞檐古塔（雷峰/六和神韵） */}
-			<g transform="translate(332, 34)">
-				<line x1="22" y1="0" x2="22" y2="14" stroke={roof} strokeWidth="2" />
-				<circle cx="22" cy="4" r="2.2" fill={dark ? gold : roof} />
-				{[0, 1, 2, 3, 4, 5].map((tier) => {
-					const y = 14 + tier * 20;
-					const halfW = 11 + tier * 2.5;
-					const eavesW = halfW + 7;
-					return (
-						<g key={`tier-${tier}`}>
-							<path
-								d={`M ${22 - eavesW} ${y + 9} Q 22 ${y + 3} ${22 + eavesW} ${y + 9} L ${22 + halfW} ${y + 2} L ${22 - halfW} ${y + 2} Z`}
-								fill={roof}
-							/>
-							<rect
-								x={22 - halfW + 2}
-								y={y + 9}
-								width={(halfW - 2) * 2}
-								height="11"
-								fill={dark ? "#223739" : "#dce6e3"}
-							/>
-							{/* 像素对齐暖黄窗格 */}
-							<rect
-								x={20}
-								y={y + 12}
-								width="4"
-								height="5"
-								fill={dark ? gold : "#5c7573"}
-								opacity={dark ? 0.92 : 0.48}
-							/>
-						</g>
-					);
-				})}
-				{/* 底座基台 */}
-				<rect x="0" y="134" width="44" height="24" fill={bridge} />
-			</g>
-
-			{/* 白墙黛瓦马头墙江南民居群 */}
-			<g>
-				{/* 左屋 */}
-				<path d="M 218 158 L 240 144 L 266 158 Z" fill={roof} />
-				<rect x="222" y="158" width="40" height="34" fill={wall} opacity={dark ? 0.8 : 0.94} />
-				<path d="M 220 158 L 220 150 L 226 150 L 226 144 L 232 144" stroke={roof} strokeWidth="2" />
-				<rect x="232" y="166" width="6" height="6" fill={dark ? gold : "#5b7472"} opacity={dark ? 0.95 : 0.55} />
-				<rect x="246" y="166" width="6" height="6" fill={dark ? gold : "#5b7472"} opacity={dark ? 0.82 : 0.42} />
-				<rect x="238" y="178" width="8" height="14" fill={roof} opacity="0.82" />
-
-				{/* 右水榭 */}
-				<path d="M 272 154 Q 298 145 324 154 Z" fill={roof} />
-				<rect x="276" y="154" width="44" height="38" fill={wall} opacity={dark ? 0.78 : 0.92} />
-				<rect x="284" y="162" width="5" height="6" fill={dark ? gold : "#5b7472"} opacity={dark ? 0.9 : 0.5} />
-				<rect x="296" y="162" width="5" height="6" fill={dark ? gold : "#5b7472"} opacity={dark ? 0.95 : 0.55} />
-				<rect x="308" y="162" width="5" height="6" fill={dark ? gold : "#5b7472"} opacity={dark ? 0.72 : 0.35} />
-				{/* 廊下红灯笼 */}
-				<circle cx="280" cy="158" r="2.6" fill={lantern} opacity={dark ? 0.98 : 0.78} />
-				<circle cx="316" cy="158" r="2.6" fill={lantern} opacity={dark ? 0.98 : 0.78} />
-			</g>
-
-			{/* 石拱桥 */}
-			<path d="M 188 192 Q 262 146 336 192 L 336 212 L 188 212 Z" fill={bridge} opacity={dark ? 0.92 : 0.85} />
-			<path d="M 232 212 A 30 23 0 0 1 292 212 Z" fill={dark ? "#0f1e22" : "#d8e7e2"} />
-
-			{/* 摇曳垂柳 */}
-			<g opacity={dark ? 0.72 : 0.85}>
-				<path d="M 206 192 Q 198 156 184 134" stroke={roof} strokeWidth="2.4" strokeLinecap="round" />
-				<motion.g
-					style={{ transformOrigin: "184px 134px" }}
-					initial={false}
-					animate={reduce ? { rotate: 0 } : { rotate: [-2.5, 2.5, -2.5] }}
-					transition={reduce ? undefined : { duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
-				>
-					<path d="M 184 134 Q 176 156 174 178" stroke={dark ? "#2c504b" : "#5e8f7b"} strokeWidth="1.4" />
-					<path d="M 184 134 Q 186 158 188 182" stroke={dark ? "#2c504b" : "#6ca08b"} strokeWidth="1.2" />
-					<path d="M 184 134 Q 196 152 200 172" stroke={dark ? "#2c504b" : "#568572"} strokeWidth="1.2" />
-				</motion.g>
-			</g>
-
-			{/* 乌篷画舫（随波轻晃） */}
-			<motion.g
-				initial={false}
-				animate={reduce ? { x: 0, y: 0 } : { x: [0, 18, 0], y: [0, -1.8, 0] }}
-				transition={reduce ? undefined : { duration: 8.5, repeat: Infinity, ease: "easeInOut" }}
+			{/* 第 2 层：常驻 DOM 的双城水彩地标（单 rAF 同步重叠交叉过渡，零卸载闪烁） */}
+			<div
+				ref={zhLandmarkWrapRef}
+				style={{
+					transformOrigin: "82% 100%",
+					willChange: "transform, opacity",
+					maskImage: LANDMARK_MASK,
+					WebkitMaskImage: LANDMARK_MASK,
+				}}
+				className="absolute inset-0 z-[2] overflow-hidden"
 			>
-				<path d="M 148 188 Q 168 197 190 188 L 182 194 Q 168 199 156 194 Z" fill={bridge} />
-				<path d="M 159 188 Q 168 178 178 188 Z" fill={dark ? "#243b3e" : "#4f6b68"} />
-				<circle cx="183" cy="183" r="2.2" fill={dark ? gold : lantern} opacity={dark ? 1 : 0.85} />
-				{/* 船灯倒影 */}
-				{dark ? <ellipse cx="183" cy="197" rx="6" ry="1.4" fill={gold} opacity="0.45" /> : null}
-			</motion.g>
-
-			{/* 飞掠白鹭 */}
-			<motion.g
-				initial={false}
-				animate={reduce ? { x: 0 } : { x: [-20, 48], y: [0, -6, 0] }}
-				transition={reduce ? undefined : { duration: 9, repeat: Infinity, ease: "linear" }}
-			>
-				<path
-					d="M 244 76 Q 248 72 252 76 Q 256 72 260 76"
-					stroke={dark ? "#d4e3e0" : "#567572"}
-					strokeWidth="1.2"
-					fill="none"
-					strokeLinecap="round"
+				<img
+					ref={zhLandmarkImgRef}
+					src={jiangnanLandmarkUrl}
+					alt=""
+					aria-hidden="true"
+					decoding="sync"
+					draggable={false}
+					className="absolute -right-1 bottom-[8px] h-[196px] w-auto max-w-none select-none object-contain object-bottom"
 				/>
-			</motion.g>
+			</div>
 
-			{/* 暗夜缓缓升空的孔明灯（4 盏，呼吸暖光） */}
-			{dark ? (
-				<g>
-					{[
-						{ x: 248, y: 122, s: 1.0, dur: 6.4, delay: 0 },
-						{ x: 288, y: 94, s: 0.78, dur: 7.8, delay: 1.2 },
-						{ x: 378, y: 108, s: 0.86, dur: 7.1, delay: 0.5 },
-						{ x: 214, y: 78, s: 0.65, dur: 8.4, delay: 2.0 },
-					].map((item) => (
-						<motion.g
-							key={`lantern-${item.x}-${item.y}`}
-							initial={false}
-							animate={reduce ? { y: 0, opacity: 0.9 } : { y: [8, -24, 8], x: [0, 5, 0], opacity: [0.55, 1, 0.55] }}
-							transition={
-								reduce ? undefined : { duration: item.dur, repeat: Infinity, ease: "easeInOut", delay: item.delay }
-							}
-						>
-							<circle cx={item.x} cy={item.y} r={9 * item.s} fill={gold} opacity="0.2" />
-							<rect
-								x={item.x - 3.6 * item.s}
-								y={item.y - 4.8 * item.s}
-								width={7.2 * item.s}
-								height={9.2 * item.s}
-								rx={2 * item.s}
-								fill="#f7d188"
-							/>
-							<circle cx={item.x} cy={item.y + 1.5 * item.s} r={1.8 * item.s} fill="#fff4d1" />
-						</motion.g>
-					))}
-				</g>
-			) : null}
-		</svg>
-	);
-}
-
-/** 泰晤士都会 · 雾都钟楼（大本钟 + 议会大厦哥特尖顶 + 塔桥远影 + 红双层巴士） */
-export function LondonCitySvg({ dark, reduce }: { dark: boolean; reduce: boolean }) {
-	const farCity = dark ? "#16243d" : "#a0b5cb";
-	const body = dark ? "#1e304e" : "#445c7a";
-	const roof = dark ? "#14223a" : "#30445e";
-	const glow = "#f5ca78";
-
-	return (
-		<svg viewBox="0 0 424 212" fill="none" className="h-full w-full" aria-hidden="true">
-			{/* 远景都会建筑群 */}
-			<g fill={farCity} opacity={dark ? 0.72 : 0.48}>
-				<rect x="166" y="132" width="24" height="62" />
-				<rect x="196" y="114" width="28" height="80" />
-				<rect x="230" y="142" width="22" height="52" />
-				<rect x="330" y="128" width="28" height="66" />
-				<rect x="366" y="140" width="26" height="54" />
-				<rect x="396" y="122" width="22" height="72" />
-			</g>
-
-			{/* 议会大厦主体与哥特尖顶 */}
-			<g fill={body}>
-				<rect x="218" y="144" width="114" height="48" />
-				{/* 维多利亚塔 */}
-				<rect x="212" y="106" width="22" height="86" />
-				<polygon points="212,106 223,78 234,106" fill={roof} />
-				{/* 屋顶尖刺 */}
-				<polygon points="244,144 248,126 252,144" fill={roof} />
-				<polygon points="264,144 268,122 272,144" fill={roof} />
-				<polygon points="310,144 314,126 318,144" fill={roof} />
-			</g>
-
-			{/* 像素对齐的议会大厦暖窗阵列 */}
-			{[240, 250, 260, 270, 280, 308, 318].map((wx) => (
-				<g key={`win-${wx}`}>
-					<rect
-						x={wx}
-						y="156"
-						width="4"
-						height="7"
-						fill={dark ? glow : "#7a95b3"}
-						opacity={dark ? (wx % 20 === 0 ? 0.92 : 0.65) : 0.48}
-					/>
-					<rect
-						x={wx}
-						y="169"
-						width="4"
-						height="7"
-						fill={dark ? glow : "#7a95b3"}
-						opacity={dark ? (wx % 30 === 0 ? 0.55 : 0.88) : 0.35}
-					/>
-				</g>
-			))}
-
-			{/* 大本钟 Elizabeth Tower */}
-			<g>
-				<rect x="280" y="72" width="24" height="120" fill={body} />
-				<rect x="276" y="70" width="32" height="28" fill={body} />
-				<polygon points="278,70 292,32 306,70" fill={roof} />
-				<line x1="292" y1="20" x2="292" y2="34" stroke={roof} strokeWidth="1.6" />
-				{/* 钟盘发光 */}
-				<circle cx="292" cy="84" r="9.5" fill={dark ? "#fce7b2" : "#f1f5f9"} />
-				<circle cx="292" cy="84" r="9.5" stroke={dark ? "#c79a46" : "#3a506b"} strokeWidth="1.2" />
-				<line x1="292" y1="84" x2="292" y2="78" stroke="#1e293b" strokeWidth="1.3" strokeLinecap="round" />
-				<line x1="292" y1="84" x2="297" y2="85" stroke="#1e293b" strokeWidth="1.1" strokeLinecap="round" />
-				{/* 夜间钟塔顶灯 */}
-				{dark ? <circle cx="292" cy="52" r="2.6" fill={glow} /> : null}
-			</g>
-
-			{/* 街道地平线底层 */}
-			<rect x="0" y="192" width="424" height="20" fill={dark ? "#0d1626" : "#d3dfec"} opacity="0.6" />
-
-			{/* 经典红色双层巴士（沿街道平稳巡航 + 夜间前照灯光锥 + 地面投影） */}
-			<motion.g
-				initial={false}
-				animate={reduce ? { x: 226 } : { x: [120, 396] }}
-				transition={reduce ? undefined : { duration: 11, repeat: Infinity, ease: "linear" }}
+			<div
+				ref={enLandmarkWrapRef}
+				style={{
+					transformOrigin: "82% 100%",
+					willChange: "transform, opacity",
+					maskImage: LANDMARK_MASK,
+					WebkitMaskImage: LANDMARK_MASK,
+				}}
+				className="absolute inset-0 z-[2] overflow-hidden"
 			>
-				{/* 地面投影 */}
-				<ellipse cx="22" cy="193" rx="22" ry="2.2" fill="#0b1220" opacity={dark ? 0.6 : 0.22} />
-				{/* 夜间暖白车灯光锥 */}
-				{dark ? <polygon points="43,186 84,178 84,193 43,190" fill="url(#bus-headlight-grad)" opacity="0.68" /> : null}
-				<defs>
-					<linearGradient id="bus-headlight-grad" x1="0" y1="0" x2="1" y2="0">
-						<stop offset="0%" stopColor="#fff2c6" stopOpacity="0.95" />
-						<stop offset="100%" stopColor="#fff2c6" stopOpacity="0" />
-					</linearGradient>
-				</defs>
-				{/* 车身 */}
-				<rect x="2" y="170" width="41" height="20" rx="3" fill={dark ? "#c43832" : "#d9413b"} />
-				{/* 车窗 */}
-				<rect x="6" y="173" width="7" height="5" rx="1" fill={dark ? "#ffe8a3" : "#dce8f5"} />
-				<rect x="15" y="173" width="7" height="5" rx="1" fill={dark ? "#ffe8a3" : "#dce8f5"} />
-				<rect x="24" y="173" width="7" height="5" rx="1" fill={dark ? "#ffe8a3" : "#dce8f5"} />
-				<rect x="33" y="173" width="7" height="5" rx="1" fill={dark ? "#ffe8a3" : "#dce8f5"} />
-				<rect x="6" y="181" width="9" height="5" rx="1" fill={dark ? "#ffe8a3" : "#dce8f5"} />
-				<rect x="17" y="181" width="9" height="5" rx="1" fill={dark ? "#ffe8a3" : "#dce8f5"} />
-				<rect x="28" y="181" width="12" height="5" rx="1" fill={dark ? "#ffe8a3" : "#dce8f5"} />
-				{/* 车轮 */}
-				<circle cx="11" cy="190" r="3.4" fill="#18202e" />
-				<circle cx="34" cy="190" r="3.4" fill="#18202e" />
-				{/* 前后车灯 */}
-				<circle cx="42.5" cy="187" r="1.4" fill="#fff3c4" />
-				<circle cx="2.5" cy="187" r="1.3" fill="#ff665c" />
-			</motion.g>
-
-			{/* 海鸥剪影 */}
-			<motion.g
-				initial={false}
-				animate={reduce ? { x: 0 } : { x: [14, -36], y: [0, -5, 0] }}
-				transition={reduce ? undefined : { duration: 10.5, repeat: Infinity, ease: "linear" }}
-			>
-				<path
-					d="M 244 62 Q 248 58 252 62 Q 256 58 260 62"
-					stroke={dark ? "#8da5c4" : "#4f6885"}
-					strokeWidth="1.2"
-					fill="none"
-					strokeLinecap="round"
+				<img
+					ref={enLandmarkImgRef}
+					src={londonLandmarkUrl}
+					alt=""
+					aria-hidden="true"
+					decoding="sync"
+					draggable={false}
+					className="absolute -right-2 bottom-[10px] h-[184px] w-auto max-w-none select-none object-contain object-bottom"
 				/>
-			</motion.g>
-		</svg>
+			</div>
+
+			{/* 第 4 层：常驻 DOM 的前景动态水彩载具（由同一 rAF 驱动，与 frontCanvas 灯光倒影逐帧同步） */}
+			<div
+				ref={zhBoatWrapRef}
+				style={{ willChange: "transform, opacity" }}
+				className="absolute bottom-[9px] left-0 z-[4]"
+			>
+				<img
+					ref={zhBoatImgRef}
+					src={jiangnanBoatUrl}
+					alt=""
+					aria-hidden="true"
+					decoding="sync"
+					draggable={false}
+					className="h-[22px] w-auto select-none drop-shadow-[0_2px_2px_rgba(20,40,42,0.18)]"
+				/>
+			</div>
+
+			<div
+				ref={enBusWrapRef}
+				style={{ willChange: "transform, opacity" }}
+				className="absolute bottom-[28px] left-0 z-[4]"
+			>
+				<div className="relative">
+					<img
+						ref={enBusImgRef}
+						src={londonBusUrl}
+						alt=""
+						aria-hidden="true"
+						decoding="sync"
+						draggable={false}
+						className="h-[32px] w-auto select-none"
+					/>
+					<span
+						aria-hidden="true"
+						className="absolute -bottom-[1.5px] left-[6%] right-[6%] h-[3px] rounded-full bg-black/25 blur-[1.5px]"
+					/>
+				</div>
+			</div>
+
+			{/* 第 5 层：水面柔光、天气粒子与暗夜 screen 混合灯火 */}
+			<canvas ref={frontRef} className="absolute inset-0 z-[5] h-full w-full" />
+		</div>
 	);
 }
