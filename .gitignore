@@ -16,7 +16,6 @@ launch.json
 .tsbuildinfo
 .tsbuildinfo.*
 data/*
-pnpm-lock.yaml
 public/uploads/*
 lock/
 zev-go/docs/swagger.json

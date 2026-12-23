@@ -91,12 +91,12 @@ export function preloadRouteComponent(componentKey?: string): Promise<void> {
 	if (!componentKey) {
 		return Promise.resolve();
 	}
-	const target = componentMap[componentKey] as (RouteComponent & { preload?: () => Promise<unknown> }) | undefined;
+	const target = componentMap[componentKey] as { preload?: () => Promise<unknown> | undefined } | undefined;
 	const preload = target?.preload;
 	if (!preload) {
 		return Promise.resolve();
 	}
-	return preload().then(
+	return Promise.resolve(preload()).then(
 		() => undefined,
 		() => undefined,
 	);

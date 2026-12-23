@@ -33,15 +33,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: "pnpm"
+          cache-dependency-path: "zev-web/pnpm-lock.yaml"
 
       - name: Install dependencies
         working-directory: zev-web
-        run: |
-          if [ -f pnpm-lock.yaml ]; then
-            pnpm install --frozen-lockfile
-          else
-            pnpm install
-          fi
+        run: pnpm install --frozen-lockfile
 
       - name: Build Live Demo Admin (Mock + Hash Router)
         working-directory: zev-web
