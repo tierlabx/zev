@@ -1,0 +1,41 @@
+# Zev Caddy v2 配置模板
+# 默认监听 :80；将 :80 替换为你的公网域名即可自动申请与续签 HTTPS 证书
+
+:80 {
+    encode zstd gzip
+
+    # 安全响应头
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    # SSE 长连接与 AI 流式输出（必须立即刷新缓冲）
+    @sse path /api/system/notice/stream /api/agent/dashboard/stream /api/agent/run/stream
+    handle @sse {
+        reverse_proxy 127.0.0.1:8080 {
+            flush_interval -1
+        }
+    }
+
+    # 后端 API 与文件存储代理
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    # 前端 SPA 静态资源与 History 回退
+    handle {
+        root * /opt/zev/web-dist
+
+        @assets path /assets/*
+        header @assets Cache-Control "public, max-age=31536000, immutable"
+
+        @index path / /index.html
+        header @index Cache-Control "no-cache, no-store, must-revalidate"
+
+        try_files {path} /index.html
+        file_server
+    }
+}

@@ -1,77 +1,71 @@
-
-
 # Zev
 
 <p align="center">
     <img src="./images/logo-animated.svg" alt="Zev Logo" width="100" height="100" />
 </p>
 
-发音 `/zev/` 顺口。
+发音 `/zev/` 顺口。希伯来本源：**狼**，寓意果敢沉稳、靠谱有担当。
 
-希伯来本源：**狼**，寓意果敢沉稳、靠谱有担当。
+Zev 是一个现代化的全栈管理底座与 AI Agent Harness 平台，采用 **Go 1.25（Gin + GORM）** 作为后端引擎、**React 19（Vite 8 + pnpm Monorepo）** 作为前端工作台，支持多种部署方式与高度可定制的视觉交互体验。
 
+## ✨ 核心特性
 
-
-Zev 是一个现代化的前后端分离项目，采用 Go 语言作为强大的后端支撑，React 19 作为灵活的前端展现。
+- **RBAC 权限与组织体系**：用户、角色、菜单、部门（树形结构 + 连接线与展开动画）、字典管理，内置 **5 级行级数据权限（DataScope）**、二次输入确认高危删除、表格状态/角色筛选与无权限自动隐藏操作列。
+- **AI Agent Harness 子系统**：多模型供应商网关（加密凭据存储与连通性测试）、智能体编排与工具目录、SSE 流式对话（含仪表盘底部悬浮对话胶囊）、高危工具人工审批、Trace Span 瀑布流钻取、Eval 评测数据集与自动执行。
+- **3D 莫兰迪沙盘仪表盘**：全画幅 3D 实时可观测拓扑舞台，接入 `/api/agent/dashboard/stream` SSE 遥测流联动节点光环与流向脉冲。
+- **多驱动文件存储中心**：统一抽象 `Local` / 自建 `RustFS` / 公有云 `S3`（OSS/COS/R2/AWS），支持运行时热切换、大文件分片续传、音视频 Range 拖动预览与全局文件选择器。
+- **实时消息与在线协同**：基于 SSE 的实时站内通知与私信收件箱；侧边栏底部集成**在线成员 Avatar Group**（近 10 分钟活跃追踪，支持超员 `+N` 折叠与浮层查看）。
+- **精致视觉与组件体系**：
+  - `@zev/bot-avatar`：支持扁平 / 毛绒双风格、8 种表情、15 种状态动效与 3 种过渡风格，支持个人中心头像工作台自定义与持久化。
+  - **5 层景深水彩语言切换卡片**：统一单 rAF 物理引擎渲染江南烟雨与泰晤士都会昼夜切换。
+  - **Storybook 10 组件工作台**：内置 21 个组件示例（覆盖 `@zev/bot-avatar`、`@zev/ui` 与管理后台业务组件），支持静态打包高速浏览。
+  - **健壮的 API 封装**：内置并发 GET 请求去重（共享在途 Promise）、4xx/403 禁重试与 Toast 去重。
 
 ## 📁 项目结构
 
-项目采用多包分离的结构，主要分为前后端两个子项目：
-
-- [**zev-go**](./zev-go/): 后端服务。基于 Gin + GORM 的现代化 Go 后端。
-- [**zev-web**](./zev-web/): 前端工程。基于 Vite + React 19 + pnpm workspaces 搭建的 Monorepo 架构。
-
-*(进入上述子目录可查看更详细的 `README.md`)*
+- [**zev-go**](./zev-go/)：Go 1.25 后端服务（`system` / `agent` / `storage` 三大业务模块 + `webstatic` 单二进制前端托管）。
+- [**zev-web**](./zev-web/)：pnpm Monorepo 前端工程（`apps/admin` 管理后台、`packages/ui` 共享组件库、`packages/bot-avatar` 动态形象引擎）。
+- [**deploy**](./deploy/)：裸机部署配置模板（`systemd`、`Nginx`、`Caddy`）。
+- [**scripts**](./scripts/)：跨平台一键构建发布包脚本（`build-release.sh` / `build-release.ps1`）。
+- [**docs**](./docs/)：部署手册与架构设计文档。
 
 ## 🚀 技术栈全览
 
 | 领域 | 核心技术选型 |
-| --- | --- |
-| **后端** | Go, Gin, GORM, PostgreSQL, Swaggo, Air |
-| **前端框架** | React 19, TypeScript, Vite 8, TanStack Router, TanStack Query, Zustand |
-| **前端 UI** | Tailwind CSS v4, shadcn/ui, animate-ui, Recharts, cmdk, Sonner, React Hook Form, Zod |
-| **代码规范与预览** | Biome (格式化与 Lint 检查), Storybook 10 (组件预览工作台) |
-| **部署与运行** | Docker, Docker Compose |
+| :--- | :--- |
+| **后端** | Go 1.25, Gin, GORM, PostgreSQL 18, Swaggo, Air, slog |
+| **前端框架** | React 19, TypeScript, Vite 8, TanStack Router, TanStack Query, TanStack Table / Virtual, Zustand |
+| **前端 UI 与动效** | Tailwind CSS v4, shadcn/ui, animate-ui, Motion, Three.js / WebGL, Recharts, cmdk, Sonner |
+| **工程规范与预览** | Biome (Lint & Format), Storybook 10 (静态构建部署) |
+| **部署方式** | Docker Compose (开发/生产)、单二进制一体部署、systemd + Nginx/Caddy、All-in-One 单容器 |
 
-## 🛠️ 快速开始 (使用 Docker Compose)
+## 🛠️ 快速开始
 
-本项目采用纯静态 [docker-compose.yml](./docker-compose.yml)（共享底座）+ [docker-compose.override.yml](./docker-compose.override.yml)（开发） / [docker-compose.prod.yml](./docker-compose.prod.yml)（生产）标准结构。**无论是开发模式还是生产模式，也无论使用本地存储、自建 RustFS 还是公有云 S3，只需修改 `.env` 中的开关并执行同一条命令**：
+### 方式 A：Docker Compose 一键启动（默认推荐）
 
-### 1. 复制并配置 `.env`
 ```bash
 cp .env.example .env
-```
-
-重点关注 `.env` 顶部的两个核心开关：
-
-| 变量 | 可选值 | 说明 |
-| :--- | :--- | :--- |
-| `COMPOSE_FILE` | `docker-compose.yml:docker-compose.override.yml`（默认开发） / `docker-compose.yml:docker-compose.prod.yml`（生产） | 在 `.env` 中解注对应行即可切换开发/生产编排 |
-| `STORAGE_PROVIDER` | `local`（默认）/ `rustfs` / `s3` | `local` 使用本地卷；`rustfs` 自动拉起 RustFS 对象存储容器；`s3` 对接外部 OSS/COS/R2/AWS S3 |
-| `DOCKER_MIRROR` | 留空（直连）或如 `docker.m.daocloud.io/` | 可选国内 Docker 基础镜像加速前缀（须以 `/` 结尾），可与 `GOPROXY` / `NPM_REGISTRY` 配合使用 |
-
-> **生产安全提示**：切换为生产模式前，务必修改 `.env` 中的 `DB_PASSWORD`、`JWT_SECRET` 与 `APP_SECRET_KEY`。
-
-### 2. 一键启动
-```bash
 docker compose up -d
 ```
-（若切换了生产编排或升级代码后需重建镜像，可执行 `docker compose up -d --build`）
 
-### 3. 各模式访问地址
+- **开发模式（默认）**：
+  - 前端（Vite HMR）：`http://localhost:5173`
+  - Storybook（静态打包）：`http://localhost:6006`
+  - 后端 API（Air 热重载）：`http://localhost:8080`
+  - Swagger 文档：`http://localhost:8080/swagger/index.html`
+- **生产模式**：在 `.env` 中切换 `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` 并修改密钥后执行 `docker compose up -d --build`，统一访问 `http://localhost:80`。
 
-- **开发模式（默认 `docker-compose.override.yml`）**：
-  - **前端页面 (Vite HMR)**: [http://localhost:5173](http://localhost:5173)
-  - **Storybook 组件预览台**: [http://localhost:6006](http://localhost:6006)
-  - **后端 API 服务 (Air 热重载)**: [http://localhost:8080](http://localhost:8080)
-  - **Swagger 接口文档**: [http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
-  - **PostgreSQL 数据库**: `5432`
-  - **RustFS（仅 `STORAGE_PROVIDER=rustfs` 时启动）**: S3 API `http://localhost:9000` / Web 控制台 `http://localhost:9001`
-  - > 当在宿主机对 `zev-web` 增删 npm 依赖后，请执行 `docker compose up -d --build --renew-anon-volumes frontend storybook` 以刷新容器内 `node_modules` 匿名卷。
-- **生产模式（`COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml`）**：
-  - **统一入口 (Nginx)**: [http://localhost:80](http://localhost:80)（端口可通过 `.env` 中 `WEB_PORT` 调整）
-  - **内置反向代理**: Nginx 托管前端构建产物，并将 `/api/`、`/api/storage/`（大文件流式传输与 Range）以及 SSE 长连接（`/api/system/notice/stream`、`/api/agent/dashboard/stream`、`/api/agent/run/stream`）代理至内部 `backend:8080`。
-  - **RustFS（仅 `STORAGE_PROVIDER=rustfs` 时启动）**: 默认仅映射 `127.0.0.1:9000` 供宿主机反向代理转发 HTTPS 域名（直连可修改 `.env` 中 `RUSTFS_BIND_HOST=0.0.0.0`）。
-  - **网络隔离与安全**: 不启动 Storybook，不挂载宿主机源码，PostgreSQL (`5432`) 与 Go 后端 (`8080`) 仅在内部网络互通，默认关闭 Swagger 文档暴露（可通过 `ENABLE_SWAGGER=true` 按需开启）。
+### 方式 B：单二进制一体部署 / 裸机 Nginx & Caddy / All-in-One 单容器
 
-> **本地独立开发**：如果希望在宿主机本地（而非 Docker 容器内）独立启动前后端，请分别进入 `zev-go` 和 `zev-web` 目录按各自 `README.md` 启动。更多对象存储配置、多渠道热切换与通用组件用法详见 [文件存储架构手册](./docs/architecture/storage-module.md)。
+支持通过 `scripts/build-release.sh`（或 `.ps1`）打包发布，使用 `WEB_DIST_DIR=./web-dist` 由 Go 单进程同端口托管前后端；或使用 [Dockerfile.allinone](./Dockerfile.allinone) 单容器部署到 NAS / 1Panel / PaaS。
+
+完整步骤与环境变量说明见 **[多方式部署手册](./docs/deployment.md)**。
+
+## 📚 相关文档
+
+- [多方式部署手册（Docker / 单二进制 / systemd + Nginx & Caddy / All-in-One）](./docs/deployment.md)
+- [后端开发说明（zev-go）](./zev-go/README.md)
+- [前端开发说明（zev-web）](./zev-web/README.md)
+- [系统架构地图](./docs/architecture/system-map.md)
+- [AI Agent 模块蓝图](./docs/architecture/agent-module-blueprint.md)
+- [文件存储架构手册](./docs/architecture/storage-module.md)

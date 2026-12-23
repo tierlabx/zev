@@ -24,6 +24,7 @@ import (
 	"zev-go/pkg/noticehub"
 	"zev-go/pkg/portal"
 	"zev-go/pkg/swagger"
+	"zev-go/pkg/webstatic"
 
 	"github.com/gin-gonic/gin"
 )
@@ -75,17 +76,19 @@ func main() {
 	// 5. 注册并初始化所有业务模块
 	modules.InitAll(r, db)
 
-	// 5.5 注册根路径 3D 导航门户页（单二进制内嵌纯 HTML，支持一键跳转 Swagger 与服务健康探测）
-	portal.Register(r, portal.Options{
-		Version:        "1.0",
-		EnvMode:        gin.Mode(),
-		SwaggerEnabled: swagger.IsEnabled(),
-		ShowDevLinks:   gin.Mode() != gin.ReleaseMode,
-		AdminURL:       cfg.AdminURL,
-		StorybookURL:   cfg.StorybookURL,
-		AdminPort:      cfg.VitePort,
-		StorybookPort:  cfg.StorybookPort,
-	})
+	// 5.5 若配置了 WEB_DIST_DIR，则直接同端口托管前端 SPA 产物；否则注册 3D 导航门户页
+	if !webstatic.Register(r, cfg.WebDistDir) {
+		portal.Register(r, portal.Options{
+			Version:        "1.0",
+			EnvMode:        gin.Mode(),
+			SwaggerEnabled: swagger.IsEnabled(),
+			ShowDevLinks:   gin.Mode() != gin.ReleaseMode,
+			AdminURL:       cfg.AdminURL,
+			StorybookURL:   cfg.StorybookURL,
+			AdminPort:      cfg.VitePort,
+			StorybookPort:  cfg.StorybookPort,
+		})
+	}
 
 	// 6. 初始化并全自动构建 Swagger 文档（仅非生产模式启用，避免生产容器无 Go 工具链报错）
 	if !strings.EqualFold(os.Getenv("GIN_MODE"), "release") {

@@ -1,0 +1,74 @@
+# Zev All-in-One 单容器生产镜像（Go 后端 + 前端 SPA 静态产物同端口托管）
+# 适用场景：NAS (fnOS / 群晖)、1Panel、Sealos、Fly.io、Railway 或仅需单容器对接外部 PostgreSQL 的环境
+#
+# 构建示例：
+#   docker build -f Dockerfile.allinone -t zev-allinone:latest .
+# 运行示例：
+#   docker run -d --name zev -p 8080:8080 \
+#     -e DB_HOST=192.168.1.10 -e DB_PORT=5432 -e DB_USER=zev -e DB_PASSWORD=strongpass -e DB_NAME=zev \
+#     -e JWT_SECRET=change-me-32chars -e APP_SECRET_KEY=change-me-32chars \
+#     -v zev-storage:/app/storage_data zev-allinone:latest
+
+ARG DOCKER_MIRROR=
+
+# 阶段 1：构建前端 SPA 产物
+FROM ${DOCKER_MIRROR}library/node:22-alpine AS web-builder
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+ARG NPM_REGISTRY=
+RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi \
+    && npm install -g pnpm@10.24.0 \
+    && pnpm config set store-dir /pnpm/store \
+    && if [ -n "$NPM_REGISTRY" ]; then pnpm config set registry "$NPM_REGISTRY"; fi
+
+WORKDIR /web
+COPY zev-web/package.json zev-web/pnpm-workspace.yaml zev-web/pnpm-lock.yaml* ./
+COPY zev-web/apps/admin/package.json ./apps/admin/
+COPY zev-web/packages/ui/package.json ./packages/ui/
+COPY zev-web/packages/bot-avatar/package.json ./packages/bot-avatar/
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
+COPY zev-web/ .
+RUN pnpm build
+
+# 阶段 2：编译 Go 后端单二进制
+FROM ${DOCKER_MIRROR}library/golang:1.25-alpine AS go-builder
+WORKDIR /app
+ARG GOPROXY=https://proxy.golang.org,direct
+ENV GOPROXY=${GOPROXY}
+RUN apk add --no-cache git ca-certificates tzdata
+COPY zev-go/go.mod zev-go/go.sum* ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+COPY zev-go/ .
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /app/zev-server ./main.go
+
+# 阶段 3：精简运行时镜像（单容器单端口）
+FROM ${DOCKER_MIRROR}library/alpine:3.21 AS runtime
+RUN apk add --no-cache ca-certificates tzdata \
+    && addgroup -S zev \
+    && adduser -S zev -G zev
+WORKDIR /app
+
+COPY --from=go-builder /app/zev-server ./zev-server
+COPY --from=go-builder /app/modules/system/seed/seed.json ./modules/system/seed/seed.json
+COPY --from=go-builder /app/modules/agent/seed/seed.json ./modules/agent/seed/seed.json
+COPY --from=go-builder /app/modules/storage/seed/seed.json ./modules/storage/seed/seed.json
+COPY --from=web-builder /web/apps/admin/dist ./web-dist
+
+RUN mkdir -p /app/logs /app/storage_data && chown -R zev:zev /app
+
+USER zev
+ENV GIN_MODE=release \
+    TZ=Asia/Shanghai \
+    APP_PORT=8080 \
+    WEB_DIST_DIR=/app/web-dist \
+    STORAGE_LOCAL_ROOT=/app/storage_data
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:${APP_PORT}/api/ping || exit 1
+
+CMD ["./zev-server"]

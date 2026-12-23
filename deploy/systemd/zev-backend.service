@@ -1,0 +1,25 @@
+[Unit]
+Description=Zev Backend Service (Go / Gin)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zev
+Group=zev
+WorkingDirectory=/opt/zev
+EnvironmentFile=/opt/zev/.env
+Environment=GIN_MODE=release
+ExecStart=/opt/zev/zev-server
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+# 基础安全加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/zev/storage_data /opt/zev/logs
+
+[Install]
+WantedBy=multi-user.target

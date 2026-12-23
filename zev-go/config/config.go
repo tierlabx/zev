@@ -52,6 +52,8 @@ type Config struct {
 	VitePort string
 	// StorybookPort 开发模式 Storybook 端口，未显式配置 StorybookURL 时供 8080 门户页按当前 Host 动态拼接
 	StorybookPort string
+	// WebDistDir 可选前端静态构建产物目录（配置后由 Go 后端同端口直接托管 SPA，适合单二进制/一体部署）
+	WebDistDir string
 }
 
 // LoadConfig 从环境变量中加载应用与数据库配置
@@ -112,6 +114,7 @@ func LoadConfig() Config {
 	if storybookPort == "" {
 		storybookPort = "6006"
 	}
+	webDistDir := strings.TrimSpace(getEnv("WEB_DIST_DIR", ""))
 
 	var trustedProxies []string
 	if trustedProxiesStr != "" && trustedProxiesStr != "none" && trustedProxiesStr != "nil" {
@@ -161,6 +164,7 @@ func LoadConfig() Config {
 		StorybookURL:         storybookURL,
 		VitePort:             vitePort,
 		StorybookPort:        storybookPort,
+		WebDistDir:           webDistDir,
 	}
 }
 

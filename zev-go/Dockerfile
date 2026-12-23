@@ -43,8 +43,10 @@ RUN apk add --no-cache ca-certificates tzdata \
 WORKDIR /app
 
 COPY --from=builder /app/zev-server ./zev-server
-# 复制初始化种子文件，确保生产空库首次启动能自动初始化管理员与菜单
+# 复制各业务模块初始化种子文件，确保生产空库首次启动能自动初始化菜单、角色与默认配置
 COPY --from=builder /app/modules/system/seed/seed.json ./modules/system/seed/seed.json
+COPY --from=builder /app/modules/agent/seed/seed.json ./modules/agent/seed/seed.json
+COPY --from=builder /app/modules/storage/seed/seed.json ./modules/storage/seed/seed.json
 RUN mkdir -p /app/logs && chown -R zev:zev /app
 
 USER zev
