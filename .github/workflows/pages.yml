@@ -1,0 +1,82 @@
+name: Deploy Demo & Storybook to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "zev-web/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.24.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+          cache-dependency-path: "zev-web/pnpm-lock.yaml"
+
+      - name: Install dependencies
+        working-directory: zev-web
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Live Demo Admin (Mock + Hash Router)
+        working-directory: zev-web
+        env:
+          VITE_MOCK: "true"
+          VITE_ROUTER_MODE: "hash"
+          VITE_BASE: "/${{ github.event.repository.name }}/"
+        run: pnpm build
+
+      - name: Build Storybook Static
+        working-directory: zev-web
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: "1"
+        run: pnpm run build-storybook
+
+      - name: Assemble GitHub Pages site
+        run: |
+          rm -rf _site
+          mkdir -p _site/storybook
+          cp -R zev-web/apps/admin/dist/. _site/
+          cp -R zev-web/apps/admin/storybook-static/. _site/storybook/
+          touch _site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

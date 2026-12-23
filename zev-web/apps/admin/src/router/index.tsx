@@ -1,4 +1,4 @@
-import { createRouter } from "@tanstack/react-router";
+import { createHashHistory, createRouter } from "@tanstack/react-router";
 import { useUserStore } from "@/store";
 import { finishNavigationProgress, startNavigationProgress } from "@/utils/progress";
 import { buildRouteTree } from "./routes";
@@ -17,6 +17,7 @@ const routeTree = buildRouteTree(menus);
 
 export const router = createRouter({
 	routeTree,
+	history: import.meta.env.VITE_ROUTER_MODE === "hash" ? createHashHistory() : undefined,
 	defaultViewTransition: true,
 	// 鼠标悬停导航链接时预加载目标路由分包，保证点击时直接播放 iris 页面过渡
 	defaultPreload: "intent",
