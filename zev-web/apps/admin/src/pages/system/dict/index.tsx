@@ -27,7 +27,7 @@ export default function DictManagement() {
 	const { t } = useI18n();
 	const queryClient = useQueryClient();
 	const { confirm, ConfirmDialog } = useConfirm();
-	const { hasPermission } = usePermission();
+	const { hasPermission, hasAnyPermission } = usePermission();
 
 	const [searchKeyword, setSearchKeyword] = useState("");
 	const [debouncedKeyword] = useDebounce(searchKeyword, 300);
@@ -151,8 +151,10 @@ export default function DictManagement() {
 		});
 	}, [selectedDictType, dataData, dataSearch]);
 
-	const typeColumns = useMemo<ColumnDef<DictType>[]>(
-		() => [
+	const canEditOrDeleteDict = hasAnyPermission(["system:dict:update", "system:dict:delete"]);
+
+	const typeColumns = useMemo<ColumnDef<DictType>[]>(() => {
+		const cols: ColumnDef<DictType>[] = [
 			{
 				accessorKey: "name",
 				header: t("dict.name"),
@@ -188,7 +190,10 @@ export default function DictManagement() {
 					</Badge>
 				),
 			},
-			{
+		];
+
+		if (canEditOrDeleteDict) {
+			cols.push({
 				id: "actions",
 				header: () => <div className="text-right">{t("common.actions")}</div>,
 				size: 96,
@@ -219,13 +224,14 @@ export default function DictManagement() {
 						)}
 					</div>
 				),
-			},
-		],
-		[handleEditType, handleDeleteType, hasPermission, selectedDictType, dictDataCountMap, t],
-	);
+			});
+		}
 
-	const dataColumns = useMemo<ColumnDef<DictData>[]>(
-		() => [
+		return cols;
+	}, [handleEditType, handleDeleteType, hasPermission, canEditOrDeleteDict, selectedDictType, dictDataCountMap, t]);
+
+	const dataColumns = useMemo<ColumnDef<DictData>[]>(() => {
+		const cols: ColumnDef<DictData>[] = [
 			{
 				accessorKey: "label",
 				header: t("dict.label"),
@@ -262,7 +268,10 @@ export default function DictManagement() {
 						</Badge>
 					),
 			},
-			{
+		];
+
+		if (canEditOrDeleteDict) {
+			cols.push({
 				id: "actions",
 				header: () => <div className="text-right">{t("common.actions")}</div>,
 				size: 104,
@@ -291,10 +300,11 @@ export default function DictManagement() {
 						)}
 					</div>
 				),
-			},
-		],
-		[handleEditData, handleDeleteData, hasPermission, t],
-	);
+			});
+		}
+
+		return cols;
+	}, [handleEditData, handleDeleteData, hasPermission, canEditOrDeleteDict, t]);
 
 	return (
 		<div className="flex-1 flex flex-col min-h-0">

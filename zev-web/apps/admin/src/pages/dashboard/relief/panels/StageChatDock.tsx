@@ -29,6 +29,7 @@ import {
 	streamAgentRun,
 } from "@/api/agent";
 import { ApprovalActionCard } from "@/components/agent/ApprovalActionCard";
+import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
 import { ChatMarkdown } from "@/pages/ai-chat/components/ChatMarkdown";
 import type { FlowChannel, ReliefNodeId, ReliefNodeItem } from "../types";
@@ -79,8 +80,16 @@ export function StageChatDock({
 	onOpenApprovals,
 }: StageChatDockProps) {
 	const { t } = useI18n();
+	const { hasAnyPermission } = usePermission();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
+
+	const canViewAgentOptions = hasAnyPermission([
+		"agent:workspace:list",
+		"agent:chat:use",
+		"agent:traces:list",
+		"agent:evals:list",
+	]);
 
 	const [expanded, setExpanded] = useState(false);
 	const [selectedAgentId, setSelectedAgentId] = useState<number>(0);
@@ -95,6 +104,7 @@ export function StageChatDock({
 	const { data: agents = [] } = useQuery({
 		queryKey: ["agentOptions"],
 		queryFn: getAgentOptions,
+		enabled: canViewAgentOptions,
 	});
 
 	useEffect(() => {

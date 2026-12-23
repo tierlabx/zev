@@ -25,6 +25,7 @@ import { getPinningStyles } from "./utils";
 
 export { BulkActionsBar, type BulkActionsBarProps } from "./bulk-actions-bar";
 export { type FacetedFilterOption, TableFacetedFilter, type TableFacetedFilterProps } from "./faceted-filter";
+export { TreeTableCell, type TreeTableCellProps } from "./tree-cell";
 
 export function ZevTable<TData, TValue>({
 	columns,
@@ -226,9 +227,10 @@ export function ZevTable<TData, TValue>({
 
 								{virtualItems.map((virtualRow) => {
 									const row = rows[virtualRow.index];
-									// 尝试获取唯一标识作为 key，如果没有则回退到 row.id
 									// biome-ignore lint/suspicious/noExplicitAny: Generic row mapping fallback
-									const rowKey = (row.original as any).ID || (row.original as any).id || row.id;
+									const original = row.original as any;
+									const rowKey = original.ID || original.id || row.id;
+									const treeLevel = typeof original.level === "number" ? original.level : 0;
 
 									return (
 										<TableRow
@@ -240,6 +242,7 @@ export function ZevTable<TData, TValue>({
 											className={cn(
 												onRowClick && "cursor-pointer",
 												"group/row bg-card transition-colors hover:bg-muted/50 border-border",
+												treeLevel > 0 && "animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out",
 												row.getIsSelected() && "bg-muted/70",
 											)}
 										>

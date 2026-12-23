@@ -4,49 +4,24 @@ import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
 import { Input } from "@zev/ui/components/input";
 import { cn } from "@zev/ui/lib/utils";
-import {
-	ChevronDown,
-	ChevronRight,
-	Edit,
-	FileCode2,
-	Folder,
-	MousePointerClick,
-	Plus,
-	Search,
-	Trash2,
-	X,
-} from "lucide-react";
+import { Edit, FileCode2, Folder, MousePointerClick, Plus, Search, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import { getUserInfoApi } from "@/api/system/auth";
 import { deleteMenu, getMenuTree, type Menu } from "@/api/system/menu";
-import { TableFacetedFilter, ZevTable } from "@/components/zev-table";
+import { TableFacetedFilter, TreeTableCell, ZevTable } from "@/components/zev-table";
 import { useConfirm } from "@/hooks/use-confirm";
 import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
 import { syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
 import { getMenuIcon } from "@/utils/menu-icons";
-import { collectAllNodeIds, filterTreeByKeyword } from "@/utils/tree";
+import { collectAllNodeIds, type FlattenedTreeNode, filterTreeByKeyword, flattenTreeWithLevel } from "@/utils/tree";
 import { MenuFormDialog } from "./components/MenuFormDialog";
 import { splitPermKeys } from "./components/MenuPermCascader";
 
-interface FlattenedMenu extends Menu {
-	level: number;
-}
-
-const flattenTree = (menus: Menu[], expandedRowKeys?: Set<number>, level = 0): FlattenedMenu[] => {
-	let result: FlattenedMenu[] = [];
-	menus.forEach((menu) => {
-		result.push({ ...menu, level });
-		const shouldExpand = expandedRowKeys === undefined || expandedRowKeys.has(menu.ID);
-		if (shouldExpand && menu.children && menu.children.length > 0) {
-			result = result.concat(flattenTree(menu.children, expandedRowKeys, level + 1));
-		}
-	});
-	return result;
-};
+type FlattenedMenu = FlattenedTreeNode<Menu>;
 
 function getMenuTypeMeta(type?: string) {
 	switch (type) {
@@ -75,7 +50,8 @@ export default function MenuManagement() {
 	const { t } = useI18n();
 	const queryClient = useQueryClient();
 	const { confirm, ConfirmDialog } = useConfirm();
-	const { hasPermission } = usePermission();
+	const { hasPermission, hasAnyPermission } = usePermission();
+	const canDoRowActions = hasAnyPermission(["system:menu:create", "system:menu:update", "system:menu:delete"]);
 
 	const [search, setSearch] = useState("");
 	const [debouncedSearch] = useDebounce(search, 250);
@@ -187,7 +163,7 @@ export default function MenuManagement() {
 	const hasActiveFilter = debouncedSearch.trim() !== "" || typeFilter !== "all";
 
 	const flattenedMenus = useMemo(() => {
-		return flattenTree(filteredTree, hasActiveFilter ? undefined : expandedRowKeys);
+		return flattenTreeWithLevel(filteredTree, hasActiveFilter ? undefined : expandedRowKeys);
 	}, [filteredTree, hasActiveFilter, expandedRowKeys]);
 
 	const typeFilterOptions = useMemo(
@@ -204,36 +180,23 @@ export default function MenuManagement() {
 			{
 				accessorKey: "name",
 				header: t("menuPage.name"),
-				size: 230,
+				size: 260,
 				cell: ({ row }) => {
-					const hasChildren = Boolean(row.original.children && row.original.children.length > 0);
 					const isExpanded = hasActiveFilter || expandedRowKeys.has(row.original.ID);
-					const MenuIcon = row.original.icon ? getMenuIcon(row.original.icon) : null;
+					const MenuIcon = row.original.icon ? getMenuIcon(row.original.icon) : undefined;
 					return (
-						<div style={{ paddingLeft: `${row.original.level * 20}px` }} className="flex items-center gap-1.5 min-w-0">
-							{hasChildren ? (
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										toggleExpand(row.original.ID);
-									}}
-									className="p-0.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors shrink-0"
-								>
-									{isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-								</button>
-							) : (
-								<span className="w-5 shrink-0" />
-							)}
-							{MenuIcon ? (
-								<span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground">
-									<MenuIcon className="h-3.5 w-3.5" />
-								</span>
-							) : null}
-							<span className={cn("truncate", row.original.level === 0 ? "font-semibold" : "font-medium")}>
-								{row.original.name}
-							</span>
-						</div>
+						<TreeTableCell
+							level={row.original.level}
+							hasChildren={row.original.hasChildren}
+							isExpanded={isExpanded}
+							ancestorLines={row.original.ancestorLines}
+							isLast={row.original.isLast}
+							onToggle={() => toggleExpand(row.original.ID)}
+							icon={MenuIcon}
+							childCount={row.original.children?.length}
+						>
+							{row.original.name}
+						</TreeTableCell>
 					);
 				},
 			},
@@ -309,48 +272,62 @@ export default function MenuManagement() {
 				size: 72,
 				cell: ({ row }) => <span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>,
 			},
-			{
-				id: "actions",
-				header: () => <div className="text-right">{t("common.actions")}</div>,
-				size: 140,
-				meta: { fixed: "right" },
-				cell: ({ row }) => (
-					<div className="flex justify-end space-x-2">
-						{hasPermission("system:menu:create") && (
-							<Button
-								variant="outline"
-								size="icon"
-								onClick={() => handleAdd(row.original.ID)}
-								title={t("menuPage.addChildMenu")}
-							>
-								<Plus className="h-4 w-4" />
-							</Button>
-						)}
-						{hasPermission("system:menu:update") && (
-							<Button
-								variant="outline"
-								size="icon"
-								onClick={() => handleEdit(row.original as Menu)}
-								title={t("common.edit")}
-							>
-								<Edit className="h-4 w-4" />
-							</Button>
-						)}
-						{hasPermission("system:menu:delete") && (
-							<Button
-								variant="destructive"
-								size="icon"
-								onClick={() => handleDelete(row.original.ID)}
-								title={t("common.delete")}
-							>
-								<Trash2 className="h-4 w-4" />
-							</Button>
-						)}
-					</div>
-				),
-			},
+			...(canDoRowActions
+				? [
+						{
+							id: "actions",
+							header: () => <div className="text-right">{t("common.actions")}</div>,
+							size: 140,
+							meta: { fixed: "right" as const },
+							cell: ({ row }: { row: { original: Menu } }) => (
+								<div className="flex justify-end space-x-2">
+									{hasPermission("system:menu:create") && (
+										<Button
+											variant="outline"
+											size="icon"
+											onClick={() => handleAdd(row.original.ID)}
+											title={t("menuPage.addChildMenu")}
+										>
+											<Plus className="h-4 w-4" />
+										</Button>
+									)}
+									{hasPermission("system:menu:update") && (
+										<Button
+											variant="outline"
+											size="icon"
+											onClick={() => handleEdit(row.original)}
+											title={t("common.edit")}
+										>
+											<Edit className="h-4 w-4" />
+										</Button>
+									)}
+									{hasPermission("system:menu:delete") && (
+										<Button
+											variant="destructive"
+											size="icon"
+											onClick={() => handleDelete(row.original.ID)}
+											title={t("common.delete")}
+										>
+											<Trash2 className="h-4 w-4" />
+										</Button>
+									)}
+								</div>
+							),
+						},
+					]
+				: []),
 		],
-		[handleAdd, handleEdit, handleDelete, hasPermission, expandedRowKeys, hasActiveFilter, toggleExpand, t],
+		[
+			handleAdd,
+			handleEdit,
+			handleDelete,
+			hasPermission,
+			canDoRowActions,
+			expandedRowKeys,
+			hasActiveFilter,
+			toggleExpand,
+			t,
+		],
 	);
 
 	return (

@@ -37,6 +37,7 @@ import { DangerConfirmDialog } from "@/components/danger-confirm-dialog";
 import { TableFacetedFilter, ZevTable } from "@/components/zev-table";
 import { Checkbox } from "@/components/zev-table/checkbox";
 import { useConfirm } from "@/hooks/use-confirm";
+import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
 import { useUserStore } from "@/store";
 import { collectAllNodeIds, filterTreeByKeyword } from "@/utils/tree";
@@ -70,6 +71,8 @@ export default function UserManagement() {
 	const [deptTreeInitialized, setDeptTreeInitialized] = useState(false);
 
 	const { confirm, ConfirmDialog } = useConfirm();
+	const { hasAnyPermission } = usePermission();
+	const canDoRowActions = hasAnyPermission(["system:user:assign", "system:user:update", "system:user:delete"]);
 	const [search, setSearch] = useState("");
 	const [debouncedSearch] = useDebounce(search, 300);
 	const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -359,47 +362,56 @@ export default function UserManagement() {
 				header: t("common.createdAt"),
 				cell: ({ row }) => new Date(row.original.CreatedAt).toLocaleString(locale),
 			},
-			{
-				id: "actions",
-				header: t("common.actions"),
-				size: 140,
-				meta: { fixed: "right" },
-				cell: ({ row }) => {
-					const isProtected = row.original.ID === 1 || row.original.ID === currentUserId;
-					return (
-						<div className="flex justify-end space-x-2">
-							<Auth permission="system:user:assign">
-								<Button
-									variant="outline"
-									size="icon"
-									onClick={() => handleAssignRole(row.original)}
-									title={t("user.assignRole")}
-								>
-									<ShieldCheck className="h-4 w-4" />
-								</Button>
-							</Auth>
-							<Auth permission="system:user:update">
-								<Button variant="outline" size="icon" onClick={() => handleEdit(row.original)} title={t("common.edit")}>
-									<Edit className="h-4 w-4" />
-								</Button>
-							</Auth>
-							<Auth permission="system:user:delete">
-								<Button
-									variant="destructive"
-									size="icon"
-									disabled={isProtected}
-									onClick={() => handleDelete(row.original)}
-									title={t("common.delete")}
-								>
-									<Trash2 className="h-4 w-4" />
-								</Button>
-							</Auth>
-						</div>
-					);
-				},
-			},
+			...(canDoRowActions
+				? [
+						{
+							id: "actions",
+							header: t("common.actions"),
+							size: 140,
+							meta: { fixed: "right" as const },
+							cell: ({ row }: { row: { original: User } }) => {
+								const isProtected = row.original.ID === 1 || row.original.ID === currentUserId;
+								return (
+									<div className="flex justify-end space-x-2">
+										<Auth permission="system:user:assign">
+											<Button
+												variant="outline"
+												size="icon"
+												onClick={() => handleAssignRole(row.original)}
+												title={t("user.assignRole")}
+											>
+												<ShieldCheck className="h-4 w-4" />
+											</Button>
+										</Auth>
+										<Auth permission="system:user:update">
+											<Button
+												variant="outline"
+												size="icon"
+												onClick={() => handleEdit(row.original)}
+												title={t("common.edit")}
+											>
+												<Edit className="h-4 w-4" />
+											</Button>
+										</Auth>
+										<Auth permission="system:user:delete">
+											<Button
+												variant="destructive"
+												size="icon"
+												disabled={isProtected}
+												onClick={() => handleDelete(row.original)}
+												title={t("common.delete")}
+											>
+												<Trash2 className="h-4 w-4" />
+											</Button>
+										</Auth>
+									</div>
+								);
+							},
+						},
+					]
+				: []),
 		],
-		[handleEdit, handleDelete, roles, handleAssignRole, t, locale, currentUserId],
+		[handleEdit, handleDelete, roles, handleAssignRole, canDoRowActions, t, locale, currentUserId],
 	);
 
 	const assigningRoleIds = assigningUser

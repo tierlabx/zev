@@ -89,7 +89,7 @@ export function NoticePopover() {
 			<PopoverTrigger asChild>
 				<button
 					type="button"
-					className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors relative group outline-none"
+					className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors group outline-none focus-visible:shadow-[var(--shadow-focus)] cursor-pointer"
 					aria-label={t("header.notifications", { count: totalUnread })}
 				>
 					<AnimateIcon animateOnHover className="inline-flex items-center justify-center">

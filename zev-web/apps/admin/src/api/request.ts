@@ -4,10 +4,32 @@ import { t } from "@/i18n";
 import { clearSessionAndRedirectToLogin } from "@/router/session";
 import { useUserStore } from "@/store";
 
+export class RequestError extends Error {
+	status?: number;
+	constructor(message: string, status?: number) {
+		super(message);
+		this.name = "RequestError";
+		this.status = status;
+	}
+}
+
 const service = axios.create({
 	baseURL: "/api",
 	timeout: 10000,
 });
+
+// 并发相同 GET 请求去重（共享同一个在途 Promise，避免同一时刻发两次相同请求且不抛 CanceledError）
+const inflightGetRequests = new Map<string, Promise<unknown>>();
+
+function buildRequestKey(url: string, config?: AxiosRequestConfig): string {
+	const params = config?.params ? JSON.stringify(config.params) : "";
+	const responseType = config?.responseType ?? "";
+	return `GET:${url}:${params}:${responseType}`;
+}
+
+function showForbiddenToast() {
+	toast.error(t("request.forbidden"), { id: "http-forbidden" });
+}
 
 // 请求拦截
 service.interceptors.request.use((config) => {
@@ -28,12 +50,16 @@ service.interceptors.response.use(
 					const text = await response.data.text();
 					const parsed = JSON.parse(text) as { code?: number; msg?: string };
 					if (parsed.code !== 200) {
-						toast.error(parsed.msg || t("request.errorFallback"));
-						return Promise.reject(new Error(parsed.msg || t("request.errorFallback")));
+						if (parsed.code === 403) {
+							showForbiddenToast();
+						} else {
+							toast.error(parsed.msg || t("request.errorFallback"));
+						}
+						return Promise.reject(new RequestError(parsed.msg || t("request.errorFallback"), parsed.code));
 					}
 				} catch {
 					toast.error(t("request.errorFallback"));
-					return Promise.reject(new Error(t("request.errorFallback")));
+					return Promise.reject(new RequestError(t("request.errorFallback")));
 				}
 			}
 			return response.data;
@@ -45,31 +71,36 @@ service.interceptors.response.use(
 			if (res.code === 401) {
 				clearSessionAndRedirectToLogin();
 			} else if (res.code === 403) {
-				toast.error(t("request.forbidden"));
+				showForbiddenToast();
 			} else {
 				toast.error(res.msg || t("request.errorFallback"));
 			}
-			return Promise.reject(new Error(res.msg || t("request.errorFallback")));
+			return Promise.reject(new RequestError(res.msg || t("request.errorFallback"), res.code));
 		}
 		return res.data;
 	},
 	(error) => {
+		// 主动取消的请求不弹错误提示
+		if (axios.isCancel(error) || error.code === "ERR_CANCELED") {
+			return Promise.reject(error);
+		}
+
 		const status = error.response?.status;
 
 		if (status === 401) {
 			clearSessionAndRedirectToLogin();
 		} else if (status === 403) {
-			toast.error(t("request.forbidden"));
+			showForbiddenToast();
 		} else if (status === 400) {
 			toast.error(error.response?.data?.msg || t("request.badRequest"));
 		} else if (status === 404) {
 			toast.error(t("request.notFound"));
 		} else if (status === 500) {
-			toast.error(t("request.serverError"));
+			toast.error(t("request.serverError"), { id: "http-server-error" });
 		} else if (error.code === "ECONNABORTED") {
-			toast.error(t("request.timeout"));
+			toast.error(t("request.timeout"), { id: "http-timeout" });
 		} else if (error.message === "Network Error" || !error.response) {
-			toast.error(t("request.networkError"));
+			toast.error(t("request.networkError"), { id: "http-network-error" });
 		} else {
 			toast.error(error.message || t("request.requestFailed"));
 		}
@@ -80,7 +111,20 @@ service.interceptors.response.use(
 
 const request = {
 	get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T> {
-		return service.get(url, config);
+		// 若调用方显式传入 AbortSignal，则不共享 Promise，交由调用方控制生命周期
+		if (config?.signal) {
+			return service.get(url, config);
+		}
+		const key = buildRequestKey(url, config);
+		const existing = inflightGetRequests.get(key);
+		if (existing) {
+			return existing as Promise<T>;
+		}
+		const promise = service.get(url, config).finally(() => {
+			inflightGetRequests.delete(key);
+		});
+		inflightGetRequests.set(key, promise);
+		return promise as Promise<T>;
 	},
 	post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
 		return service.post(url, data, config);

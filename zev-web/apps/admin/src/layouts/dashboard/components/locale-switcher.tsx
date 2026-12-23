@@ -60,7 +60,7 @@ export function LocaleSwitcherPopover() {
 					type="button"
 					aria-label={t("header.switchLanguage")}
 					title={t("header.switchLanguage")}
-					className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors group outline-none focus-visible:shadow-[var(--shadow-focus)] cursor-pointer"
+					className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors group outline-none focus-visible:shadow-[var(--shadow-focus)] cursor-pointer"
 				>
 					<AnimateIcon animateOnHover className="inline-flex items-center justify-center">
 						<Globe className="size-4" />

@@ -13,6 +13,7 @@ import { DangerConfirmDialog } from "@/components/danger-confirm-dialog";
 import { ZevTable } from "@/components/zev-table";
 import { Checkbox } from "@/components/zev-table/checkbox";
 import { useI18n } from "@/i18n";
+import { usePermission } from "@/hooks/use-permission";
 import { getDataScopeMeta } from "@/utils/data-scope";
 import { AssignDataScopeDialog } from "./components/AssignDataScopeDialog";
 import { AssignMenuDialog } from "./components/AssignMenuDialog";
@@ -21,6 +22,13 @@ import { RoleFormDialog } from "./components/RoleFormDialog";
 export default function RoleManagement() {
 	const { locale, t } = useI18n();
 	const queryClient = useQueryClient();
+	const { hasAnyPermission } = usePermission();
+	const canDoRowActions = hasAnyPermission([
+		"system:role:assign",
+		"system:role:datascope",
+		"system:role:update",
+		"system:role:delete",
+	]);
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState(10);
 	const [searchKeyword, setSearchKeyword] = useState("");
@@ -146,58 +154,67 @@ export default function RoleManagement() {
 				header: t("common.createdAt"),
 				cell: ({ row }) => new Date(row.original.CreatedAt).toLocaleString(locale),
 			},
-			{
-				id: "actions",
-				header: t("common.actions"),
-				size: 190,
-				meta: { fixed: "right" },
-				cell: ({ row }) => {
-					const isSuper = row.original.ID === 1 || row.original.code === "admin";
-					return (
-						<div className="flex justify-end space-x-2">
-							<Auth permission="system:role:assign">
-								<Button
-									variant="outline"
-									size="icon"
-									onClick={() => handleAssignMenu(row.original.ID)}
-									title={t("role.assignMenu")}
-								>
-									<MenuIcon className="h-4 w-4" />
-								</Button>
-							</Auth>
-							<Auth permission="system:role:datascope">
-								<Button
-									variant="outline"
-									size="icon"
-									disabled={isSuper}
-									onClick={() => handleAssignDataScope(row.original)}
-									title={isSuper ? t("role.superAdminScopeLocked") : t("role.assignDataScope")}
-								>
-									<Database className="h-4 w-4" />
-								</Button>
-							</Auth>
-							<Auth permission="system:role:update">
-								<Button variant="outline" size="icon" onClick={() => handleEdit(row.original)} title={t("common.edit")}>
-									<Edit className="h-4 w-4" />
-								</Button>
-							</Auth>
-							<Auth permission="system:role:delete">
-								<Button
-									variant="destructive"
-									size="icon"
-									disabled={isSuper}
-									onClick={() => handleDelete(row.original)}
-									title={t("common.delete")}
-								>
-									<Trash2 className="h-4 w-4" />
-								</Button>
-							</Auth>
-						</div>
-					);
-				},
-			},
+			...(canDoRowActions
+				? [
+						{
+							id: "actions",
+							header: t("common.actions"),
+							size: 190,
+							meta: { fixed: "right" as const },
+							cell: ({ row }: { row: { original: Role } }) => {
+								const isSuper = row.original.ID === 1 || row.original.code === "admin";
+								return (
+									<div className="flex justify-end space-x-2">
+										<Auth permission="system:role:assign">
+											<Button
+												variant="outline"
+												size="icon"
+												onClick={() => handleAssignMenu(row.original.ID)}
+												title={t("role.assignMenu")}
+											>
+												<MenuIcon className="h-4 w-4" />
+											</Button>
+										</Auth>
+										<Auth permission="system:role:datascope">
+											<Button
+												variant="outline"
+												size="icon"
+												disabled={isSuper}
+												onClick={() => handleAssignDataScope(row.original)}
+												title={isSuper ? t("role.superAdminScopeLocked") : t("role.assignDataScope")}
+											>
+												<Database className="h-4 w-4" />
+											</Button>
+										</Auth>
+										<Auth permission="system:role:update">
+											<Button
+												variant="outline"
+												size="icon"
+												onClick={() => handleEdit(row.original)}
+												title={t("common.edit")}
+											>
+												<Edit className="h-4 w-4" />
+											</Button>
+										</Auth>
+										<Auth permission="system:role:delete">
+											<Button
+												variant="destructive"
+												size="icon"
+												disabled={isSuper}
+												onClick={() => handleDelete(row.original)}
+												title={t("common.delete")}
+											>
+												<Trash2 className="h-4 w-4" />
+											</Button>
+										</Auth>
+									</div>
+								);
+							},
+						},
+					]
+				: []),
 		],
-		[handleEdit, handleDelete, handleAssignMenu, handleAssignDataScope, t, locale],
+		[handleEdit, handleDelete, handleAssignMenu, handleAssignDataScope, canDoRowActions, t, locale],
 	);
 
 	return (

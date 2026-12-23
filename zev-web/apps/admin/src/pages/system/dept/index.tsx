@@ -3,12 +3,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
 import { Input } from "@zev/ui/components/input";
-import { cn } from "@zev/ui/lib/utils";
 import {
 	Building2,
 	CheckCircle2,
-	ChevronDown,
-	ChevronRight,
 	Edit,
 	FolderTree,
 	Phone,
@@ -25,8 +22,9 @@ import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import { type Dept, type DeptTreeNode, deleteDept, getDeptTree } from "@/api/system/dept";
 import { Auth } from "@/components/auth";
-import { TableFacetedFilter, ZevTable } from "@/components/zev-table";
+import { TableFacetedFilter, TreeTableCell, ZevTable } from "@/components/zev-table";
 import { useConfirm } from "@/hooks/use-confirm";
+import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
 import { collectAllNodeIds, type FlattenedTreeNode, filterTreeByKeyword, flattenTreeWithLevel } from "@/utils/tree";
 import { DeptFormDialog } from "./components/DeptFormDialog";
@@ -37,6 +35,8 @@ export default function DeptManagement() {
 	const { locale, t } = useI18n();
 	const queryClient = useQueryClient();
 	const { confirm, ConfirmDialog } = useConfirm();
+	const { hasAnyPermission } = usePermission();
+	const canDoRowActions = hasAnyPermission(["system:dept:create", "system:dept:update", "system:dept:delete"]);
 
 	const [search, setSearch] = useState("");
 	const [debouncedSearch] = useDebounce(search, 300);
@@ -145,46 +145,23 @@ export default function DeptManagement() {
 			{
 				accessorKey: "name",
 				header: t("dept.name"),
-				size: 260,
+				size: 280,
 				cell: ({ row }) => {
 					const isExpanded = hasActiveFilter || expandedIds.has(row.original.ID);
-					const childCount = row.original.children?.length ?? 0;
 					const NodeIcon = row.original.level === 0 ? Building2 : row.original.hasChildren ? FolderTree : Users;
 					return (
-						<div style={{ paddingLeft: `${row.original.level * 20}px` }} className="flex items-center gap-1.5 min-w-0">
-							{row.original.hasChildren ? (
-								<button
-									type="button"
-									onClick={(e) => {
-										e.stopPropagation();
-										toggleExpand(row.original.ID);
-									}}
-									className="p-0.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors shrink-0"
-								>
-									{isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-								</button>
-							) : (
-								<span className="w-5 shrink-0" />
-							)}
-							<span
-								className={cn(
-									"flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
-									row.original.level === 0
-										? "bg-primary/10 text-primary"
-										: "bg-muted/70 text-muted-foreground",
-								)}
-							>
-								<NodeIcon className="h-3.5 w-3.5" />
-							</span>
-							<span className={cn("truncate", row.original.level === 0 ? "font-semibold" : "font-medium")}>
-								{row.original.name}
-							</span>
-							{childCount > 0 ? (
-								<span className="rounded-full bg-muted px-1.5 py-0 font-mono text-[10px] tabular-nums text-muted-foreground shrink-0">
-									{childCount}
-								</span>
-							) : null}
-						</div>
+						<TreeTableCell
+							level={row.original.level}
+							hasChildren={row.original.hasChildren}
+							isExpanded={isExpanded}
+							ancestorLines={row.original.ancestorLines}
+							isLast={row.original.isLast}
+							onToggle={() => toggleExpand(row.original.ID)}
+							icon={NodeIcon}
+							childCount={row.original.children?.length}
+						>
+							{row.original.name}
+						</TreeTableCell>
 					);
 				},
 			},
@@ -258,43 +235,52 @@ export default function DeptManagement() {
 					</span>
 				),
 			},
-			{
-				id: "actions",
-				header: () => <div className="text-right">{t("common.actions")}</div>,
-				size: 140,
-				meta: { fixed: "right" },
-				cell: ({ row }) => (
-					<div className="flex justify-end space-x-2">
-						<Auth permission="system:dept:create">
-							<Button
-								variant="outline"
-								size="icon"
-								onClick={() => handleAdd(row.original.ID)}
-								title={t("dept.addChildDept")}
-							>
-								<Plus className="h-4 w-4" />
-							</Button>
-						</Auth>
-						<Auth permission="system:dept:update">
-							<Button variant="outline" size="icon" onClick={() => handleEdit(row.original)} title={t("common.edit")}>
-								<Edit className="h-4 w-4" />
-							</Button>
-						</Auth>
-						<Auth permission="system:dept:delete">
-							<Button
-								variant="destructive"
-								size="icon"
-								onClick={() => handleDelete(row.original.ID)}
-								title={t("common.delete")}
-							>
-								<Trash2 className="h-4 w-4" />
-							</Button>
-						</Auth>
-					</div>
-				),
-			},
+			...(canDoRowActions
+				? [
+						{
+							id: "actions",
+							header: () => <div className="text-right">{t("common.actions")}</div>,
+							size: 140,
+							meta: { fixed: "right" as const },
+							cell: ({ row }: { row: { original: FlattenedDept } }) => (
+								<div className="flex justify-end space-x-2">
+									<Auth permission="system:dept:create">
+										<Button
+											variant="outline"
+											size="icon"
+											onClick={() => handleAdd(row.original.ID)}
+											title={t("dept.addChildDept")}
+										>
+											<Plus className="h-4 w-4" />
+										</Button>
+									</Auth>
+									<Auth permission="system:dept:update">
+										<Button
+											variant="outline"
+											size="icon"
+											onClick={() => handleEdit(row.original)}
+											title={t("common.edit")}
+										>
+											<Edit className="h-4 w-4" />
+										</Button>
+									</Auth>
+									<Auth permission="system:dept:delete">
+										<Button
+											variant="destructive"
+											size="icon"
+											onClick={() => handleDelete(row.original.ID)}
+											title={t("common.delete")}
+										>
+											<Trash2 className="h-4 w-4" />
+										</Button>
+									</Auth>
+								</div>
+							),
+						},
+					]
+				: []),
 		],
-		[t, locale, hasActiveFilter, expandedIds, toggleExpand, handleAdd, handleEdit, handleDelete],
+		[t, locale, hasActiveFilter, expandedIds, toggleExpand, handleAdd, handleEdit, handleDelete, canDoRowActions],
 	);
 
 	return (

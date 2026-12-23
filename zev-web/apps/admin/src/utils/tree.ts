@@ -5,30 +5,39 @@ export interface TreeNodeBase {
 export type FlattenedTreeNode<T extends TreeNodeBase> = T & {
 	level: number;
 	hasChildren: boolean;
+	/** 祖先层级是否继续延伸竖线（供 TreeTableCell 绘制 │ 连接线） */
+	ancestorLines: boolean[];
+	/** 是否为当前父节点的最后一个子节点（决定 └ 与 ├） */
+	isLast: boolean;
 };
 
 /**
- * 将树形结构按当前展开集合扁平化，供树形表格和缩进选择器复用
+ * 将树形结构按当前展开集合扁平化，并附带连接线元数据供树形表格与缩进选择器复用
  */
 export function flattenTreeWithLevel<T extends TreeNodeBase & { children?: T[] }>(
 	nodes: T[],
 	expandedIds?: Set<number>,
 	level = 0,
+	ancestorLines: boolean[] = [],
 ): FlattenedTreeNode<T>[] {
 	const result: FlattenedTreeNode<T>[] = [];
-	for (const node of nodes) {
+	nodes.forEach((node, index) => {
 		const children = node.children ?? [];
 		const hasChildren = children.length > 0;
+		const isLast = index === nodes.length - 1;
 		result.push({
 			...node,
 			level,
 			hasChildren,
+			ancestorLines,
+			isLast,
 		});
 		const shouldExpand = expandedIds === undefined || expandedIds.has(node.ID);
 		if (hasChildren && shouldExpand) {
-			result.push(...flattenTreeWithLevel(children, expandedIds, level + 1));
+			const nextLines = level === 0 ? [] : [...ancestorLines, !isLast];
+			result.push(...flattenTreeWithLevel(children, expandedIds, level + 1, nextLines));
 		}
-	}
+	});
 	return result;
 }
 

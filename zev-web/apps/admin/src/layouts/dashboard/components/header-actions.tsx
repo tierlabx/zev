@@ -77,7 +77,7 @@ export function HeaderActions() {
 					onClick={toggleFullscreen}
 					aria-label={isFullscreen ? t("header.exitFullscreen") : t("header.fullscreen")}
 					title={isFullscreen ? t("header.exitFullscreen") : t("header.fullscreen")}
-					className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors group"
+					className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors group cursor-pointer"
 				>
 					<SwapIcon iconKey={isFullscreen ? "minimize" : "maximize"}>
 						{isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
@@ -106,7 +106,7 @@ export function HeaderActions() {
 								onClick={handleToggle}
 								aria-label={isDark ? t("header.switchToLight") : t("header.switchToDark")}
 								title={isDark ? t("header.switchToLight") : t("header.switchToDark")}
-								className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors group"
+								className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors group cursor-pointer"
 							>
 								<SwapIcon iconKey={isDark ? "sun" : "moon"}>
 									{isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
@@ -123,7 +123,7 @@ export function HeaderActions() {
 						type="button"
 						aria-label={t("header.themeSettings")}
 						title={t("header.themeSettings")}
-						className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors group outline-none focus-visible:shadow-[var(--shadow-focus)]"
+						className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors group outline-none focus-visible:shadow-[var(--shadow-focus)] cursor-pointer"
 					>
 						{/* 置入 SheetTrigger 内部，避免双层 asChild ref 覆盖导致抽屉无法打开 */}
 						<AnimateIcon animateOnHover className="inline-flex items-center justify-center">

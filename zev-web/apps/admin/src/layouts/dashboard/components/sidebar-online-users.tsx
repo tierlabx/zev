@@ -128,12 +128,12 @@ export function SidebarOnlineUsers({ collapsed, dark = false, maxVisible = 5 }: 
 										key={user.id}
 										title={`${user.nickname}${user.role_name ? ` · ${user.role_name}` : ""}`}
 										className={cn(
-											"relative rounded-full ring-2 transition-transform duration-150 hover:z-10 hover:-translate-y-0.5",
-											dark ? "ring-[var(--sidebar-dark-cap)]" : "ring-card",
+											"relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full ring-2 transition-transform duration-150 hover:z-10 hover:-translate-y-0.5",
+											dark ? "bg-white/10 ring-[var(--sidebar-dark-cap)]" : "bg-muted/80 ring-card",
 										)}
 									>
 										<BotAvatar
-											size={26}
+											size={24}
 											track="none"
 											breathing={false}
 											blink="off"
@@ -145,7 +145,7 @@ export function SidebarOnlineUsers({ collapsed, dark = false, maxVisible = 5 }: 
 								{overflowCount > 0 ? (
 									<div
 										className={cn(
-											"relative z-[1] flex h-[26px] min-w-[26px] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold tabular-nums ring-2",
+											"relative z-[1] flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold tabular-nums ring-2",
 											dark
 												? "bg-white/15 text-white ring-[var(--sidebar-dark-cap)]"
 												: "bg-muted text-muted-foreground ring-card",
@@ -178,17 +178,16 @@ export function SidebarOnlineUsers({ collapsed, dark = false, maxVisible = 5 }: 
 								key={user.id}
 								className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted/60 transition-colors"
 							>
-								<div className="relative shrink-0">
+								<div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted/80 ring-1 ring-border/70">
 									<BotAvatar
-										size={26}
+										size={24}
 										track="none"
 										breathing={false}
 										blink="off"
 										src={user.avatar || undefined}
 										alt={user.nickname}
-										className="ring-1 ring-border/70"
 									/>
-									<span className="absolute right-0 bottom-0 h-2 w-2 rounded-full bg-emerald-500 ring-1.5 ring-popover" />
+									<span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-1.5 ring-popover" />
 								</div>
 								<div className="min-w-0 flex-1 leading-tight">
 									<div className="flex items-center gap-1.5">
