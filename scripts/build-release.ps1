@@ -12,7 +12,7 @@ $BinName = if ($TargetOS -eq "windows") { "zev-server.exe" } else { "zev-server"
 Write-Host "==> [1/3] 构建前端静态产物 (zev-web)..." -ForegroundColor Cyan
 Push-Location (Join-Path $RootDir "zev-web")
 try {
-    pnpm install --frozen-lockfile
+    if (Test-Path "pnpm-lock.yaml") { pnpm install --frozen-lockfile } else { pnpm install }
     pnpm build
 } finally {
     Pop-Location

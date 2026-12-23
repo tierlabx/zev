@@ -12,7 +12,7 @@ if [ "${GOOS_TARGET}" = "windows" ]; then
 fi
 
 echo "==> [1/3] 构建前端静态产物 (zev-web)..."
-(cd "${ROOT_DIR}/zev-web" && pnpm install --frozen-lockfile && pnpm build)
+(cd "${ROOT_DIR}/zev-web" && if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi && pnpm build)
 
 echo "==> [2/3] 编译 Go 后端 (${GOOS_TARGET}/${GOARCH_TARGET})..."
 rm -rf "${OUT_DIR}"
