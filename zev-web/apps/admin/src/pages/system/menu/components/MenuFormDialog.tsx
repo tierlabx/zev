@@ -4,7 +4,9 @@ import Modal from "@zev/ui/components/animate/overlay/modal";
 import { Button } from "@zev/ui/components/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@zev/ui/components/form";
 import { Input } from "@zev/ui/components/input";
+import { NumberStepper } from "@zev/ui/components/number-stepper";
 import { Tabs, TabsList, TabsTrigger } from "@zev/ui/components/tabs";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -276,172 +278,201 @@ export function MenuFormDialog({ open, onOpenChange, editingMenu, parentId, menu
 						/>
 					</div>
 
-					{selectedType === "M" && (
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<FormField
-								control={form.control}
-								name="path"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("menuPage.path")}</FormLabel>
-										<FormControl>
-											<Input placeholder={t("menuPage.pathPlaceholderDir")} {...field} />
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="icon"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("menuPage.icon")}</FormLabel>
-										<FormControl>
-											<MenuIconPicker value={field.value} onChange={field.onChange} />
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="sort"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("common.sort")}</FormLabel>
-										<FormControl>
-											<Input
-												type="number"
-												value={field.value}
-												onChange={(e) => field.onChange(Number(e.target.value) || 0)}
-											/>
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-						</div>
-					)}
+					<AnimatePresence mode="wait" initial={false}>
+						{selectedType === "M" && (
+							<motion.div
+								key="menu-type-M"
+								initial={{ opacity: 0, y: 6 }}
+								animate={{ opacity: 1, y: 0 }}
+								exit={{ opacity: 0, y: -4 }}
+								transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+								className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+							>
+								<FormField
+									control={form.control}
+									name="path"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>{t("menuPage.path")}</FormLabel>
+											<FormControl>
+												<Input placeholder={t("menuPage.pathPlaceholderDir")} {...field} />
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+								<FormField
+									control={form.control}
+									name="icon"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>{t("menuPage.icon")}</FormLabel>
+											<FormControl>
+												<MenuIconPicker value={field.value} onChange={field.onChange} />
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+								<FormField
+									control={form.control}
+									name="sort"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>{t("common.sort")}</FormLabel>
+											<FormControl>
+												<NumberStepper
+													value={field.value}
+													onChange={field.onChange}
+													min={0}
+													max={9999}
+													ariaLabel={t("common.sort")}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+							</motion.div>
+						)}
 
-					{selectedType === "C" && (
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<FormField
-								control={form.control}
-								name="path"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("menuPage.path")}</FormLabel>
-										<FormControl>
-											<Input placeholder={t("menuPage.pathPlaceholderMenu")} {...field} />
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="component"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("menuPage.component")}</FormLabel>
-										<FormControl>
-											<MenuComponentSelect value={field.value} onChange={field.onChange} />
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="perms"
-								render={({ field }) => (
-									<FormItem className="sm:col-span-2">
-										<FormLabel>{t("menuPage.perms")}</FormLabel>
-										<FormControl>
-											<MenuPermCascader
-												value={field.value}
-												onChange={field.onChange}
-												options={permOptions}
-												loading={isPermsLoading}
-											/>
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="icon"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("menuPage.icon")}</FormLabel>
-										<FormControl>
-											<MenuIconPicker value={field.value} onChange={field.onChange} />
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="sort"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("common.sort")}</FormLabel>
-										<FormControl>
-											<Input
-												type="number"
-												value={field.value}
-												onChange={(e) => field.onChange(Number(e.target.value) || 0)}
-											/>
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-						</div>
-					)}
+						{selectedType === "C" && (
+							<motion.div
+								key="menu-type-C"
+								initial={{ opacity: 0, y: 6 }}
+								animate={{ opacity: 1, y: 0 }}
+								exit={{ opacity: 0, y: -4 }}
+								transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+								className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+							>
+								<FormField
+									control={form.control}
+									name="path"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>{t("menuPage.path")}</FormLabel>
+											<FormControl>
+												<Input placeholder={t("menuPage.pathPlaceholderMenu")} {...field} />
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+								<FormField
+									control={form.control}
+									name="component"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>{t("menuPage.component")}</FormLabel>
+											<FormControl>
+												<MenuComponentSelect value={field.value} onChange={field.onChange} />
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+								<FormField
+									control={form.control}
+									name="perms"
+									render={({ field }) => (
+										<FormItem className="sm:col-span-2">
+											<FormLabel>{t("menuPage.perms")}</FormLabel>
+											<FormControl>
+												<MenuPermCascader
+													value={field.value}
+													onChange={field.onChange}
+													options={permOptions}
+													loading={isPermsLoading}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+								<FormField
+									control={form.control}
+									name="icon"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>{t("menuPage.icon")}</FormLabel>
+											<FormControl>
+												<MenuIconPicker value={field.value} onChange={field.onChange} />
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+								<FormField
+									control={form.control}
+									name="sort"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>{t("common.sort")}</FormLabel>
+											<FormControl>
+												<NumberStepper
+													value={field.value}
+													onChange={field.onChange}
+													min={0}
+													max={9999}
+													ariaLabel={t("common.sort")}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+							</motion.div>
+						)}
 
-					{selectedType === "F" && (
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<FormField
-								control={form.control}
-								name="perms"
-								render={({ field }) => (
-									<FormItem className="sm:col-span-2">
-										<FormLabel>{t("menuPage.perms")}</FormLabel>
-										<FormControl>
-											<MenuPermCascader
-												value={field.value}
-												onChange={field.onChange}
-												options={permOptions}
-												loading={isPermsLoading}
-											/>
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="sort"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("common.sort")}</FormLabel>
-										<FormControl>
-											<Input
-												type="number"
-												value={field.value}
-												onChange={(e) => field.onChange(Number(e.target.value) || 0)}
-											/>
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-						</div>
-					)}
+						{selectedType === "F" && (
+							<motion.div
+								key="menu-type-F"
+								initial={{ opacity: 0, y: 6 }}
+								animate={{ opacity: 1, y: 0 }}
+								exit={{ opacity: 0, y: -4 }}
+								transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+								className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+							>
+								<FormField
+									control={form.control}
+									name="perms"
+									render={({ field }) => (
+										<FormItem className="sm:col-span-2">
+											<FormLabel>{t("menuPage.perms")}</FormLabel>
+											<FormControl>
+												<MenuPermCascader
+													value={field.value}
+													onChange={field.onChange}
+													options={permOptions}
+													loading={isPermsLoading}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+								<FormField
+									control={form.control}
+									name="sort"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>{t("common.sort")}</FormLabel>
+											<FormControl>
+												<NumberStepper
+													value={field.value}
+													onChange={field.onChange}
+													min={0}
+													max={9999}
+													ariaLabel={t("common.sort")}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+							</motion.div>
+						)}
+					</AnimatePresence>
 
 					<div className="flex justify-end pt-2">
 						<Button type="button" variant="outline" className="mr-2" onClick={() => onOpenChange(false)}>

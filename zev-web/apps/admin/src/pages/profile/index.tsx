@@ -1,13 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
-import { BotAvatar, type BotAvatarHandle } from "@zev/bot-avatar";
+import { BotAvatar, type BotAvatarHandle, pickRandomPreset } from "@zev/bot-avatar";
 import { Button } from "@zev/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zev/ui/components/card";
 import { Separator } from "@zev/ui/components/separator";
 import { Skeleton } from "@zev/ui/components/skeleton";
 import { Tabs, TabsContent, TabsContents, TabsList, TabsTrigger } from "@zev/ui/components/tabs";
-import { AtSign, Building2, Database, KeyRound, Lock, Mail, RefreshCw, Shield, User as UserIcon } from "lucide-react";
+import {
+	AtSign,
+	Building2,
+	Database,
+	Dices,
+	KeyRound,
+	Lock,
+	Mail,
+	RefreshCw,
+	Shield,
+	Sparkles,
+	User as UserIcon,
+} from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { getUserInfoApi } from "@/api/system/auth";
+import { AvatarStudioDialog } from "@/components/avatar-studio";
 import { useI18n } from "@/i18n";
 import { useUserStore } from "@/store";
 import { getDataScopeMeta } from "@/utils/data-scope";
@@ -22,6 +35,7 @@ export default function Profile() {
 	const setUserInfo = useUserStore((state) => state.setUserInfo);
 	const [activeTab, setActiveTab] = useState<ProfileTab>("basic");
 	const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+	const [studioOpen, setStudioOpen] = useState(false);
 	const profileAvatarRef = useRef<BotAvatarHandle>(null);
 
 	const basicHeadingId = useId();
@@ -122,29 +136,57 @@ export default function Profile() {
 			{/* 左侧：个人概览与权限信息 */}
 			<Card className="lg:col-span-4 border-border shadow-sm">
 				<CardContent className="p-6 space-y-6">
-					<div className="flex items-center gap-4">
-						<button
-							type="button"
-							onClick={() => void profileAvatarRef.current?.play("happy")}
-							onMouseEnter={() => void profileAvatarRef.current?.blink()}
-							className="rounded-full border-2 border-border shadow-sm shrink-0 cursor-pointer outline-none focus-visible:shadow-[var(--shadow-focus)] transition-transform hover:scale-[1.03]"
-							aria-label={displayNickname}
-						>
-							<BotAvatar
-								ref={profileAvatarRef}
-								size={80}
-								track="page"
-								src={displayAvatar || undefined}
-								alt={displayNickname}
-							/>
-						</button>
-						<div className="min-w-0 flex-1">
-							<h3 className="text-xl font-semibold text-foreground truncate">{displayNickname}</h3>
-							<p className="text-sm text-muted-foreground mt-0.5 truncate">@{userInfo.username}</p>
-							<span className="inline-flex items-center gap-1.5 mt-2.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-[var(--color-primary-light)] text-primary">
-								<Shield className="h-3.5 w-3.5 shrink-0" />
-								<span className="truncate">{userInfo.role_name || t("profile.noRole")}</span>
-							</span>
+					<div className="flex flex-col gap-3">
+						<div className="flex items-center gap-4">
+							<button
+								type="button"
+								onClick={() => void profileAvatarRef.current?.play("happy")}
+								onMouseEnter={() => void profileAvatarRef.current?.blink()}
+								className="rounded-full border-2 border-border shadow-sm shrink-0 cursor-pointer outline-none focus-visible:shadow-[var(--shadow-focus)] transition-transform hover:scale-[1.03]"
+								aria-label={displayNickname}
+							>
+								<BotAvatar
+									ref={profileAvatarRef}
+									size={88}
+									track="page"
+									src={displayAvatar || undefined}
+									alt={displayNickname}
+								/>
+							</button>
+							<div className="min-w-0 flex-1">
+								<h3 className="text-xl font-semibold text-foreground truncate">{displayNickname}</h3>
+								<p className="text-sm text-muted-foreground mt-0.5 truncate">@{userInfo.username}</p>
+								<span className="inline-flex items-center gap-1.5 mt-2.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-[var(--color-primary-light)] text-primary">
+									<Shield className="h-3.5 w-3.5 shrink-0" />
+									<span className="truncate">{userInfo.role_name || t("profile.noRole")}</span>
+								</span>
+							</div>
+						</div>
+						<div className="flex items-center gap-2">
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								className="h-8 flex-1 gap-1.5 text-xs"
+								onClick={() => setStudioOpen(true)}
+							>
+								<Sparkles className="h-3.5 w-3.5" />
+								{t("avatarStudio.openStudio")}
+							</Button>
+							<Button
+								type="button"
+								variant="outline"
+								size="icon"
+								className="h-8 w-8 shrink-0"
+								title={t("login.rerollAvatar")}
+								aria-label={t("login.rerollAvatar")}
+								onClick={() => {
+									const next = pickRandomPreset(displayAvatar || undefined);
+									setAvatarPreview(next.uri);
+								}}
+							>
+								<Dices className="h-3.5 w-3.5" />
+							</Button>
 						</div>
 					</div>
 
@@ -218,7 +260,9 @@ export default function Profile() {
 								<ProfileInfoForm
 									userInfo={userInfo}
 									headingId={basicHeadingId}
+									externalAvatar={avatarPreview}
 									onAvatarPreviewChange={setAvatarPreview}
+									onOpenStudio={() => setStudioOpen(true)}
 								/>
 							</TabsContent>
 							<TabsContent value="password">
@@ -228,6 +272,16 @@ export default function Profile() {
 					</CardContent>
 				</Tabs>
 			</Card>
+
+			<AvatarStudioDialog
+				open={studioOpen}
+				onOpenChange={setStudioOpen}
+				value={displayAvatar || ""}
+				onConfirm={(uri) => {
+					setAvatarPreview(uri);
+					setActiveTab("basic");
+				}}
+			/>
 		</div>
 	);
 }

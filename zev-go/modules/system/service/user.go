@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -18,12 +19,15 @@ import (
 	"gorm.io/gorm"
 )
 
+var usernameRe = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,32}$`)
+
 type UserService struct {
 	*crud.BaseService[entity.User]
 	roleService *RoleService
 	menuService *MenuService
 	deptService *DeptService
 	captcha     *captcha.Manager
+	avatarRoot  string
 }
 
 func NewUserService(db *gorm.DB, roleService *RoleService, menuService *MenuService, deptService *DeptService, captchaManager *captcha.Manager) *UserService {
@@ -119,6 +123,104 @@ func (s *UserService) Login(req dto.LoginReq, meta dto.ClientMeta) (*dto.LoginRe
 		Nickname: user.Nickname,
 		RoleID:   user.RoleID,
 		RoleName: roleName,
+		Avatar:   user.Avatar,
+	}, nil
+}
+
+// Register 开放注册新用户：校验验证码、格式与唯一性，未指定头像时随机分配内置 Bloub 形象
+func (s *UserService) Register(req dto.RegisterReq, meta dto.ClientMeta) (*dto.LoginRes, error) {
+	if !s.captcha.Verify(req.CaptchaID, req.CaptchaCode) {
+		s.recordLoginAudit(0, 0, req.Username, 0, "注册验证码错误或已过期", meta)
+		return nil, errors.New("验证码错误或已过期")
+	}
+
+	username := strings.TrimSpace(req.Username)
+	if !usernameRe.MatchString(username) {
+		return nil, errors.New("用户名需为 3~32 位字母、数字、下划线或连字符")
+	}
+
+	avatar := strings.TrimSpace(req.Avatar)
+	if avatar == "" {
+		avatar = RandomBuiltinAvatar()
+	} else if !IsValidAvatarValue(avatar) {
+		return nil, errors.New("头像地址格式不合法")
+	}
+
+	nickname := strings.TrimSpace(req.Nickname)
+	if nickname == "" {
+		nickname = username
+	}
+	if n := utf8.RuneCountInString(nickname); n < 2 || n > 50 {
+		return nil, errors.New("昵称长度需在 2 到 50 个字符之间")
+	}
+
+	var dupCount int64
+	if err := s.DB.Model(&entity.User{}).Where("username = ?", username).Count(&dupCount).Error; err != nil {
+		return nil, err
+	}
+	if dupCount > 0 {
+		return nil, errors.New("用户名已被占用")
+	}
+
+	// 严格仅分配非超管默认普通角色（优先 code = "common"）
+	var defaultRole entity.Role
+	err := s.DB.Where("code = ? AND status = 0", "common").Order("id asc").First(&defaultRole).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errors.New("系统未配置默认普通角色，请联系管理员")
+		}
+		return nil, err
+	}
+	if datascope.IsSuperAdminRole(defaultRole.ID, defaultRole.Code) {
+		return nil, errors.New("注册默认角色配置异常")
+	}
+
+	// 查找默认归属部门（找不到时置 0）
+	var defaultDeptID uint
+	var dept entity.Dept
+	if err := s.DB.Where("status = 0 AND parent_id > 0").Order("sort asc, id asc").First(&dept).Error; err == nil {
+		defaultDeptID = dept.ID
+	} else if err := s.DB.Where("status = 0").Order("id asc").First(&dept).Error; err == nil {
+		defaultDeptID = dept.ID
+	}
+
+	hashed, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, errors.New("密码加密失败")
+	}
+
+	user := entity.User{
+		Username: username,
+		Password: string(hashed),
+		Nickname: nickname,
+		Email:    strings.TrimSpace(req.Email),
+		Avatar:   avatar,
+		DeptID:   defaultDeptID,
+		RoleID:   defaultRole.ID,
+		Status:   0,
+	}
+
+	if err := s.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&user).Error; err != nil {
+			return err
+		}
+		return tx.Model(&user).Association("Roles").Replace([]entity.Role{defaultRole})
+	}); err != nil {
+		return nil, err
+	}
+
+	token, err := jwtx.GenerateToken(user.ID, user.Username, user.RoleID)
+	if err != nil {
+		return nil, errors.New("Token生成失败")
+	}
+
+	s.recordLoginAudit(user.ID, user.DeptID, user.Username, 1, "注册并登录成功", meta)
+
+	return &dto.LoginRes{
+		Token:    token,
+		Nickname: user.Nickname,
+		RoleID:   user.RoleID,
+		RoleName: defaultRole.Name,
 		Avatar:   user.Avatar,
 	}, nil
 }
@@ -222,12 +324,19 @@ func (s *UserService) CreateUser(scope *datascope.Scope, req dto.UserCreateUpdat
 		createdBy = scope.UserID
 	}
 
+	avatar := strings.TrimSpace(req.Avatar)
+	if avatar == "" {
+		avatar = RandomBuiltinAvatar()
+	} else if !IsValidAvatarValue(avatar) {
+		return errors.New("头像地址格式不合法")
+	}
+
 	user := entity.User{
 		Username:  username,
 		Password:  string(hashed),
 		Nickname:  strings.TrimSpace(req.Nickname),
 		Email:     strings.TrimSpace(req.Email),
-		Avatar:    strings.TrimSpace(req.Avatar),
+		Avatar:    avatar,
 		DeptID:    req.DeptID,
 		RoleID:    primaryRoleID,
 		CreatedBy: createdBy,
@@ -299,14 +408,21 @@ func (s *UserService) UpdateUser(scope *datascope.Scope, req dto.UserCreateUpdat
 		}
 	}
 
+	avatarToSave := strings.TrimSpace(req.Avatar)
+	if avatarToSave != "" && !IsValidAvatarValue(avatarToSave) {
+		return errors.New("头像地址格式不合法")
+	}
+
 	updates := map[string]any{
 		"username": username,
 		"nickname": strings.TrimSpace(req.Nickname),
 		"email":    strings.TrimSpace(req.Email),
-		"avatar":   strings.TrimSpace(req.Avatar),
 		"dept_id":  req.DeptID,
 		"role_id":  primaryRoleID,
 		"status":   req.Status,
+	}
+	if avatarToSave != "" {
+		updates["avatar"] = avatarToSave
 	}
 
 	if req.Password != "" {
@@ -495,11 +611,8 @@ func (s *UserService) UpdateProfile(userID uint, req dto.UpdateProfileReq) (*dto
 		return nil, errors.New("昵称长度需在 2 到 50 个字符之间")
 	}
 
-	if avatar != "" &&
-		!strings.HasPrefix(avatar, "http://") &&
-		!strings.HasPrefix(avatar, "https://") &&
-		!strings.HasPrefix(avatar, "/") {
-		return nil, errors.New("头像地址仅支持 http://、https:// 或站内相对路径")
+	if !IsValidAvatarValue(avatar) {
+		return nil, errors.New("头像地址仅支持内置形象、http(s):// 或站内相对路径")
 	}
 
 	err := s.DB.Model(&entity.User{}).

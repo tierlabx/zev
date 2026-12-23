@@ -35,12 +35,12 @@ export default defineConfig({
 	build: {
 		rolldownOptions: {
 			output: {
-				// 聚合碎片化的图标与基础 UI 弹窗原语，削减首屏 HTTP 小文件请求数；保留 three/recharts 独立懒加载
+				// 聚合碎片化的基础 UI 与动态图标，避免 1700+ 小文件；全量动态图标通过 dynamic import 异步加载不进首屏
 				codeSplitting: {
 					groups: [
 						{
-							name: "icons-lucide",
-							test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+							name: "icons-lucide-lazy",
+							test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](icons|dynamic|DynamicIcon|dynamicIconImports)/,
 							priority: 20,
 						},
 						{

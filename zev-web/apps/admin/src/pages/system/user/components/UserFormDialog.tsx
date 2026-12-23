@@ -1,17 +1,20 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { BotAvatar, pickRandomPreset } from "@zev/bot-avatar";
 import Modal from "@zev/ui/components/animate/overlay/modal";
 import { Button } from "@zev/ui/components/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@zev/ui/components/form";
 import { Input } from "@zev/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@zev/ui/components/select";
-import { useEffect, useMemo, useRef } from "react";
+import { Dices, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
 import { getDeptTree } from "@/api/system/dept";
 import { getRoleList } from "@/api/system/role";
 import { createUser, type User, updateUser } from "@/api/system/user";
+import { AvatarStudioDialog } from "@/components/avatar-studio";
 import { DeptSelect } from "@/components/dept-tree-select";
 import { Checkbox } from "@/components/zev-table/checkbox";
 import { usePermission } from "@/hooks/use-permission";
@@ -30,6 +33,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 	const { t } = useI18n();
 	const { isSuperAdmin } = usePermission();
 	const { scope: formRef, shake } = useShake();
+	const [studioOpen, setStudioOpen] = useState(false);
 
 	const userSchema = useMemo(
 		() =>
@@ -38,6 +42,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 				password: editingUser ? z.string() : z.string().min(6, t("user.passwordMin")),
 				nickname: z.string().min(2, t("user.nicknameMin")),
 				email: z.string().email(t("user.emailInvalid")).or(z.literal("")),
+				avatar: z.string(),
 				dept_id: z.number().min(1, t("user.deptRequired")),
 				role_ids: z.array(z.number()).min(1, t("user.roleRequired")),
 				status: z.number(),
@@ -54,6 +59,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 			password: "",
 			nickname: "",
 			email: "",
+			avatar: "",
 			dept_id: 0,
 			role_ids: [],
 			status: 0,
@@ -101,6 +107,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 				password: "",
 				nickname: editingUser.nickname,
 				email: editingUser.email || "",
+				avatar: editingUser.avatar || "",
 				dept_id: editingUser.dept_id || deptTree[0]?.ID || 0,
 				role_ids: existingRoleIds,
 				status: editingUser.status ?? 0,
@@ -113,6 +120,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 				password: "",
 				nickname: "",
 				email: "",
+				avatar: "",
 				dept_id: initialDeptId,
 				role_ids: defaultRoleId ? [defaultRoleId] : [],
 				status: 0,
@@ -149,6 +157,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 			username: values.username,
 			nickname: values.nickname,
 			email: values.email,
+			avatar: values.avatar || undefined,
 			dept_id: values.dept_id,
 			role_id: values.role_ids[0] ?? 0,
 			role_ids: values.role_ids,
@@ -178,6 +187,55 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 
 			<Form {...form}>
 				<form ref={formRef} onSubmit={form.handleSubmit(onSubmit, shake)} className="space-y-4 mt-4">
+					<FormField
+						control={form.control}
+						name="avatar"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>{t("user.avatar")}</FormLabel>
+								<div className="flex items-center gap-3 rounded-lg border border-border bg-muted/25 p-2.5">
+									<BotAvatar
+										size={44}
+										src={field.value || undefined}
+										track="hover"
+										breathing={false}
+										blink="off"
+										className="ring-1 ring-border shrink-0"
+									/>
+									<div className="flex-1 min-w-0 text-xs text-muted-foreground">
+										{field.value ? (
+											<span className="font-mono truncate block">{field.value}</span>
+										) : (
+											<span>{t("user.avatarAutoRandomHint")}</span>
+										)}
+									</div>
+									<div className="flex items-center gap-1.5 shrink-0">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											className="h-8 gap-1 text-xs"
+											onClick={() => setStudioOpen(true)}
+										>
+											<Sparkles className="h-3.5 w-3.5" />
+											{t("avatarStudio.openStudio")}
+										</Button>
+										<Button
+											type="button"
+											variant="outline"
+											size="icon"
+											className="h-8 w-8"
+											title={t("login.rerollAvatar")}
+											onClick={() => field.onChange(pickRandomPreset(field.value || undefined).uri)}
+										>
+											<Dices className="h-3.5 w-3.5" />
+										</Button>
+									</div>
+								</div>
+							</FormItem>
+						)}
+					/>
+
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 						<FormField
 							control={form.control}
@@ -335,6 +393,13 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 					</div>
 				</form>
 			</Form>
+
+			<AvatarStudioDialog
+				open={studioOpen}
+				onOpenChange={setStudioOpen}
+				value={form.watch("avatar") || ""}
+				onConfirm={(uri) => form.setValue("avatar", uri, { shouldDirty: true })}
+			/>
 		</Modal>
 	);
 }

@@ -13,6 +13,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zev/ui/
 import { cn } from "@zev/ui/lib/utils";
 import { ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { useI18n } from "@/i18n";
 
 import { Pagination } from "./pagination";
@@ -96,6 +97,8 @@ export function ZevTable<TData, TValue>({
 
 	const { rows } = table.getRowModel();
 	const tableContainerRef = useRef<HTMLDivElement>(null);
+	// 遵循 300ms 防闪烁阈值：快请求不闪烁骨架屏，慢请求显示 Skeleton 或顶部进度条
+	const showLoading = useDelayedLoading(Boolean(isLoading));
 
 	// 统一保留虚拟化支持，在不分页（加载大量数据）时提升性能
 	const rowVirtualizer = useVirtualizer({
@@ -113,15 +116,29 @@ export function ZevTable<TData, TValue>({
 
 	return (
 		<div
-			className={cn("flex flex-col gap-3 w-full min-w-0", className)}
+			data-zev-surface="shell"
+			className={cn(
+				// 一体化 E1 连续圆角表面壳：将工具栏、表格主体与分页栏融为一体，彻底消除上下裸浮割裂感
+				"zev-squircle flex flex-col w-full min-w-0 rounded-[var(--ui-radius-shell)] border-[length:var(--ui-border-width)] border-border bg-card text-card-foreground shadow-[var(--ui-surface-shadow)] overflow-hidden",
+				className,
+			)}
 			style={containerHeight ? { height: containerHeight } : undefined}
 		>
-			<TableToolbar table={table} showColumnToggle={showToolbar} left={toolbarLeft} right={toolbarRight} />
+			<div className="shrink-0 border-b border-border/70 bg-card px-4 py-3 empty:hidden">
+				<TableToolbar table={table} showColumnToggle={showToolbar} left={toolbarLeft} right={toolbarRight} />
+			</div>
 
-			{/* 表格本体保留唯一一层圆角边框，避免“大 Card 套小 Card”的视觉冗余 */}
-			<div className="relative flex-1 min-h-0 w-full rounded-md border border-border bg-card text-card-foreground overflow-hidden flex flex-col">
+			<div className="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+				{showLoading && data.length > 0 ? (
+					<div
+						aria-hidden="true"
+						className="pointer-events-none absolute top-0 left-0 right-0 z-30 h-[2px] overflow-hidden bg-transparent"
+					>
+						<div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--color-morandi-mist)]" />
+					</div>
+				) : null}
 				<div ref={tableContainerRef} className="w-full overflow-auto relative flex-1 min-h-0">
-					{isLoading && data.length === 0 ? (
+					{showLoading && data.length === 0 ? (
 						<ZevTableSkeleton table={table} columns={columns} pageSize={pageSize} />
 					) : (
 						<table
@@ -130,7 +147,10 @@ export function ZevTable<TData, TValue>({
 						>
 							<TableHeader className="sticky top-0 z-20">
 								{table.getHeaderGroups().map((headerGroup) => (
-									<TableRow key={headerGroup.id} className="bg-card border-b border-border hover:bg-card">
+									<TableRow
+										key={headerGroup.id}
+										className="bg-[var(--color-surface-inset)] border-b border-border hover:bg-[var(--color-surface-inset)]"
+									>
 										{headerGroup.headers.map((header) => {
 											const canSort = header.column.getCanSort();
 											const sorted = header.column.getIsSorted();
@@ -140,8 +160,8 @@ export function ZevTable<TData, TValue>({
 													colSpan={header.colSpan}
 													style={{ ...getPinningStyles(header.column) }}
 													className={cn(
-														// 固定表头保持不透明背景，避免横向滚动时底层表头文字透出
-														"h-10 px-3 text-xs font-medium text-muted-foreground transition-colors group bg-card",
+														// 固定表头保持不透明哑光银雾底，避免横向滚动时底层表头文字透出
+														"h-10 px-3 text-xs font-medium text-muted-foreground transition-colors group bg-[var(--color-surface-inset)]",
 													)}
 												>
 													{/* biome-ignore lint/a11y/useKeyWithClickEvents: Click is bound to column sorting */}
@@ -249,7 +269,7 @@ export function ZevTable<TData, TValue>({
 			</div>
 
 			{pagination && onPageChange && onPageSizeChange && (
-				<div className="shrink-0">
+				<div className="shrink-0 border-t border-border/70 bg-[var(--color-surface-inset)]/35 px-4 py-2.5">
 					<Pagination
 						page={page}
 						pageSize={pageSize}

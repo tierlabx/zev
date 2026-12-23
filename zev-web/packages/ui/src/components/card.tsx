@@ -2,7 +2,15 @@ import { cn } from "@zev/ui/lib/utils";
 import * as React from "react";
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-	<div ref={ref} className={cn("rounded-xl border bg-card text-card-foreground shadow", className)} {...props} />
+	<div
+		ref={ref}
+		data-zev-surface="card"
+		className={cn(
+			"zev-squircle rounded-[var(--ui-radius-card,12px)] border-[length:var(--ui-border-width,1px)] border-border bg-card text-card-foreground shadow-[var(--ui-surface-shadow,var(--shadow-xs))]",
+			className,
+		)}
+		{...props}
+	/>
 ));
 Card.displayName = "Card";
 

@@ -76,6 +76,22 @@ type UpdateProfileReq struct {
 	Avatar   string `json:"avatar" binding:"omitempty,max=255"`
 }
 
+// RegisterReq 公开用户注册请求
+type RegisterReq struct {
+	Username    string `json:"username" binding:"required,min=3,max=32"`
+	Password    string `json:"password" binding:"required,min=6,max=64"`
+	Nickname    string `json:"nickname" binding:"omitempty,max=50"`
+	Email       string `json:"email" binding:"omitempty,email,max=100"`
+	Avatar      string `json:"avatar" binding:"omitempty,max=255"`
+	CaptchaID   string `json:"captcha_id" binding:"required"`
+	CaptchaCode string `json:"captcha_code" binding:"required"`
+}
+
+// AvatarUploadRes 头像上传响应
+type AvatarUploadRes struct {
+	URL string `json:"url"`
+}
+
 // ChangePasswordReq 当前登录用户修改密码请求
 type ChangePasswordReq struct {
 	OldPassword string `json:"old_password" binding:"required"`

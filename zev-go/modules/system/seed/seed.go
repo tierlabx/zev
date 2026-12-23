@@ -12,11 +12,16 @@ import (
 	"zev-go/modules"
 	"zev-go/modules/system/dto"
 	"zev-go/modules/system/entity"
+	"zev-go/modules/system/service"
 	"zev-go/pkg/datascope"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
+
+func defaultSeedAvatar(index int) string {
+	return service.DefaultSeedAvatar(index)
+}
 
 type DeptSeed struct {
 	ID        uint   `json:"id"`
@@ -296,8 +301,12 @@ func applyModuleSeed(tx *gorm.DB, seed SeedData) error {
 		}
 	}
 
-	// 5. 导入用户及多角色关联
-	for _, s := range seed.Users {
+	// 5. 导入用户及多角色关联（未配置头像时赋精选内置头像，并对存量空头像种子用户做幂等回填）
+	for idx, s := range seed.Users {
+		seedAvatar := strings.TrimSpace(s.Avatar)
+		if seedAvatar == "" {
+			seedAvatar = defaultSeedAvatar(idx)
+		}
 		var count int64
 		tx.Model(&entity.User{}).Unscoped().Where("id = ?", s.ID).Count(&count)
 		if count == 0 {
@@ -314,7 +323,7 @@ func applyModuleSeed(tx *gorm.DB, seed SeedData) error {
 				Password:  password,
 				Nickname:  s.Nickname,
 				Email:     s.Email,
-				Avatar:    s.Avatar,
+				Avatar:    seedAvatar,
 				DeptID:    s.DeptID,
 				RoleID:    s.RoleID,
 				CreatedBy: s.CreatedBy,
@@ -335,6 +344,8 @@ func applyModuleSeed(tx *gorm.DB, seed SeedData) error {
 			if err := tx.Create(&user).Error; err != nil {
 				return fmt.Errorf("创建用户失败: %w", err)
 			}
+		} else {
+			tx.Model(&entity.User{}).Where("id = ? AND (avatar IS NULL OR avatar = '')", s.ID).Update("avatar", seedAvatar)
 		}
 	}
 

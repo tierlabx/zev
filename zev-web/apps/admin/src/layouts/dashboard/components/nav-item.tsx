@@ -131,7 +131,7 @@ export function NavItem({
 							animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
 							exit={{ height: 0, opacity: 0, overflow: "hidden" }}
 							transition={disclosureTransition}
-							className="pl-6 space-y-1 mt-1"
+							className="ml-4 pl-2.5 border-l border-border/75 space-y-0.5 mt-0.5"
 						>
 							{item.children?.map((child) => (
 								<NavItem

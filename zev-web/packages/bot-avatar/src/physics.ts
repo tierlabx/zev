@@ -9,9 +9,14 @@ import type {
 } from "./types";
 
 export const EXPRESSION_PRESETS: Record<AvatarExpression, ExpressionPreset> = {
-	neutral: { lid: 1, bend: 0, cut: 0 },
-	happy: { lid: 0.92, bend: 0.95, cut: 0 },
-	angry: { lid: 0.85, bend: 0, cut: 0.9 },
+	neutral: { lid: 1, bend: 0, cut: 0, eyeScale: 1, tiltBias: 0 },
+	curious: { lid: 1, bend: 0, cut: 0, eyeScale: 1.04, tiltBias: -7 },
+	happy: { lid: 0.94, bend: 0.95, cut: 0, eyeScale: 1, tiltBias: 3 },
+	wink: { lid: 1, bend: 0.15, cut: 0, rightWink: 1, eyeScale: 1, tiltBias: 5 },
+	sleepy: { lid: 0.36, bend: 0, cut: 0, eyeScale: 0.95, tiltBias: -3 },
+	focused: { lid: 0.64, bend: 0, cut: 0.25, eyeScale: 0.92, tiltBias: 0 },
+	angry: { lid: 0.84, bend: 0, cut: 0.95, eyeScale: 0.96, tiltBias: 0 },
+	surprised: { lid: 1, bend: 0, cut: 0, eyeScale: 1.24, tiltBias: 0 },
 };
 
 export const BUILTIN_CLIPS: Record<AvatarAction, AvatarClip> = {
@@ -77,8 +82,8 @@ export const BUILTIN_CLIPS: Record<AvatarAction, AvatarClip> = {
 			lid: [
 				[0, "from"],
 				[0.07, 0.25, "in"],
-				[0.16, 0.92, "out"],
-				[0.72, 0.92, "linear"],
+				[0.16, 0.94, "out"],
+				[0.72, 0.94, "linear"],
 				[0.86, "base", "inOut"],
 			],
 			bend: [
@@ -89,15 +94,15 @@ export const BUILTIN_CLIPS: Record<AvatarAction, AvatarClip> = {
 			],
 			y: [
 				[0, 0],
-				[0.14, -0.055, "outBack"],
-				[0.28, 0.015, "inOut"],
-				[0.42, -0.025, "out"],
+				[0.14, -0.06, "outBack"],
+				[0.28, 0.018, "inOut"],
+				[0.42, -0.028, "out"],
 				[0.6, 0, "inOut"],
 			],
 			roll: [
 				[0, 0],
-				[0.16, 5.5, "outBack"],
-				[0.44, -3.5, "inOut"],
+				[0.16, 6, "outBack"],
+				[0.44, -4, "inOut"],
 				[0.72, 0, "out"],
 			],
 		},
@@ -119,9 +124,9 @@ export const BUILTIN_CLIPS: Record<AvatarAction, AvatarClip> = {
 			],
 			x: [
 				[0, 0],
-				[0.06, -0.025, "out"],
-				[0.12, 0.025, "inOut"],
-				[0.18, -0.015, "inOut"],
+				[0.06, -0.028, "out"],
+				[0.12, 0.028, "inOut"],
+				[0.18, -0.018, "inOut"],
 				[0.24, 0, "out"],
 			],
 		},

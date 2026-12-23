@@ -6,6 +6,8 @@ interface WebGLImageRigProps {
 	state: AvatarRenderState;
 	size: number;
 	depth?: number;
+	focusX?: number;
+	focusY?: number;
 	src?: string;
 	layers?: AvatarLayers;
 	alt?: string;
@@ -35,6 +37,8 @@ export function WebGLImageRig({
 	state,
 	size,
 	depth = 0.34,
+	focusX = 0.5,
+	focusY = 0.46,
 	src,
 	layers,
 	alt = "Avatar",
@@ -139,11 +143,11 @@ export function WebGLImageRig({
 		}
 
 		const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
-		const ok = engine.renderToCanvas(canvas, size * dpr, loadedLayers, state, depth);
+		const ok = engine.renderToCanvas(canvas, size * dpr, loadedLayers, state, depth, focusX, focusY);
 		if (!ok) {
 			fallbackRef.current?.();
 		}
-	}, [state, size, depth, readyKey]);
+	}, [state, size, depth, focusX, focusY, readyKey]);
 
 	return (
 		<canvas ref={canvasRef} role="img" aria-label={alt} className="block h-full w-full select-none rounded-full" />

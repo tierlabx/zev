@@ -34,7 +34,7 @@ export function StageControlRail({
 
 	const getToggleBtnClass = (active: boolean) =>
 		cn(
-			"h-8 w-8 rounded-[10px] transition-colors",
+			"h-8 w-8 rounded-[var(--ui-radius-item)] transition-colors",
 			active
 				? "bg-primary text-primary-foreground hover:bg-[var(--color-primary-hover)] hover:text-primary-foreground"
 				: "text-muted-foreground hover:bg-[var(--color-surface-inset)] hover:text-foreground",
@@ -44,8 +44,9 @@ export function StageControlRail({
 		<TooltipProvider delayDuration={180}>
 			<div
 				role="toolbar"
+				data-zev-surface="card"
 				aria-label={t("dashboard.relief.controls.resetView")}
-				className="pointer-events-auto flex flex-col items-center gap-1.5 rounded-[16px] bg-[var(--color-surface-glass)] backdrop-blur-xl border border-border p-1.5 shadow-[inset_0_1px_0_var(--color-glint),var(--shadow-soft)]"
+				className="zev-squircle pointer-events-auto flex flex-col items-center gap-1.5 rounded-[var(--ui-radius-card)] bg-[var(--color-surface-glass)] backdrop-blur-xl border-[length:var(--ui-border-width)] border-border p-1.5 shadow-[inset_0_1px_0_var(--color-glint),var(--shadow-soft)]"
 			>
 				<Tooltip>
 					<TooltipTrigger asChild>
@@ -53,7 +54,7 @@ export function StageControlRail({
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="h-8 w-8 rounded-[10px] text-muted-foreground hover:bg-[var(--color-surface-inset)] hover:text-foreground"
+							className="h-8 w-8 rounded-[var(--ui-radius-item)] text-muted-foreground hover:bg-[var(--color-surface-inset)] hover:text-foreground"
 							onClick={onZoomIn}
 						>
 							<Plus className="h-4 w-4" />
@@ -69,7 +70,7 @@ export function StageControlRail({
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="h-8 w-8 rounded-[10px] text-muted-foreground hover:bg-[var(--color-surface-inset)] hover:text-foreground"
+							className="h-8 w-8 rounded-[var(--ui-radius-item)] text-muted-foreground hover:bg-[var(--color-surface-inset)] hover:text-foreground"
 							onClick={onZoomOut}
 						>
 							<Minus className="h-4 w-4" />
@@ -85,7 +86,7 @@ export function StageControlRail({
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="h-8 w-8 rounded-[10px] text-muted-foreground hover:bg-[var(--color-surface-inset)] hover:text-foreground"
+							className="h-8 w-8 rounded-[var(--ui-radius-item)] text-muted-foreground hover:bg-[var(--color-surface-inset)] hover:text-foreground"
 							onClick={onResetCamera}
 						>
 							<RotateCcw className="h-3.5 w-3.5" />

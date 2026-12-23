@@ -672,7 +672,10 @@ export default function StorageFilesPage() {
 				{/* 文件展示区（与 ZevTable 同款单层白底圆角边框容器 + 标准底部分页） */}
 				{viewMode === "grid" ? (
 					<>
-						<div className="relative flex-1 min-h-0 w-full rounded-md border border-border bg-card text-card-foreground overflow-y-auto p-4 flex flex-col">
+						<div
+							data-zev-surface="shell"
+							className="zev-squircle relative flex-1 min-h-0 w-full rounded-[var(--ui-radius-shell)] border-[length:var(--ui-border-width)] border-border bg-card text-card-foreground shadow-[var(--ui-surface-shadow)] overflow-y-auto p-4 flex flex-col"
+						>
 							{isLoading ? (
 								<FileGridSkeleton count={12} />
 							) : (

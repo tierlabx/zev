@@ -59,11 +59,13 @@ export function GlobalSearch() {
 	const { locale, setLocale, t, translateMenu } = useI18n();
 	const { resolvedTheme, setTheme } = useTheme();
 	const toggleSidebar = useLayoutStore((state) => state.toggleSidebar);
+	const commandOpen = useLayoutStore((state) => state.commandOpen);
+	const setCommandOpen = useLayoutStore((state) => state.setCommandOpen);
+	const toggleCommandPalette = useLayoutStore((state) => state.toggleCommandPalette);
 	const menus = useUserStore((state) => state.menus);
 	const logoutMutation = useLogoutMutation();
 	const navigate = useNavigate();
 
-	const [openCommand, setOpenCommand] = useState(false);
 	const [recentPaths, setRecentPaths] = useState<string[]>(readRecentRoutes);
 	const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -85,7 +87,7 @@ export function GlobalSearch() {
 		const down = (e: KeyboardEvent) => {
 			if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
 				e.preventDefault();
-				setOpenCommand((open) => !open);
+				toggleCommandPalette();
 			}
 		};
 		const handleFullscreenChange = () => {
@@ -97,12 +99,15 @@ export function GlobalSearch() {
 			document.removeEventListener("keydown", down);
 			document.removeEventListener("fullscreenchange", handleFullscreenChange);
 		};
-	}, []);
+	}, [toggleCommandPalette]);
 
-	const runCommand = useCallback((command: () => void) => {
-		setOpenCommand(false);
-		command();
-	}, []);
+	const runCommand = useCallback(
+		(command: () => void) => {
+			setCommandOpen(false);
+			command();
+		},
+		[setCommandOpen],
+	);
 
 	const navigateToRoute = useCallback(
 		(path: string, recordRecent = true) => {
@@ -133,19 +138,19 @@ export function GlobalSearch() {
 			<AnimateIcon animateOnHover asChild>
 				<button
 					type="button"
-					onClick={() => setOpenCommand(true)}
-					className="hidden md:flex items-center gap-2 mr-1.5 h-8 px-2.5 bg-muted/55 border border-border/75 rounded-[9px] text-muted-foreground hover:text-foreground hover:bg-accent/65 hover:border-[var(--color-line-strong)]/70 cursor-pointer transition-colors outline-none focus-visible:shadow-[var(--shadow-focus)]"
+					onClick={() => setCommandOpen(true)}
+					className="hidden md:flex items-center gap-2 mr-1.5 h-8 px-2.5 bg-muted/55 border border-border/75 rounded-[var(--ui-radius-control)] text-muted-foreground hover:text-foreground hover:bg-accent/65 hover:border-[var(--color-line-strong)]/70 cursor-pointer transition-colors outline-none focus-visible:shadow-[var(--shadow-focus)]"
 				>
 					<Search className="size-3.5" />
 					<span className="text-xs">{t("header.search")}</span>
-					<kbd className="inline-flex items-center gap-0.5 ml-3 font-[family-name:var(--font-data)] text-[10px] bg-background/80 text-muted-foreground px-1.5 py-0.5 rounded-[5px]">
+					<kbd className="inline-flex items-center gap-0.5 ml-3 font-[family-name:var(--font-data)] text-[10px] bg-background/80 text-muted-foreground px-1.5 py-0.5 rounded-[var(--ui-radius-item)]">
 						<span>{isMac ? "⌘" : "Ctrl"}</span>
 						<span>K</span>
 					</kbd>
 				</button>
 			</AnimateIcon>
 
-			<CommandDialog open={openCommand} onOpenChange={setOpenCommand}>
+			<CommandDialog open={commandOpen} onOpenChange={setCommandOpen}>
 				<CommandInput placeholder={t("header.searchPlaceholder")} />
 				<CommandList>
 					<CommandEmpty>{t("header.noSearchResults")}</CommandEmpty>

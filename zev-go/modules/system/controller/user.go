@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"net/http"
+	"os"
 	"strconv"
 
 	"zev-go/modules/system/dto"
@@ -165,6 +167,110 @@ func (c *UserController) Login(ctx *gin.Context) {
 	}
 
 	response.SuccessData(res, ctx)
+}
+
+// Register 开放注册新用户
+// @Summary 用户注册
+// @Description 注册新账号，未指定头像时自动随机分配内置形象，成功后签发登录令牌
+// @Tags 系统管理-用户
+// @Accept json
+// @Produce json
+// @Param req body dto.RegisterReq true "注册信息"
+// @Success 200 {object} response.Response{data=dto.LoginRes} "成功"
+// @Router /api/system/register [post]
+func (c *UserController) Register(ctx *gin.Context) {
+	var req dto.RegisterReq
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.FailMessage("请求参数有误，请检查用户名(3~32位)、密码(6~64位)及验证码", ctx)
+		return
+	}
+
+	ua := ctx.Request.UserAgent()
+	browser, osName := logger.ParseUserAgent(ua)
+	meta := dto.ClientMeta{
+		IP:        ctx.ClientIP(),
+		UserAgent: logger.TruncateString(ua, 500),
+		Browser:   browser,
+		OS:        osName,
+		RequestID: middleware.GetRequestID(ctx),
+	}
+
+	res, err := c.userService.Register(req, meta)
+	if err != nil {
+		response.FailMessage(err.Error(), ctx)
+		return
+	}
+
+	response.SuccessData(res, ctx)
+}
+
+// UploadAvatar 上传用户自定义头像图片
+// @Summary 上传用户头像
+// @Description 接收 PNG/JPG/WebP/GIF 图片（<=5MB）并持久化，返回永久访问地址
+// @Tags 系统管理-用户
+// @Accept mpfd
+// @Produce json
+// @Security Bearer
+// @Param file formData file true "头像图片文件"
+// @Success 200 {object} response.Response{data=dto.AvatarUploadRes} "成功"
+// @Router /api/system/user/avatar [post]
+func (c *UserController) UploadAvatar(ctx *gin.Context) {
+	userID, ok := getCurrentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	fh, err := ctx.FormFile("file")
+	if err != nil {
+		response.FailMessage("未检测到上传头像文件", ctx)
+		return
+	}
+	src, err := fh.Open()
+	if err != nil {
+		response.FailMessage("打开上传文件失败", ctx)
+		return
+	}
+	defer func() { _ = src.Close() }()
+
+	urlStr, err := c.userService.UploadAvatar(userID, fh.Size, src)
+	if err != nil {
+		response.FailMessage(err.Error(), ctx)
+		return
+	}
+
+	response.SuccessData(dto.AvatarUploadRes{URL: urlStr}, ctx)
+}
+
+// ServeAvatar 公开只读输出已上传的用户头像图片流（支持 WebGL CORS 纹理读取）
+// @Summary 访问用户头像图片
+// @Tags 系统管理-用户
+// @Param filename path string true "头像文件名"
+// @Success 200 {file} binary "图片流"
+// @Router /api/system/avatar/{filename} [get]
+func (c *UserController) ServeAvatar(ctx *gin.Context) {
+	filename := ctx.Param("filename")
+	fullPath, err := c.userService.ResolveAvatarFilePath(filename)
+	if err != nil {
+		ctx.Status(http.StatusNotFound)
+		return
+	}
+
+	f, err := os.Open(fullPath)
+	if err != nil {
+		ctx.Status(http.StatusNotFound)
+		return
+	}
+	defer func() { _ = f.Close() }()
+
+	info, err := f.Stat()
+	if err != nil {
+		ctx.Status(http.StatusNotFound)
+		return
+	}
+
+	ctx.Header("Cache-Control", "public, max-age=31536000, immutable")
+	ctx.Header("X-Content-Type-Options", "nosniff")
+	http.ServeContent(ctx.Writer, ctx.Request, filename, info.ModTime(), f)
 }
 
 // Logout 用户退出登录

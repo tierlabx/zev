@@ -113,6 +113,17 @@
 	--radius-xl: 1.5rem;
 	--radius-pill: 999px;
 
+	/* 全景主题几何与材质语义令牌（默认：squircle 连续圆角 + silk 丝绸层叠） */
+	--ui-radius-shell: 14px;
+	--ui-radius-card: 12px;
+	--ui-radius-popover: 16px;
+	--ui-radius-control: 8px;
+	--ui-radius-item: 8px;
+	--ui-border-width: 1px;
+	--ui-surface-shadow: var(--shadow-xs);
+	--ui-popover-shadow: var(--shadow-popover);
+	--ui-card-backdrop: none;
+
 	/* 字体栈 */
 	--font-sans:
 		"Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC",
@@ -202,20 +213,28 @@
 
 :root {
 	color-scheme: light dark;
-	--color-surface-glass: rgba(250, 251, 253, 0.82);
-	--color-surface-glass-strong: rgba(250, 251, 253, 0.92);
+	--color-surface-glass: color-mix(
+		in srgb,
+		var(--color-surface) 84%,
+		transparent
+	);
+	--color-surface-glass-strong: color-mix(
+		in srgb,
+		var(--color-surface-raised) 92%,
+		transparent
+	);
 	--border-glow-color: rgba(156, 143, 126, 0.28);
 
 	/* 浏览器原生表面细节（浅色月雾霜瓷） */
 	--selection-bg: rgba(98, 125, 152, 0.22);
-	--selection-fg: #181a1f;
+	--selection-fg: var(--color-ink);
 	--scrollbar-track: transparent;
 	--scrollbar-thumb: rgba(114, 119, 130, 0.28);
 	--scrollbar-thumb-hover: rgba(74, 78, 87, 0.48);
 
 	/* 流澜 Flow Z Logo 色板（浅色态） */
-	--logo-ink: #181a1f;
-	--logo-mid: #4a4e57;
+	--logo-ink: var(--color-ink);
+	--logo-mid: var(--color-ink-secondary);
 	--logo-sheen: #9c8f7e;
 	--logo-sheen-bright: #e4ddd2;
 	--logo-ring: rgba(24, 26, 31, 0.16);
@@ -231,12 +250,13 @@
 	/* Sidebar 语义映射（浅色月雾霜瓷） */
 	--sidebar: #fafbfd;
 	--sidebar-foreground: #4a4e57;
-	--sidebar-primary: #181a1f;
-	--sidebar-primary-foreground: #fafbfd;
+	--sidebar-primary: var(--color-primary);
+	--sidebar-primary-foreground: var(--color-primary-foreground);
 	--sidebar-accent: #e9ecef;
-	--sidebar-accent-foreground: #181a1f;
+	--sidebar-accent-foreground: var(--color-ink);
 	--sidebar-border: #dde0e5;
-	--sidebar-ring: #181a1f;
+	--sidebar-ring: var(--color-primary);
+	--sidebar-dark-cap: #171a20;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
@@ -260,8 +280,16 @@
 	--color-surface: #171a20;
 	--color-surface-raised: #1f232b;
 	--color-surface-inset: #13161b;
-	--color-surface-glass: rgba(23, 26, 32, 0.78);
-	--color-surface-glass-strong: rgba(27, 31, 38, 0.9);
+	--color-surface-glass: color-mix(
+		in srgb,
+		var(--color-surface) 80%,
+		transparent
+	);
+	--color-surface-glass-strong: color-mix(
+		in srgb,
+		var(--color-surface-raised) 90%,
+		transparent
+	);
 
 	--color-ink: #eceef2;
 	--color-ink-secondary: #b3b8c2;
@@ -329,8 +357,8 @@
 	--color-ring: var(--color-primary);
 
 	/* 流澜 Flow Z Logo 色板（深色态） */
-	--logo-ink: #eceef2;
-	--logo-mid: #b3b8c2;
+	--logo-ink: var(--color-ink);
+	--logo-mid: var(--color-ink-secondary);
 	--logo-sheen: #bfb3a2;
 	--logo-sheen-bright: #f2ece3;
 	--logo-ring: rgba(236, 238, 242, 0.18);
@@ -347,7 +375,7 @@
 
 	/* 浏览器原生表面细节（深色墨曜丝绒） */
 	--selection-bg: rgba(135, 165, 194, 0.3);
-	--selection-fg: #eceef2;
+	--selection-fg: var(--color-ink);
 	--scrollbar-track: transparent;
 	--scrollbar-thumb: rgba(179, 184, 194, 0.22);
 	--scrollbar-thumb-hover: rgba(236, 238, 242, 0.38);
@@ -363,12 +391,13 @@
 	/* Sidebar 语义映射（深色墨曜丝绒） */
 	--sidebar: #171a20;
 	--sidebar-foreground: #b3b8c2;
-	--sidebar-primary: #eceef2;
-	--sidebar-primary-foreground: #111317;
+	--sidebar-primary: var(--color-primary);
+	--sidebar-primary-foreground: var(--color-primary-foreground);
 	--sidebar-accent: #1f232b;
-	--sidebar-accent-foreground: #eceef2;
+	--sidebar-accent-foreground: var(--color-ink);
 	--sidebar-border: rgba(240, 242, 246, 0.09);
-	--sidebar-ring: #eceef2;
+	--sidebar-ring: var(--color-primary);
+	--sidebar-dark-cap: #171a20;
 }
 
 @theme inline {
@@ -462,7 +491,7 @@
 	position: relative;
 	background: var(--color-surface-glass);
 	backdrop-filter: blur(18px) saturate(1.08);
-	border: 1px solid var(--color-line);
+	border: var(--ui-border-width) solid var(--color-line);
 	box-shadow:
 		inset 0 1px 0 var(--color-glint),
 		var(--shadow-panel);
@@ -551,4 +580,617 @@
 
 #nprogress .spinner {
 	display: none;
+}
+
+/* ============================================================
+   渐进增强 Apple 连续圆角（Squircle）— 仅用于中大容器，不用于小胶囊与圆形头像
+   ============================================================ */
+@supports (corner-shape: squircle) {
+	:root:not([data-radius-style="sharp"]):not([data-radius-style="soft"]):not(
+			[data-radius-style="brutal"]
+		)
+		.zev-squircle {
+		corner-shape: squircle;
+	}
+}
+
+/* ============================================================
+   全景主题包：几何圆角（sharp / soft / squircle / brutal）
+   ============================================================ */
+:root[data-radius-style="sharp"] {
+	--ui-radius-shell: 0px;
+	--ui-radius-card: 0px;
+	--ui-radius-popover: 0px;
+	--ui-radius-control: 0px;
+	--ui-radius-item: 0px;
+	--radius: 0px;
+	--radius-xs: 0px;
+	--radius-sm: 0px;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+	--radius-xl: 0px;
+	--radius-2xl: 0px;
+}
+
+:root[data-radius-style="sharp"] .zev-squircle {
+	corner-shape: round;
+}
+
+:root[data-radius-style="soft"] {
+	--ui-radius-shell: 12px;
+	--ui-radius-card: 10px;
+	--ui-radius-popover: 12px;
+	--ui-radius-control: 7px;
+	--ui-radius-item: 7px;
+}
+
+:root[data-radius-style="soft"] .zev-squircle {
+	corner-shape: round;
+}
+
+:root[data-radius-style="squircle"] {
+	--ui-radius-shell: 16px;
+	--ui-radius-card: 14px;
+	--ui-radius-popover: 18px;
+	--ui-radius-control: 9px;
+	--ui-radius-item: 9px;
+}
+
+:root[data-radius-style="brutal"] {
+	--ui-radius-shell: 6px;
+	--ui-radius-card: 6px;
+	--ui-radius-popover: 6px;
+	--ui-radius-control: 4px;
+	--ui-radius-item: 4px;
+}
+
+:root[data-radius-style="brutal"] .zev-squircle {
+	corner-shape: round;
+}
+
+/* ============================================================
+   全景主题包：表面材质（silk / glass / wireframe / brutal）
+   ============================================================ */
+:root[data-surface-style="silk"] {
+	--ui-border-width: 1px;
+	--ui-surface-shadow: var(--shadow-xs);
+	--ui-popover-shadow: var(--shadow-popover);
+	--ui-card-backdrop: none;
+}
+
+:root[data-surface-style="glass"] {
+	--ui-border-width: 1px;
+	--ui-surface-shadow: inset 0 1px 0 var(--color-glint), var(--shadow-soft);
+	--ui-popover-shadow: inset 0 1px 0 var(--color-glint), var(--shadow-popover);
+	--ui-card-backdrop: blur(14px) saturate(1.1);
+}
+
+:root[data-surface-style="glass"] [data-zev-surface="card"],
+:root[data-surface-style="glass"] [data-zev-surface="shell"] {
+	background-color: var(--color-surface-glass);
+	backdrop-filter: var(--ui-card-backdrop);
+}
+
+:root[data-surface-style="wireframe"] {
+	--ui-border-width: 1px;
+	--ui-surface-shadow: none;
+	--ui-popover-shadow: none;
+	--shadow-xs: none;
+	--shadow-sm: none;
+	--shadow-soft: none;
+	--color-border: var(--color-line-strong);
+}
+
+:root[data-surface-style="wireframe"] [data-zev-surface="card"],
+:root[data-surface-style="wireframe"] [data-zev-surface="shell"] {
+	border-color: var(--color-line-strong);
+	box-shadow: none;
+}
+
+:root[data-surface-style="brutal"] {
+	--ui-border-width: 1.5px;
+	--ui-surface-shadow: 3px 3px 0 0 var(--color-ink);
+	--ui-popover-shadow: 5px 5px 0 0 var(--color-ink);
+}
+
+.dark[data-surface-style="brutal"] {
+	--ui-surface-shadow: 3px 3px 0 0 var(--color-primary);
+	--ui-popover-shadow: 5px 5px 0 0 var(--color-primary);
+}
+
+:root[data-surface-style="brutal"] [data-zev-surface="card"],
+:root[data-surface-style="brutal"] [data-zev-surface="shell"] {
+	border-color: var(--color-ink);
+	box-shadow: var(--ui-surface-shadow);
+}
+
+.dark[data-surface-style="brutal"] [data-zev-surface="card"],
+.dark[data-surface-style="brutal"] [data-zev-surface="shell"] {
+	border-color: var(--color-primary);
+	box-shadow: var(--ui-surface-shadow);
+}
+
+/* ============================================================
+   8 套艺术色卡主题覆写（严格对应 F:\03_OpenSource\色卡 · 浅/深双模高对比保证）
+   默认 "morandi-ink" 不挂 data-color-theme，完整沿用上方月雾霜瓷 × 墨曜丝绒基线
+   ============================================================ */
+
+/* 02. 大漠赤陶 · Dune Terracotta */
+:root[data-color-theme="dune-terracotta"] {
+	--color-canvas: #efe5d5;
+	--color-surface: #fbf6ee;
+	--color-surface-raised: #fffcf7;
+	--color-surface-inset: #e5d8c3;
+	--color-ink: #2c2118;
+	--color-ink-secondary: #5c4636;
+	--color-ink-muted: #7a6350;
+	--color-line: #d9c8b0;
+	--color-line-strong: #c2ab8e;
+	--color-primary: #c85228;
+	--color-primary-hover: #a8421e;
+	--color-primary-foreground: #fff9f2;
+	--color-primary-light: #f6e1d5;
+	--color-accent-soft: #eee0cf;
+	--sidebar: #f7efe2;
+	--sidebar-foreground: #5c4636;
+	--sidebar-accent: #ebdcc8;
+	--sidebar-border: #d9c8b0;
+	--sidebar-dark-cap: #201712;
+	--selection-bg: rgba(200, 82, 40, 0.2);
+	--border-glow-color: rgba(200, 82, 40, 0.32);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#fbf6ee 0%,
+		#ede0cb 58%,
+		#e1d0b5 100%
+	);
+}
+.dark[data-color-theme="dune-terracotta"] {
+	--color-canvas: #19120e;
+	--color-surface: #231914;
+	--color-surface-raised: #2d201a;
+	--color-surface-inset: #1d1511;
+	--color-ink: #f5e9dc;
+	--color-ink-secondary: #d4b9a0;
+	--color-ink-muted: #a1866f;
+	--color-line: rgba(245, 224, 198, 0.11);
+	--color-line-strong: rgba(245, 224, 198, 0.2);
+	--color-primary: #e06d3f;
+	--color-primary-hover: #eb8156;
+	--color-primary-foreground: #19120e;
+	--color-primary-light: rgba(224, 109, 63, 0.18);
+	--color-accent-soft: rgba(224, 109, 63, 0.16);
+	--sidebar: #201712;
+	--sidebar-foreground: #d4b9a0;
+	--sidebar-accent: #2e211a;
+	--sidebar-border: rgba(245, 224, 198, 0.1);
+	--sidebar-dark-cap: #201712;
+	--selection-bg: rgba(224, 109, 63, 0.32);
+	--border-glow-color: rgba(224, 109, 63, 0.28);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#291c15 0%,
+		#1b130f 60%,
+		#120c09 100%
+	);
+}
+
+/* 03. 午夜海潮 · Midnight Tide */
+:root[data-color-theme="midnight-tide"] {
+	--color-canvas: #e6ecf5;
+	--color-surface: #f5f8fc;
+	--color-surface-raised: #fcfdff;
+	--color-surface-inset: #d8e1f0;
+	--color-ink: #0f1c38;
+	--color-ink-secondary: #31446b;
+	--color-ink-muted: #586c91;
+	--color-line: #c7d3e6;
+	--color-line-strong: #a9bbd6;
+	--color-primary: #1a3b7c;
+	--color-primary-hover: #132c5f;
+	--color-primary-foreground: #f4f7fc;
+	--color-primary-light: #dce6f7;
+	--color-accent-soft: #e0e8f5;
+	--sidebar: #f0f4fa;
+	--sidebar-foreground: #31446b;
+	--sidebar-accent: #dde6f4;
+	--sidebar-border: #c7d3e6;
+	--sidebar-dark-cap: #07132a;
+	--selection-bg: rgba(244, 162, 118, 0.3);
+	--border-glow-color: rgba(88, 128, 214, 0.32);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f5f8fc 0%,
+		#e1e8f4 58%,
+		#d2dced 100%
+	);
+}
+.dark[data-color-theme="midnight-tide"] {
+	--color-canvas: #07132a;
+	--color-surface: #0d1d3c;
+	--color-surface-raised: #13274e;
+	--color-surface-inset: #0a1731;
+	--color-ink: #e8eefb;
+	--color-ink-secondary: #a8b9dc;
+	--color-ink-muted: #7288b5;
+	--color-line: rgba(162, 190, 245, 0.12);
+	--color-line-strong: rgba(162, 190, 245, 0.22);
+	--color-primary: #f2ab84;
+	--color-primary-hover: #f7be9f;
+	--color-primary-foreground: #07132a;
+	--color-primary-light: rgba(242, 171, 132, 0.16);
+	--color-accent-soft: rgba(96, 142, 232, 0.16);
+	--sidebar: #0b1834;
+	--sidebar-foreground: #a8b9dc;
+	--sidebar-accent: #142850;
+	--sidebar-border: rgba(162, 190, 245, 0.12);
+	--sidebar-dark-cap: #07132a;
+	--selection-bg: rgba(242, 171, 132, 0.3);
+	--border-glow-color: rgba(242, 171, 132, 0.28);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#11264f 0%,
+		#091630 58%,
+		#050d1e 100%
+	);
+}
+
+/* 04. 余烬矩阵 · Ember Matrix */
+:root[data-color-theme="ember-matrix"] {
+	--color-canvas: #f3ece7;
+	--color-surface: #fdf9f6;
+	--color-surface-raised: #fffdfb;
+	--color-surface-inset: #e8ddd5;
+	--color-ink: #241612;
+	--color-ink-secondary: #583a30;
+	--color-ink-muted: #7d5b4f;
+	--color-line: #decbc0;
+	--color-line-strong: #c8ae9f;
+	--color-primary: #d93f14;
+	--color-primary-hover: #b8330e;
+	--color-primary-foreground: #fff9f5;
+	--color-primary-light: #fae1d8;
+	--color-accent-soft: #f2e2d8;
+	--sidebar: #faf3ee;
+	--sidebar-foreground: #583a30;
+	--sidebar-accent: #efe0d6;
+	--sidebar-border: #decbc0;
+	--sidebar-dark-cap: #140907;
+	--selection-bg: rgba(217, 63, 20, 0.22);
+	--border-glow-color: rgba(240, 120, 32, 0.34);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#fdf9f6 0%,
+		#f0e4db 58%,
+		#e4d4c8 100%
+	);
+}
+.dark[data-color-theme="ember-matrix"] {
+	--color-canvas: #120b09;
+	--color-surface: #1b110d;
+	--color-surface-raised: #261812;
+	--color-surface-inset: #150d0a;
+	--color-ink: #fae9dc;
+	--color-ink-secondary: #cfa993;
+	--color-ink-muted: #9a7460;
+	--color-line: rgba(255, 168, 92, 0.12);
+	--color-line-strong: rgba(255, 168, 92, 0.22);
+	--color-primary: #f57a29;
+	--color-primary-hover: #ff944d;
+	--color-primary-foreground: #120b09;
+	--color-primary-light: rgba(245, 122, 41, 0.18);
+	--color-accent-soft: rgba(245, 122, 41, 0.16);
+	--sidebar: #180f0b;
+	--sidebar-foreground: #cfa993;
+	--sidebar-accent: #291812;
+	--sidebar-border: rgba(255, 168, 92, 0.11);
+	--sidebar-dark-cap: #140907;
+	--selection-bg: rgba(245, 122, 41, 0.3);
+	--border-glow-color: rgba(245, 122, 41, 0.28);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#2b150e 0%,
+		#170d0a 58%,
+		#0d0705 100%
+	);
+}
+
+/* 05. 绯樱网点 · Sakura Halftone */
+:root[data-color-theme="sakura-halftone"] {
+	--color-canvas: #f2ece4;
+	--color-surface: #fbf8f3;
+	--color-surface-raised: #fffdf9;
+	--color-surface-inset: #e8dfd4;
+	--color-ink: #2c2224;
+	--color-ink-secondary: #5c464c;
+	--color-ink-muted: #7f666d;
+	--color-line: #ddd0c9;
+	--color-line-strong: #c8b6ae;
+	--color-primary: #d14d82;
+	--color-primary-hover: #b23b6b;
+	--color-primary-foreground: #fff9fb;
+	--color-primary-light: #fae4ed;
+	--color-accent-soft: #f3e2e9;
+	--sidebar: #f8f2ea;
+	--sidebar-foreground: #5c464c;
+	--sidebar-accent: #efe1e6;
+	--sidebar-border: #ddd0c9;
+	--sidebar-dark-cap: #24171c;
+	--selection-bg: rgba(209, 77, 130, 0.2);
+	--border-glow-color: rgba(209, 77, 130, 0.3);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#fbf8f3 0%,
+		#eee6de 58%,
+		#e4d8cf 100%
+	);
+}
+.dark[data-color-theme="sakura-halftone"] {
+	--color-canvas: #181216;
+	--color-surface: #22191f;
+	--color-surface-raised: #2c2128;
+	--color-surface-inset: #1b1419;
+	--color-ink: #f7ecf1;
+	--color-ink-secondary: #cfb5c1;
+	--color-ink-muted: #9d808d;
+	--color-line: rgba(245, 198, 218, 0.11);
+	--color-line-strong: rgba(245, 198, 218, 0.2);
+	--color-primary: #ec7fae;
+	--color-primary-hover: #f499c0;
+	--color-primary-foreground: #181216;
+	--color-primary-light: rgba(236, 127, 174, 0.18);
+	--color-accent-soft: rgba(236, 127, 174, 0.16);
+	--sidebar: #1f171c;
+	--sidebar-foreground: #cfb5c1;
+	--sidebar-accent: #2f222a;
+	--sidebar-border: rgba(245, 198, 218, 0.1);
+	--sidebar-dark-cap: #24171c;
+	--selection-bg: rgba(236, 127, 174, 0.3);
+	--border-glow-color: rgba(236, 127, 174, 0.28);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#2b1d26 0%,
+		#191217 58%,
+		#100b0f 100%
+	);
+}
+
+/* 06. 深渊碧浪 · Abyss Wave */
+:root[data-color-theme="abyss-wave"] {
+	--color-canvas: #e2f0f3;
+	--color-surface: #f2f9fb;
+	--color-surface-raised: #fafeff;
+	--color-surface-inset: #d2e6eb;
+	--color-ink: #07222b;
+	--color-ink-secondary: #1e4b59;
+	--color-ink-muted: #457280;
+	--color-line: #bcd8df;
+	--color-line-strong: #96bfc9;
+	--color-primary: #007f91;
+	--color-primary-hover: #006675;
+	--color-primary-foreground: #f2fcfe;
+	--color-primary-light: #d2eff4;
+	--color-accent-soft: #d9edf2;
+	--sidebar: #ebf5f7;
+	--sidebar-foreground: #1e4b59;
+	--sidebar-accent: #d4e9ee;
+	--sidebar-border: #bcd8df;
+	--sidebar-dark-cap: #031924;
+	--selection-bg: rgba(0, 168, 191, 0.22);
+	--border-glow-color: rgba(0, 168, 191, 0.34);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f2f9fb 0%,
+		#dcecf0 58%,
+		#c9e1e7 100%
+	);
+}
+.dark[data-color-theme="abyss-wave"] {
+	--color-canvas: #031924;
+	--color-surface: #062230;
+	--color-surface-raised: #0a2d3e;
+	--color-surface-inset: #041d29;
+	--color-ink: #dff7fb;
+	--color-ink-secondary: #8bc7d4;
+	--color-ink-muted: #5390a0;
+	--color-line: rgba(84, 214, 232, 0.14);
+	--color-line-strong: rgba(84, 214, 232, 0.25);
+	--color-primary: #2fd6e8;
+	--color-primary-hover: #5ee2f0;
+	--color-primary-foreground: #031924;
+	--color-primary-light: rgba(47, 214, 232, 0.16);
+	--color-accent-soft: rgba(47, 214, 232, 0.14);
+	--sidebar: #051f2c;
+	--sidebar-foreground: #8bc7d4;
+	--sidebar-accent: #0b3042;
+	--sidebar-border: rgba(84, 214, 232, 0.12);
+	--sidebar-dark-cap: #031924;
+	--selection-bg: rgba(47, 214, 232, 0.28);
+	--border-glow-color: rgba(47, 214, 232, 0.3);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#083042 0%,
+		#041c28 58%,
+		#021118 100%
+	);
+}
+
+/* 07. 朱砂玄鹤 · Crane Ink */
+:root[data-color-theme="crane-ink"] {
+	--color-canvas: #e9eeec;
+	--color-surface: #f7faf9;
+	--color-surface-raised: #fdfefe;
+	--color-surface-inset: #dce4e1;
+	--color-ink: #0a1f1e;
+	--color-ink-secondary: #2c4a48;
+	--color-ink-muted: #55706e;
+	--color-line: #c7d4d0;
+	--color-line-strong: #a7bab5;
+	--color-primary: #c93b27;
+	--color-primary-hover: #a82e1d;
+	--color-primary-foreground: #fff9f8;
+	--color-primary-light: #f6e0dc;
+	--color-accent-soft: #e0e8e5;
+	--sidebar: #f2f6f5;
+	--sidebar-foreground: #2c4a48;
+	--sidebar-accent: #dfe7e4;
+	--sidebar-border: #c7d4d0;
+	--sidebar-dark-cap: #031514;
+	--selection-bg: rgba(201, 59, 39, 0.2);
+	--border-glow-color: rgba(201, 59, 39, 0.3);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f7faf9 0%,
+		#e4ece9 58%,
+		#d5e0dc 100%
+	);
+}
+.dark[data-color-theme="crane-ink"] {
+	--color-canvas: #031514;
+	--color-surface: #07201f;
+	--color-surface-raised: #0d2b2a;
+	--color-surface-inset: #051918;
+	--color-ink: #eef4f1;
+	--color-ink-secondary: #9fbcb8;
+	--color-ink-muted: #658480;
+	--color-line: rgba(220, 238, 234, 0.11);
+	--color-line-strong: rgba(220, 238, 234, 0.2);
+	--color-primary: #ef5a42;
+	--color-primary-hover: #f57560;
+	--color-primary-foreground: #031514;
+	--color-primary-light: rgba(239, 90, 66, 0.18);
+	--color-accent-soft: rgba(239, 90, 66, 0.14);
+	--sidebar: #061b1a;
+	--sidebar-foreground: #9fbcb8;
+	--sidebar-accent: #0f2f2d;
+	--sidebar-border: rgba(220, 238, 234, 0.1);
+	--sidebar-dark-cap: #031514;
+	--selection-bg: rgba(239, 90, 66, 0.3);
+	--border-glow-color: rgba(239, 90, 66, 0.28);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#0a2a28 0%,
+		#051817 58%,
+		#020e0d 100%
+	);
+}
+
+/* 08. 幽谷蕨影 · Matrix Fern */
+:root[data-color-theme="matrix-fern"] {
+	--color-canvas: #e6efe8;
+	--color-surface: #f5faf6;
+	--color-surface-raised: #fcfffd;
+	--color-surface-inset: #d8e5db;
+	--color-ink: #0f2317;
+	--color-ink-secondary: #2e4d3a;
+	--color-ink-muted: #567361;
+	--color-line: #c2d4c7;
+	--color-line-strong: #a2bda9;
+	--color-primary: #1f7a49;
+	--color-primary-hover: #176139;
+	--color-primary-foreground: #f4fcf7;
+	--color-primary-light: #d7eee0;
+	--color-accent-soft: #dceae0;
+	--sidebar: #eff6f0;
+	--sidebar-foreground: #2e4d3a;
+	--sidebar-accent: #dae8dd;
+	--sidebar-border: #c2d4c7;
+	--sidebar-dark-cap: #041209;
+	--selection-bg: rgba(45, 160, 96, 0.22);
+	--border-glow-color: rgba(45, 160, 96, 0.32);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f5faf6 0%,
+		#e1ece3 58%,
+		#d2e2d5 100%
+	);
+}
+.dark[data-color-theme="matrix-fern"] {
+	--color-canvas: #041209;
+	--color-surface: #091b10;
+	--color-surface-raised: #0f2618;
+	--color-surface-inset: #06150c;
+	--color-ink: #e2f5e7;
+	--color-ink-secondary: #91c2a0;
+	--color-ink-muted: #5b8c6b;
+	--color-line: rgba(114, 212, 146, 0.13);
+	--color-line-strong: rgba(114, 212, 146, 0.24);
+	--color-primary: #45c774;
+	--color-primary-hover: #64d68c;
+	--color-primary-foreground: #041209;
+	--color-primary-light: rgba(69, 199, 116, 0.17);
+	--color-accent-soft: rgba(69, 199, 116, 0.14);
+	--sidebar: #07170d;
+	--sidebar-foreground: #91c2a0;
+	--sidebar-accent: #102a1a;
+	--sidebar-border: rgba(114, 212, 146, 0.12);
+	--sidebar-dark-cap: #041209;
+	--selection-bg: rgba(69, 199, 116, 0.28);
+	--border-glow-color: rgba(69, 199, 116, 0.28);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#0c2615 0%,
+		#05140b 58%,
+		#020a05 100%
+	);
+}
+
+/* 09. 波普霓植 · Acid Flora */
+:root[data-color-theme="acid-flora"] {
+	--color-canvas: #f5ebf0;
+	--color-surface: #fdf7fa;
+	--color-surface-raised: #fffcfe;
+	--color-surface-inset: #ebd9e2;
+	--color-ink: #2b101d;
+	--color-ink-secondary: #5c2841;
+	--color-ink-muted: #824d67;
+	--color-line: #e2c5d3;
+	--color-line-strong: #cfa4b9;
+	--color-primary: #d11761;
+	--color-primary-hover: #ad104e;
+	--color-primary-foreground: #fff6fa;
+	--color-primary-light: #fad8e6;
+	--color-accent-soft: #f2dfe8;
+	--sidebar: #faf0f5;
+	--sidebar-foreground: #5c2841;
+	--sidebar-accent: #f0dce5;
+	--sidebar-border: #e2c5d3;
+	--sidebar-dark-cap: #240a17;
+	--selection-bg: rgba(209, 23, 97, 0.2);
+	--border-glow-color: rgba(182, 230, 42, 0.42);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#fdf7fa 0%,
+		#f1e3ea 58%,
+		#e6d1dc 100%
+	);
+}
+.dark[data-color-theme="acid-flora"] {
+	--color-canvas: #1a0811;
+	--color-surface: #250c19;
+	--color-surface-raised: #321122;
+	--color-surface-inset: #1f0a15;
+	--color-ink: #fcebf3;
+	--color-ink-secondary: #dfa4be;
+	--color-ink-muted: #a66d87;
+	--color-line: rgba(255, 118, 174, 0.14);
+	--color-line-strong: rgba(255, 118, 174, 0.26);
+	--color-primary: #c9f23a;
+	--color-primary-hover: #d8ff59;
+	--color-primary-foreground: #1a0811;
+	--color-primary-light: rgba(201, 242, 58, 0.17);
+	--color-accent-soft: rgba(242, 48, 124, 0.2);
+	--sidebar: #210a16;
+	--sidebar-foreground: #dfa4be;
+	--sidebar-accent: #361225;
+	--sidebar-border: rgba(255, 118, 174, 0.13);
+	--sidebar-dark-cap: #240a17;
+	--selection-bg: rgba(201, 242, 58, 0.28);
+	--border-glow-color: rgba(201, 242, 58, 0.32);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#330f22 0%,
+		#1c0813 58%,
+		#10040b 100%
+	);
 }

@@ -9,6 +9,16 @@ export interface LoginParams {
 	captcha_code: string;
 }
 
+export interface RegisterParams {
+	username: string;
+	password: string;
+	nickname?: string;
+	email?: string;
+	avatar?: string;
+	captcha_id: string;
+	captcha_code: string;
+}
+
 export interface CaptchaResponse {
 	captcha_id: string;
 	captcha_img: string;
@@ -48,6 +58,16 @@ export const loginApi = async (data: LoginParams): Promise<LoginResponse> => {
 export const useLoginMutation = () => {
 	return useMutation({
 		mutationFn: loginApi,
+	});
+};
+
+export const registerApi = async (data: RegisterParams): Promise<LoginResponse> => {
+	return request.post("/system/register", data);
+};
+
+export const useRegisterMutation = () => {
+	return useMutation({
+		mutationFn: registerApi,
 	});
 };
 

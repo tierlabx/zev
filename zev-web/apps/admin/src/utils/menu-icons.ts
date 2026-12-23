@@ -22,20 +22,18 @@ import {
 	Sparkles,
 	Terminal,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import { type ComponentType, createElement, useEffect, useState } from "react";
 
 /**
  * 菜单图标组件类型：
- * Animate UI 动画图标与 lucide 静态图标都只依赖 className，
+ * Animate UI 动画图标与 lucide 动态/静态图标都只依赖 className，
  * 统一成同一签名后，侧边栏无需关心图标是否可动画。
  */
 export type MenuIcon = ComponentType<{ className?: string }>;
 
 /**
- * 后端菜单 icon 字段到图标组件的映射表
- * 优先使用 Animate UI 动画图标（父级 AnimateIcon 悬停时播放）；
- * 注册表暂未提供的图标（building / database）回退为 lucide 静态图标。
- * 后端 seed.json 中的 icon 值需要在此映射才能正确显示
+ * 后端菜单 icon 字段到精选图标组件的映射表
+ * 优先使用 Animate UI 动画图标（父级 AnimateIcon 悬停时播放）
  */
 const iconMap: Record<string, MenuIcon> = {
 	setting: Settings,
@@ -68,14 +66,12 @@ const iconMap: Record<string, MenuIcon> = {
 	cloud: Cloud,
 };
 
-/**
- * 可选菜单图标选项清单（供菜单配置图标选择器可视化展示）
- */
 export interface MenuIconOption {
 	name: string;
 	icon: MenuIcon;
 }
 
+/** 精选常用图标（优先内置 Animate UI 动画图标） */
 export const MENU_ICON_OPTIONS: readonly MenuIconOption[] = [
 	{ name: "dashboard", icon: LayoutDashboard },
 	{ name: "sparkles", icon: Sparkles },
@@ -101,10 +97,84 @@ export const MENU_ICON_OPTIONS: readonly MenuIconOption[] = [
 	{ name: "cloud", icon: Cloud },
 ];
 
+type DynamicModule = typeof import("lucide-react/dynamic");
+type LucideIconName = keyof DynamicModule["dynamicIconImports"];
+
+let dynamicModCache: DynamicModule | null = null;
+let dynamicModPromise: Promise<DynamicModule | null> | null = null;
+const dynamicComponentCache = new Map<string, MenuIcon>();
+
+export function loadLucideDynamicModule(): Promise<DynamicModule | null> {
+	if (dynamicModCache) return Promise.resolve(dynamicModCache);
+	if (!dynamicModPromise) {
+		dynamicModPromise = import("lucide-react/dynamic")
+			.then((mod) => {
+				dynamicModCache = mod;
+				return mod;
+			})
+			.catch(() => {
+				dynamicModPromise = null;
+				return null;
+			});
+	}
+	return dynamicModPromise;
+}
+
+export async function loadAllLucideIconNames(): Promise<string[]> {
+	const mod = await loadLucideDynamicModule();
+	if (!mod) return [];
+	return Object.keys(mod.dynamicIconImports).sort();
+}
+
+function renderIconFallback() {
+	return createElement("span", { className: "inline-block size-4 rounded-sm bg-muted/60 shrink-0" });
+}
+
+function LazyLucideMenuIcon({ iconName, className }: { iconName: string; className?: string }) {
+	const [mod, setMod] = useState<DynamicModule | null>(dynamicModCache);
+
+	useEffect(() => {
+		if (mod) return;
+		let cancelled = false;
+		void loadLucideDynamicModule().then((loaded) => {
+			if (!cancelled && loaded) {
+				setMod(loaded);
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [mod]);
+
+	if (!mod || !(iconName in mod.dynamicIconImports)) {
+		return renderIconFallback();
+	}
+	return createElement(mod.DynamicIcon, {
+		name: iconName as LucideIconName,
+		className,
+		fallback: renderIconFallback,
+	});
+}
+
+function renderBoundLazyIcon(iconName: string, props: { className?: string }) {
+	return createElement(LazyLucideMenuIcon, { iconName, className: props.className });
+}
+
 /**
- * 根据后端菜单 icon 字段名获取对应的图标组件
- * 如果找不到映射，返回 Settings 作为默认图标
+ * 根据后端菜单 icon 字段名获取对应的图标组件：
+ * 1. 优先命中内置精选/动画图标表（零额外分包开销）
+ * 2. 否则返回按需异步加载全量 lucide-react/dynamic 的缓存图标组件
  */
 export function getMenuIcon(iconName: string): MenuIcon {
-	return iconMap[iconName] ?? Settings;
+	const key = iconName?.trim();
+	if (!key) return Settings;
+	const builtin = iconMap[key];
+	if (builtin) return builtin;
+
+	const cached = dynamicComponentCache.get(key);
+	if (cached) return cached;
+
+	const bound = renderBoundLazyIcon.bind(null, key) as MenuIcon;
+	dynamicComponentCache.set(key, bound);
+	return bound;
 }

@@ -2,15 +2,19 @@ import { AnimateIcon } from "@animate-ui/react/icons";
 import { useShouldReduceMotion, useTempoTransition } from "@animate-ui/react/utils/motion";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useRouter } from "@tanstack/react-router";
+import { BotAvatar, pickRandomPreset } from "@zev/bot-avatar";
 import { ArrowRight } from "@zev/ui/components/animate-ui/icons/arrow-right";
 import { Lock } from "@zev/ui/components/animate-ui/icons/lock";
 import { RefreshCw } from "@zev/ui/components/animate-ui/icons/refresh-cw";
 import { ShieldCheck } from "@zev/ui/components/animate-ui/icons/shield-check";
 import { User } from "@zev/ui/components/animate-ui/icons/user";
+import { Button } from "@zev/ui/components/button";
 import { Card, CardContent, CardHeader } from "@zev/ui/components/card";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@zev/ui/components/form";
 import { Input } from "@zev/ui/components/input";
 import { ShinyButton } from "@zev/ui/components/shiny-button";
+import { cn } from "@zev/ui/lib/utils";
+import { Dices, Palette } from "lucide-react";
 import { AnimatePresence, motion, type Transition, useMotionValue, useTransform } from "motion/react";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,9 +23,10 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { getAgentDashboardSummary } from "@/api/agent";
 import { queryClient } from "@/api/queryClient";
-import { getUserInfoApi, useCaptchaQuery, useLoginMutation } from "@/api/system/auth";
+import { getUserInfoApi, useCaptchaQuery, useLoginMutation, useRegisterMutation } from "@/api/system/auth";
 import { getDashboardStats } from "@/api/system/dashboard";
 import ShaderKoiBackground, { type ShaderKoiBackgroundHandle } from "@/components/ShaderKoiBackground";
+import { getPaletteCardMeta, ThemeColorDeckDialog } from "@/components/theme-deck";
 import { ZevLogo } from "@/components/ZevLogo";
 import { useI18n } from "@/i18n";
 import { preloadDashboardLayout, preloadRouteComponent } from "@/router/components";
@@ -32,10 +37,13 @@ import { findFirstPageMenu, findFirstPagePath } from "@/utils/menu-utils";
 
 type LoginFormValues = {
 	username: string;
+	nickname?: string;
 	password: string;
+	confirmPassword?: string;
 	captchaCode: string;
 };
 
+type AuthMode = "login" | "register";
 type AuthStage = "idle" | "authenticating" | "entering";
 
 const SILK_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -78,16 +86,24 @@ function withTimeout(promise: Promise<unknown>, timeoutMs: number): Promise<void
 }
 
 export default function Login() {
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
+	const isEn = locale.startsWith("en");
 	const navigate = useNavigate();
 	const router = useRouter();
 	const { resolvedTheme } = useTheme();
 	const loginMutation = useLoginMutation();
+	const registerMutation = useRegisterMutation();
 	const setToken = useUserStore((state) => state.setToken);
 	const setUserInfo = useUserStore((state) => state.setUserInfo);
+	const colorTheme = useThemeSettingsStore((state) => state.colorTheme);
+	const loginStyle = useThemeSettingsStore((state) => state.loginStyle);
+	const activePalette = getPaletteCardMeta(colorTheme);
 
+	const [authMode, setAuthMode] = useState<AuthMode>("login");
+	const [registerAvatar, setRegisterAvatar] = useState<string>(() => pickRandomPreset().uri);
 	const [authStage, setAuthStage] = useState<AuthStage>("idle");
 	const [is3DReady, setIs3DReady] = useState(false);
+	const [deckOpen, setDeckOpen] = useState(false);
 	const authStageRef = useRef<AuthStage>("idle");
 	const koiBgRef = useRef<ShaderKoiBackgroundHandle | null>(null);
 	const isMountedRef = useRef(true);
@@ -110,20 +126,35 @@ export default function Login() {
 		};
 	}, []);
 
+	const isRegister = authMode === "register";
+
 	const loginSchema = useMemo(
 		() =>
-			z.object({
-				username: z.string().min(1, { message: t("login.usernameRequired") }),
-				password: z
-					.string()
-					.min(1, { message: t("login.passwordRequired") })
-					.min(5, { message: t("login.passwordMin") }),
-				captchaCode: z
-					.string()
-					.trim()
-					.min(1, { message: t("login.captchaRequired") }),
-			}),
-		[t],
+			z
+				.object({
+					username: isRegister
+						? z
+								.string()
+								.trim()
+								.min(3, { message: t("login.usernameMin3") })
+								.max(32)
+						: z.string().min(1, { message: t("login.usernameRequired") }),
+					nickname: z.string().max(50).optional(),
+					password: z
+						.string()
+						.min(1, { message: t("login.passwordRequired") })
+						.min(isRegister ? 6 : 5, { message: t("login.passwordMin") }),
+					confirmPassword: z.string().optional(),
+					captchaCode: z
+						.string()
+						.trim()
+						.min(1, { message: t("login.captchaRequired") }),
+				})
+				.refine((data) => !isRegister || data.password === data.confirmPassword, {
+					message: t("login.passwordMismatch"),
+					path: ["confirmPassword"],
+				}),
+		[t, isRegister],
 	);
 
 	const reduce = useShouldReduceMotion();
@@ -164,10 +195,26 @@ export default function Login() {
 		resolver: zodResolver(loginSchema),
 		defaultValues: {
 			username: "",
+			nickname: "",
 			password: "",
+			confirmPassword: "",
 			captchaCode: "",
 		},
 	});
+
+	const handleToggleMode = () => {
+		if (isLocked) return;
+		const nextMode: AuthMode = isRegister ? "login" : "register";
+		setAuthMode(nextMode);
+		if (nextMode === "register") {
+			setRegisterAvatar(pickRandomPreset().uri);
+		}
+		form.clearErrors();
+		form.setValue("password", "");
+		form.setValue("confirmPassword", "");
+		form.setValue("captchaCode", "");
+		void refetchCaptcha();
+	};
 
 	const handleRefreshCaptcha = useCallback(() => {
 		form.setValue("captchaCode", "");
@@ -211,17 +258,29 @@ export default function Login() {
 
 		let hasToken = false;
 		try {
-			const data = await loginMutation.mutateAsync({
-				username: values.username.trim(),
-				password: values.password,
-				captcha_id: captchaData.captcha_id,
-				captcha_code: values.captchaCode.trim(),
-			});
+			const data = isRegister
+				? await registerMutation.mutateAsync({
+						username: values.username.trim(),
+						nickname: values.nickname?.trim() || undefined,
+						password: values.password,
+						avatar: registerAvatar,
+						captcha_id: captchaData.captcha_id,
+						captcha_code: values.captchaCode.trim(),
+					})
+				: await loginMutation.mutateAsync({
+						username: values.username.trim(),
+						password: values.password,
+						captcha_id: captchaData.captcha_id,
+						captcha_code: values.captchaCode.trim(),
+					});
 
 			if (!data?.token) {
-				toast.error(t("login.loginFailed"));
+				toast.error(isRegister ? t("login.registerFailed") : t("login.loginFailed"));
 				rollbackToIdle(false);
 				return;
+			}
+			if (isRegister) {
+				toast.success(t("login.registerSuccess"));
 			}
 
 			// 仅写入 token（此时 menus 仍为空，避免提前触发 loginBeforeLoad 重定向腰斩过场动画）
@@ -325,12 +384,40 @@ export default function Login() {
 		authStage === "entering"
 			? t("login.entering")
 			: authStage === "authenticating"
-				? t("login.authenticating")
-				: t("login.submit");
+				? isRegister
+					? t("login.registering")
+					: t("login.authenticating")
+				: isRegister
+					? t("login.registerSubmit")
+					: t("login.submit");
+
+	const isEditorial = loginStyle === "editorial-sharp";
+	const isSplitRibbon = loginStyle === "split-ribbon";
+	const isBrutal = loginStyle === "brutal-poster";
 
 	return (
 		<div className="flex min-h-screen items-center justify-center md:justify-end md:px-[10vw] relative overflow-hidden bg-[#111317]">
 			<ShaderKoiBackground ref={koiBgRef} onCanvasReadyChange={setIs3DReady} />
+
+			{/* 登录页右上角轻巧主题色卡切换入口，切换后实时同步配色、圆角、材质与登录卡造型 */}
+			<button
+				type="button"
+				onClick={() => setDeckOpen(true)}
+				aria-label={t("themeSettings.colorDeck.open")}
+				className="fixed top-5 right-5 z-20 inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur-md transition-colors hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/45"
+			>
+				<Palette className="h-3.5 w-3.5 opacity-85" />
+				<span className="hidden sm:inline">{isEn ? activePalette.nameEn : activePalette.nameZh}</span>
+				<span className="flex -space-x-1">
+					{activePalette.swatches.slice(0, 3).map((hex) => (
+						<span
+							key={hex}
+							className="h-2.5 w-2.5 rounded-full border border-black/30"
+							style={{ backgroundColor: hex }}
+						/>
+					))}
+				</span>
+			</button>
 
 			<div className="z-10 relative w-full max-w-[420px] px-4 md:px-0">
 				<motion.div
@@ -353,20 +440,94 @@ export default function Login() {
 					>
 						<Card
 							data-login-card
+							data-login-style={loginStyle}
 							aria-busy={isLocked}
-							className="w-full px-6 pt-8 pb-7 md:px-8 md:pt-10 md:pb-8 rounded-[24px] border border-[var(--color-line-strong)]/85 bg-[var(--color-surface-glass-strong)] shadow-[var(--shadow-panel)] backdrop-blur-xl relative overflow-hidden"
+							className={cn(
+								"w-full px-6 pt-8 pb-7 md:px-8 md:pt-10 md:pb-8 relative overflow-hidden backdrop-blur-xl",
+								isBrutal
+									? "rounded-[6px] border-2 border-foreground bg-card shadow-[6px_6px_0_0_var(--color-primary)]"
+									: isEditorial
+										? "rounded-none border border-[var(--color-line-strong)] bg-[var(--color-surface-glass-strong)] shadow-none pt-10"
+										: "rounded-[var(--ui-radius-popover)] border-[length:var(--ui-border-width)] border-[var(--color-line-strong)]/85 bg-[var(--color-surface-glass-strong)] shadow-[var(--shadow-panel)]",
+							)}
 						>
-							<CardHeader className="p-0 mb-4 flex flex-col items-center relative z-10">
+							{/* 印刷锐角风格：顶部主题主色标尺 + 等宽色卡编号 */}
+							{isEditorial ? (
+								<>
+									<div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-primary" />
+									<div className="absolute top-3.5 right-6 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
+										{activePalette.code} / {activePalette.nameEn}
+									</div>
+								</>
+							) : null}
+
+							{/* 色带风格：顶部嵌入半调四色饰带 */}
+							{isSplitRibbon ? (
+								<div aria-hidden="true" className="absolute inset-x-0 top-0 flex h-[8px]">
+									{activePalette.swatches.map((hex) => (
+										<span key={hex} className="flex-1" style={{ backgroundColor: hex }} />
+									))}
+								</div>
+							) : null}
+
+							{/* 波普风格：反色标徽条 */}
+							{isBrutal ? (
+								<div className="absolute inset-x-0 top-0 flex items-center justify-between bg-foreground px-4 py-1 text-[10px] font-mono uppercase tracking-[0.16em] text-background">
+									<span>
+										ZEV {"//"} {activePalette.code}
+									</span>
+									<span>{activePalette.nameEn}</span>
+								</div>
+							) : null}
+
+							<CardHeader
+								className={cn(
+									"p-0 mb-4 flex flex-col relative z-10",
+									isEditorial ? "items-start mt-2" : "items-center",
+									isBrutal && "mt-3",
+								)}
+							>
 								<div className="group inline-flex items-center justify-center">
 									<ZevLogo size={52} />
 								</div>
-								<h2 className="mt-5 text-center text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground">
-									{t("login.welcome")}
+								<h2
+									className={cn(
+										"mt-5 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground",
+										isEditorial ? "text-left" : "text-center",
+									)}
+								>
+									{isRegister ? t("login.registerWelcome") : t("login.welcome")}
 								</h2>
 							</CardHeader>
 							<CardContent className="p-0 relative z-10">
 								<Form {...form}>
 									<form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3.5">
+										{isRegister ? (
+											<div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/45 px-3.5 py-2.5">
+												<div className="flex items-center gap-3 min-w-0">
+													<BotAvatar
+														size={48}
+														track="page"
+														src={registerAvatar}
+														alt="Random Avatar"
+														className="ring-1 ring-border shrink-0"
+													/>
+													<p className="text-xs text-muted-foreground leading-snug">{t("login.randomAvatarHint")}</p>
+												</div>
+												<Button
+													type="button"
+													variant="outline"
+													size="icon"
+													disabled={isLocked}
+													className="h-8 w-8 shrink-0"
+													title={t("login.rerollAvatar")}
+													aria-label={t("login.rerollAvatar")}
+													onClick={() => setRegisterAvatar(pickRandomPreset(registerAvatar).uri)}
+												>
+													<Dices className="h-4 w-4" />
+												</Button>
+											</div>
+										) : null}
 										<FormField
 											control={form.control}
 											name="username"
@@ -383,7 +544,7 @@ export default function Login() {
 																	type="text"
 																	disabled={isLocked}
 																	placeholder={t("login.usernamePlaceholder")}
-																	className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[10px] text-[14px]"
+																	className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
 																/>
 															</div>
 														</AnimateIcon>
@@ -392,6 +553,26 @@ export default function Login() {
 												</FormItem>
 											)}
 										/>
+										{isRegister ? (
+											<FormField
+												control={form.control}
+												name="nickname"
+												render={({ field }) => (
+													<FormItem className="flex flex-col gap-1">
+														<FormControl>
+															<Input
+																{...field}
+																type="text"
+																disabled={isLocked}
+																placeholder={t("login.nicknamePlaceholder")}
+																className="h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
+															/>
+														</FormControl>
+														<FormMessage className="text-[12.5px] ml-1 text-destructive font-medium" />
+													</FormItem>
+												)}
+											/>
+										) : null}
 										<FormField
 											control={form.control}
 											name="password"
@@ -408,7 +589,7 @@ export default function Login() {
 																	type="password"
 																	disabled={isLocked}
 																	placeholder={t("login.passwordPlaceholder")}
-																	className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[10px] text-[14px]"
+																	className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
 																/>
 															</div>
 														</AnimateIcon>
@@ -417,6 +598,33 @@ export default function Login() {
 												</FormItem>
 											)}
 										/>
+										{isRegister ? (
+											<FormField
+												control={form.control}
+												name="confirmPassword"
+												render={({ field }) => (
+													<FormItem className="flex flex-col gap-1">
+														<FormControl>
+															<AnimateIcon animateOnHover asChild>
+																<div className="relative group">
+																	<div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-foreground transition-colors">
+																		<Lock className="h-[18px] w-[18px]" />
+																	</div>
+																	<Input
+																		{...field}
+																		type="password"
+																		disabled={isLocked}
+																		placeholder={t("login.confirmPasswordPlaceholder")}
+																		className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
+																	/>
+																</div>
+															</AnimateIcon>
+														</FormControl>
+														<FormMessage className="text-[12.5px] ml-1 text-destructive font-medium" />
+													</FormItem>
+												)}
+											/>
+										) : null}
 										<FormField
 											control={form.control}
 											name="captchaCode"
@@ -438,7 +646,7 @@ export default function Login() {
 																			spellCheck={false}
 																			maxLength={6}
 																			placeholder={t("login.captchaPlaceholder")}
-																			className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[10px] text-[14px]"
+																			className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
 																		/>
 																	</div>
 																</AnimateIcon>
@@ -450,7 +658,7 @@ export default function Login() {
 																	disabled={isLocked || isCaptchaFetching}
 																	title={t("login.captchaRefresh")}
 																	aria-label={t("login.captchaRefresh")}
-																	className="w-[132px] h-11 shrink-0 rounded-[10px] overflow-hidden border border-border bg-muted/80 cursor-pointer relative group flex items-center justify-center transition-[border-color,box-shadow,opacity] hover:border-[var(--color-line-strong)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] disabled:cursor-not-allowed disabled:opacity-65"
+																	className="w-[132px] h-11 shrink-0 rounded-[var(--ui-radius-control)] overflow-hidden border border-border bg-muted/80 cursor-pointer relative group flex items-center justify-center transition-[border-color,box-shadow,opacity] hover:border-[var(--color-line-strong)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus)] disabled:cursor-not-allowed disabled:opacity-65"
 																>
 																	{isCaptchaFetching && !captchaData ? (
 																		<span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -497,7 +705,12 @@ export default function Login() {
 											<ShinyButton
 												type="submit"
 												disabled={isLocked}
-												className="mt-2.5 w-full h-11 text-[14.5px] font-medium bg-primary text-primary-foreground hover:bg-[var(--color-primary-hover)] rounded-[10px] shadow-[var(--shadow-soft)] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-80"
+												className={cn(
+													"mt-2.5 w-full h-11 text-[14.5px] font-medium bg-primary text-primary-foreground hover:bg-[var(--color-primary-hover)] rounded-[var(--ui-radius-control)] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-80",
+													isBrutal
+														? "border-2 border-foreground shadow-[3px_3px_0_0_var(--color-foreground)]"
+														: "shadow-[var(--shadow-soft)]",
+												)}
 											>
 												{isLocked ? (
 													<span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -514,6 +727,16 @@ export default function Login() {
 												)}
 											</ShinyButton>
 										</AnimateIcon>
+										<div className="pt-1 text-center">
+											<button
+												type="button"
+												disabled={isLocked}
+												onClick={handleToggleMode}
+												className="cursor-pointer text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+											>
+												{isRegister ? t("login.switchToLogin") : t("login.switchToRegister")}
+											</button>
+										</div>
 									</form>
 								</Form>
 							</CardContent>
@@ -537,6 +760,8 @@ export default function Login() {
 					/>
 				) : null}
 			</AnimatePresence>
+
+			<ThemeColorDeckDialog open={deckOpen} onOpenChange={setDeckOpen} />
 		</div>
 	);
 }

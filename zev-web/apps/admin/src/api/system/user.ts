@@ -41,6 +41,14 @@ export const updateProfile = (data: UpdateProfileParams) => {
 	return request.put<UserInfo>("/system/user/profile", data);
 };
 
+export const uploadUserAvatar = (file: Blob, fileName = "avatar.webp") => {
+	const formData = new FormData();
+	formData.append("file", file, fileName);
+	return request.post<{ url: string }>("/system/user/avatar", formData, {
+		timeout: 30000,
+	});
+};
+
 export const changePassword = (data: ChangePasswordParams) => {
 	return request.put("/system/user/password", data);
 };

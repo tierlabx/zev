@@ -406,7 +406,10 @@ export default function AiChatPage() {
 	const suggestions = [t("aiChat.suggestion1"), t("aiChat.suggestion2"), t("aiChat.suggestion3")];
 
 	return (
-		<div className="flex-1 flex min-h-0 min-w-0 rounded-md border border-border bg-card overflow-hidden">
+		<div
+			data-zev-surface="shell"
+			className="zev-squircle flex-1 flex min-h-0 min-w-0 rounded-[var(--ui-radius-shell)] border-[length:var(--ui-border-width)] border-border bg-card shadow-[var(--ui-surface-shadow)] overflow-hidden"
+		>
 			<ChatSessionSidebar
 				open={sidebarOpen}
 				sessions={sessions}

@@ -323,7 +323,10 @@ export function StageChatDock({
 		<div className="pointer-events-auto flex flex-col items-center gap-2 w-full max-w-[460px]">
 			{/* 展开态悬浮玻璃对话面板 */}
 			{expanded ? (
-				<div className="w-full rounded-[18px] bg-[var(--color-surface-glass-strong)] backdrop-blur-xl border border-[var(--color-line-strong)] shadow-[inset_0_1px_0_var(--color-glint),var(--shadow-panel)] overflow-hidden flex flex-col">
+				<div
+					data-zev-surface="card"
+					className="zev-squircle w-full rounded-[var(--ui-radius-popover)] bg-[var(--color-surface-glass-strong)] backdrop-blur-xl border-[length:var(--ui-border-width)] border-[var(--color-line-strong)] shadow-[inset_0_1px_0_var(--color-glint),var(--shadow-panel)] overflow-hidden flex flex-col"
+				>
 					<div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-border/65">
 						<div className="flex items-center gap-2 min-w-0">
 							<Sparkles className="h-3.5 w-3.5 text-muted-foreground shrink-0" />

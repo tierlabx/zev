@@ -1,7 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
 import { BotAvatar } from "./BotAvatar";
-import type { AvatarAction, AvatarExpression, AvatarLayers, BotAvatarHandle } from "./types";
+import { AVATAR_COLORS, BUILTIN_AVATAR_PRESETS } from "./presets";
+import { AVATAR_SHAPES, SHAPE_PATHS } from "./shapes";
+import type {
+	AvatarAction,
+	AvatarExpression,
+	AvatarShape,
+	AvatarState,
+	AvatarTransition,
+	BotAvatarHandle,
+} from "./types";
 
 const meta: Meta<typeof BotAvatar> = {
 	title: "Packages/BotAvatar",
@@ -10,44 +19,38 @@ const meta: Meta<typeof BotAvatar> = {
 		layout: "centered",
 	},
 	args: {
-		size: 120,
+		size: 140,
 		track: "page",
-		expression: "neutral",
+		shape: "squircle",
+		material: "plush",
+		color: "#8B5CF6",
+		expression: "curious",
+		state: "idle",
+		transition: "flip",
+		frozen: false,
 		blink: "auto",
-		renderer: "webgl",
-		depth: 0.34,
 		breathing: true,
 		alt: "Zev Bot Avatar",
 	},
 	argTypes: {
-		size: {
-			control: { type: "range", min: 28, max: 220, step: 4 },
-		},
-		track: {
-			control: "inline-radio",
-			options: ["page", "hover"],
+		size: { control: { type: "range", min: 28, max: 240, step: 4 } },
+		track: { control: "inline-radio", options: ["page", "hover"] },
+		material: { control: "inline-radio", options: ["flat", "plush"] },
+		shape: {
+			control: "select",
+			options: AVATAR_SHAPES.map((s) => s.id),
 		},
 		expression: {
-			control: "inline-radio",
-			options: ["neutral", "happy", "angry"],
+			control: "select",
+			options: ["neutral", "curious", "happy", "wink", "sleepy", "focused", "angry", "surprised"],
 		},
-		blink: {
-			control: "inline-radio",
-			options: ["auto", "off"],
+		state: {
+			control: "select",
+			options: ["idle", "thinking", "wink", "wide", "alert", "notify", "sleep", "orbit", "swirl", "burst", "comet"],
 		},
-		renderer: {
-			control: "inline-radio",
-			options: ["webgl", "css"],
-		},
-		depth: {
-			control: { type: "range", min: 0.1, max: 0.6, step: 0.02 },
-		},
-		breathing: {
-			control: "boolean",
-		},
-		src: {
-			control: "text",
-		},
+		transition: { control: "inline-radio", options: ["flip", "morph", "pop"] },
+		frozen: { control: "boolean" },
+		color: { control: "color" },
 	},
 };
 
@@ -56,215 +59,379 @@ type Story = StoryObj<typeof BotAvatar>;
 
 export const Playground: Story = {};
 
-const EXPRESSIONS: AvatarExpression[] = ["neutral", "happy", "angry"];
+const EXPRESSIONS: Array<{ id: AvatarExpression; label: string }> = [
+	{ id: "neutral", label: "平静" },
+	{ id: "curious", label: "好奇" },
+	{ id: "happy", label: "开心" },
+	{ id: "wink", label: "眨眼" },
+	{ id: "sleepy", label: "困倦" },
+	{ id: "focused", label: "专注" },
+	{ id: "angry", label: "傲娇" },
+	{ id: "surprised", label: "惊讶" },
+];
+
+const STATES: Array<{ id: AvatarState; label: string }> = [
+	{ id: "idle", label: "空闲" },
+	{ id: "thinking", label: "思考" },
+	{ id: "wink", label: "眨眼" },
+	{ id: "wide", label: "宽" },
+	{ id: "alert", label: "警告" },
+	{ id: "notify", label: "通知" },
+	{ id: "sleep", label: "睡眠" },
+	{ id: "orbit", label: "轨道" },
+	{ id: "swirl", label: "漩涡" },
+	{ id: "burst", label: "爆发" },
+	{ id: "comet", label: "彗星" },
+];
+
 const ACTIONS: AvatarAction[] = ["blink", "nod", "shake", "happy", "angry"];
 
-function InteractiveConsoleDemo() {
-	const avatarRef = useRef<BotAvatarHandle>(null);
-	const [expression, setExpression] = useState<AvatarExpression>("neutral");
-	const [track, setTrack] = useState<"page" | "hover">("page");
-	const [lastAction, setLastAction] = useState<string>("idle");
-
-	const handlePlay = async (action: AvatarAction) => {
-		setLastAction(`playing: ${action}`);
-		await avatarRef.current?.play(action);
-		setLastAction(`done: ${action}`);
-	};
+function BloubFullPlayground() {
+	const flatRef = useRef<BotAvatarHandle>(null);
+	const plushRef = useRef<BotAvatarHandle>(null);
+	const [shape, setShape] = useState<AvatarShape>("squircle");
+	const [color, setColor] = useState("#8B5CF6");
+	const [expression, setExpression] = useState<AvatarExpression>("curious");
+	const [state, setState] = useState<AvatarState>("swirl");
+	const [plushState, setPlushState] = useState<AvatarState>("idle");
+	const [transition, setTransition] = useState<AvatarTransition>("flip");
+	const [size, setSize] = useState(196);
+	const [frozen, setFrozen] = useState(false);
+	const [followCursor, setFollowCursor] = useState(true);
+	const [stripMaterial, setStripMaterial] = useState<"flat" | "plush">("flat");
 
 	return (
-		<div
-			data-bot-zone
-			className="flex w-[420px] flex-col items-center gap-5 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm"
-		>
-			<div className="flex items-center gap-4">
-				<button
-					type="button"
-					onClick={() => void handlePlay("happy")}
-					className="cursor-pointer rounded-full ring-2 ring-border/80 transition-transform hover:scale-[1.03]"
-					title="点击触发开心动作"
-				>
-					<BotAvatar ref={avatarRef} size={132} track={track} expression={expression} />
-				</button>
-			</div>
-
-			<div className="w-full space-y-3">
-				<div className="flex items-center justify-between text-xs text-muted-foreground">
-					<span>保持表情（expression）</span>
-					<span className="font-mono">{lastAction}</span>
-				</div>
-				<div className="flex flex-wrap gap-2">
-					{EXPRESSIONS.map((item) => (
+		<div className="flex w-[920px] max-w-full flex-col gap-4 rounded-2xl border border-border bg-background p-5 text-foreground shadow-sm">
+			<div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+				{/* 左侧：扁平 + 毛绒双舞台对照 */}
+				<div className="flex flex-col rounded-xl border border-border bg-card lg:col-span-8">
+					<div className="grid flex-1 grid-cols-2 divide-x divide-border">
 						<button
-							key={item}
 							type="button"
-							onClick={() => setExpression(item)}
-							className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-								expression === item
-									? "border-foreground bg-foreground text-background"
-									: "border-border bg-background text-foreground hover:bg-accent"
-							}`}
+							onClick={() => void flatRef.current?.play("happy")}
+							className="relative flex min-h-[280px] cursor-pointer flex-col items-center justify-center p-6"
 						>
-							{item}
+							<span className="absolute left-4 top-3 text-xs font-medium text-muted-foreground">扁平化</span>
+							<BotAvatar
+								ref={flatRef}
+								size={size}
+								shape={shape}
+								material="flat"
+								color={color}
+								expression={expression}
+								state={state}
+								transition={transition}
+								frozen={frozen}
+								track={followCursor ? "page" : "hover"}
+							/>
+							<span className="mt-2 text-xs text-muted-foreground">{state}</span>
 						</button>
-					))}
-				</div>
 
-				<div className="pt-1 text-xs text-muted-foreground">播放关键帧动作（ref.play）</div>
-				<div className="flex flex-wrap gap-2">
-					{ACTIONS.map((action) => (
-						<button
-							key={action}
-							type="button"
-							onClick={() => void handlePlay(action)}
-							className="cursor-pointer rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-						>
-							{action}
-						</button>
-					))}
-				</div>
-
-				<div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">
-					<span>跟随模式（track）</span>
-					<div className="flex gap-1.5">
-						{(["page", "hover"] as const).map((mode) => (
-							<button
-								key={mode}
-								type="button"
-								onClick={() => setTrack(mode)}
-								className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs transition-colors ${
-									track === mode
-										? "border-foreground bg-foreground text-background"
-										: "border-border bg-background text-foreground hover:bg-accent"
-								}`}
+						<div className="relative flex min-h-[280px] flex-col items-center justify-center p-6">
+							<span className="absolute left-4 top-3 text-xs font-medium text-muted-foreground">毛绒玩具</span>
+							<select
+								value={plushState}
+								onChange={(e) => setPlushState(e.target.value as AvatarState)}
+								className="absolute right-3 top-2.5 rounded-md border border-border bg-background px-2 py-1 text-xs"
 							>
-								{mode}
+								{STATES.map((item) => (
+									<option key={item.id} value={item.id}>
+										{item.label}
+									</option>
+								))}
+							</select>
+							<button type="button" onClick={() => void plushRef.current?.play("happy")} className="cursor-pointer">
+								<BotAvatar
+									ref={plushRef}
+									size={size}
+									shape={shape}
+									material="plush"
+									color={color}
+									expression={expression}
+									state={plushState}
+									transition={transition}
+									frozen={frozen}
+									track={followCursor ? "page" : "hover"}
+								/>
+							</button>
+							<span className="mt-2 text-xs text-muted-foreground">{plushState}</span>
+						</div>
+					</div>
+
+					<div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs">
+						<button
+							type="button"
+							onClick={() => setFrozen((prev) => !prev)}
+							className="cursor-pointer rounded-md bg-foreground px-3 py-1.5 font-medium text-background"
+						>
+							{frozen ? "继续" : "冻结"}
+						</button>
+						<label className="flex flex-1 items-center justify-center gap-2 px-2">
+							<span className="text-muted-foreground">尺寸</span>
+							<input
+								type="range"
+								min={72}
+								max={220}
+								step={4}
+								value={size}
+								onChange={(e) => setSize(Number(e.target.value))}
+								className="w-40 accent-foreground"
+							/>
+							<span className="w-12 font-mono tabular-nums">{size}px</span>
+						</label>
+						<label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
+							<input
+								type="checkbox"
+								checked={followCursor}
+								onChange={(e) => setFollowCursor(e.target.checked)}
+								className="accent-foreground"
+							/>
+							<span>跟随光标</span>
+						</label>
+					</div>
+				</div>
+
+				{/* 右侧：14 形状 + 12 色盘 + 表情/过渡 */}
+				<div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 lg:col-span-4">
+					<div>
+						<div className="mb-2 flex items-center justify-between text-xs">
+							<span className="font-medium">形状</span>
+							<span className="text-muted-foreground">{shape}</span>
+						</div>
+						<div className="grid grid-cols-7 gap-1.5">
+							{AVATAR_SHAPES.map((item) => (
+								<button
+									key={item.id}
+									type="button"
+									onClick={() => setShape(item.id)}
+									title={item.label}
+									className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+										shape === item.id ? "border-foreground bg-accent" : "border-transparent hover:bg-muted"
+									}`}
+								>
+									<svg viewBox="0 0 120 120" className="h-6 w-6" aria-hidden="true">
+										<path d={SHAPE_PATHS[item.id]} fill={shape === item.id ? color : "currentColor"} opacity={0.9} />
+									</svg>
+								</button>
+							))}
+						</div>
+					</div>
+
+					<div>
+						<div className="mb-2 flex items-center justify-between text-xs">
+							<span className="font-medium">颜色</span>
+							<span className="font-mono text-muted-foreground">{color.toUpperCase()}</span>
+						</div>
+						<div className="grid grid-cols-6 gap-2">
+							{AVATAR_COLORS.map((c) => (
+								<button
+									key={c.hex}
+									type="button"
+									onClick={() => setColor(c.hex)}
+									title={c.name}
+									className={`h-7 w-7 cursor-pointer rounded-full border-2 transition-transform hover:scale-105 ${
+										color.toUpperCase() === c.hex.toUpperCase()
+											? "border-foreground ring-2 ring-border"
+											: "border-transparent"
+									}`}
+									style={{ backgroundColor: c.hex }}
+								/>
+							))}
+						</div>
+					</div>
+
+					<div className="grid grid-cols-2 gap-2.5">
+						<label className="flex flex-col gap-1 text-xs">
+							<span className="font-medium">表情</span>
+							<select
+								value={expression}
+								onChange={(e) => setExpression(e.target.value as AvatarExpression)}
+								className="rounded-md border border-border bg-background px-2 py-1.5 text-xs"
+							>
+								{EXPRESSIONS.map((item) => (
+									<option key={item.id} value={item.id}>
+										{item.label}
+									</option>
+								))}
+							</select>
+						</label>
+						<label className="flex flex-col gap-1 text-xs">
+							<span className="font-medium">柔和过渡</span>
+							<select
+								value={transition}
+								onChange={(e) => setTransition(e.target.value as AvatarTransition)}
+								className="rounded-md border border-border bg-background px-2 py-1.5 text-xs"
+							>
+								<option value="flip">翻转</option>
+								<option value="morph">形变</option>
+								<option value="pop">弹跳</option>
+							</select>
+						</label>
+					</div>
+
+					<div className="flex flex-wrap gap-1.5">
+						{ACTIONS.map((action) => (
+							<button
+								key={action}
+								type="button"
+								onClick={() => {
+									void flatRef.current?.play(action);
+									void plushRef.current?.play(action);
+								}}
+								className="cursor-pointer rounded-md border border-border bg-background px-2.5 py-1 text-[11px] hover:bg-accent"
+							>
+								{action}
 							</button>
 						))}
 					</div>
+				</div>
+			</div>
+
+			{/* 底部：11 种状态横向切换栏 */}
+			<div className="rounded-xl border border-border bg-card p-4">
+				<div className="mb-3 flex items-center justify-between text-xs">
+					<span className="font-medium">各状态</span>
+					<div className="flex overflow-hidden rounded-md border border-border">
+						<button
+							type="button"
+							onClick={() => setStripMaterial("flat")}
+							className={`cursor-pointer px-2.5 py-1 ${stripMaterial === "flat" ? "bg-foreground text-background" : ""}`}
+						>
+							扁平化
+						</button>
+						<button
+							type="button"
+							onClick={() => setStripMaterial("plush")}
+							className={`cursor-pointer px-2.5 py-1 ${stripMaterial === "plush" ? "bg-foreground text-background" : ""}`}
+						>
+							毛绒玩具
+						</button>
+					</div>
+				</div>
+				<div className="grid grid-cols-6 gap-2 sm:grid-cols-11">
+					{STATES.map((item) => (
+						<button
+							key={item.id}
+							type="button"
+							onClick={() => {
+								setState(item.id);
+								if (stripMaterial === "plush") setPlushState(item.id);
+							}}
+							className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border p-2 transition-colors ${
+								state === item.id ? "border-foreground bg-accent" : "border-transparent hover:bg-muted/60"
+							}`}
+						>
+							<BotAvatar
+								size={40}
+								shape={shape}
+								material={stripMaterial}
+								color={color}
+								expression={expression}
+								state={item.id}
+								breathing={false}
+								blink="off"
+								track="hover"
+							/>
+							<span className="text-[11px] text-muted-foreground">{item.label}</span>
+						</button>
+					))}
 				</div>
 			</div>
 		</div>
 	);
 }
 
-export const InteractiveConsole: Story = {
-	render: () => <InteractiveConsoleDemo />,
+export const BloubPlayground: Story = {
+	render: () => <BloubFullPlayground />,
 };
 
-const CHAT_ROWS: Array<{ id: string; name: string; role: string; expression: AvatarExpression }> = [
-	{ id: "1", name: "Zev Orchestrator", role: "悬停这一行时，头像转头看向光标", expression: "neutral" },
-	{ id: "2", name: "Storage Keeper", role: "支持多实例同屏，离开视口自动休眠", expression: "happy" },
-	{ id: "3", name: "Guardrail Watcher", role: "异常告警状态可切换为 angry 压眉", expression: "angry" },
-];
-
-export const ChatListHoverZones: Story = {
+export const BuiltinPresetGallery: Story = {
 	render: () => (
-		<div className="w-[360px] divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-			{CHAT_ROWS.map((row) => (
+		<div className="grid w-[560px] grid-cols-4 gap-3 rounded-xl border border-border bg-card p-5">
+			{BUILTIN_AVATAR_PRESETS.map((preset) => (
 				<div
-					key={row.id}
+					key={preset.id}
 					data-bot-zone
-					className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/60"
+					className="flex flex-col items-center gap-2 rounded-lg border border-border/70 p-3"
 				>
-					<BotAvatar size={42} track="hover" expression={row.expression} className="ring-1 ring-border/70" />
-					<div className="min-w-0 flex-1">
-						<div className="truncate text-sm font-medium text-foreground">{row.name}</div>
-						<div className="truncate text-xs text-muted-foreground">{row.role}</div>
-					</div>
+					<BotAvatar size={58} src={preset.uri} track="hover" breathing={false} />
+					<span className="text-xs font-medium text-foreground">{preset.label}</span>
 				</div>
 			))}
 		</div>
 	),
 };
 
-function toSvgDataUrl(svg: string): string {
-	return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}
+const DEMO_PORTRAIT_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+		<defs>
+			<radialGradient id="g" cx="50%" cy="35%" r="65%">
+				<stop offset="0%" stop-color="#E8EEF4"/>
+				<stop offset="100%" stop-color="#C5CAD2"/>
+			</radialGradient>
+		</defs>
+		<rect width="256" height="256" fill="url(#g)"/>
+		<circle cx="128" cy="126" r="78" fill="#FAFBFD"/>
+		<ellipse cx="96" cy="122" rx="11" ry="13" fill="#181A1F"/>
+		<circle cx="92" cy="117" r="4" fill="#FDFDFE"/>
+		<ellipse cx="160" cy="122" rx="11" ry="13" fill="#181A1F"/>
+		<circle cx="156" cy="117" r="4" fill="#FDFDFE"/>
+		<ellipse cx="78" cy="144" rx="11" ry="6" fill="#B26A6A" opacity="0.28"/>
+		<ellipse cx="178" cy="144" rx="11" ry="6" fill="#B26A6A" opacity="0.28"/>
+		<path d="M114 156 Q128 168 142 156" stroke="#1F232B" stroke-width="5" fill="none" stroke-linecap="round"/>
+		<path d="M62 102 C82 44, 174 44, 194 102 C164 78, 128 96, 128 96 C112 78, 86 80, 62 102 Z" fill="#232730"/>
+	</svg>`,
+)}`;
 
-const DEMO_LAYERS: AvatarLayers = {
-	back: toSvgDataUrl(
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-			<rect width="128" height="128" fill="#E9ECEF"/>
-			<circle cx="64" cy="70" r="46" fill="#232730"/>
-			<polygon points="24,52 34,14 54,40" fill="#1F232B"/>
-			<polygon points="104,52 94,14 74,40" fill="#1F232B"/>
-		</svg>`,
-	),
-	face: toSvgDataUrl(
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-			<ellipse cx="64" cy="72" rx="34" ry="31" fill="#FAFBFD"/>
-			<ellipse cx="42" cy="82" rx="6" ry="3.2" fill="#B26A6A" opacity="0.28"/>
-			<ellipse cx="86" cy="82" rx="6" ry="3.2" fill="#B26A6A" opacity="0.28"/>
-			<path d="M58 84 Q64 90 70 84" stroke="#1F232B" stroke-width="3" fill="none" stroke-linecap="round"/>
-		</svg>`,
-	),
-	eyes: toSvgDataUrl(
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-			<ellipse cx="48" cy="68" rx="6.5" ry="7.5" fill="#181A1F"/>
-			<circle cx="46" cy="65.5" r="2.2" fill="#FDFDFE"/>
-			<ellipse cx="80" cy="68" rx="6.5" ry="7.5" fill="#181A1F"/>
-			<circle cx="78" cy="65.5" r="2.2" fill="#FDFDFE"/>
-		</svg>`,
-	),
-	hair: toSvgDataUrl(
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-			<path d="M36 48 C48 30 80 30 92 48 C82 44 74 48 64 56 C54 48 46 44 36 48 Z" fill="#2B2E36"/>
-			<path d="M58 38 C62 43 64 47 64 52" stroke="#BFB3A2" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-		</svg>`,
-	),
-};
-
-function WebGLComparisonDemo() {
-	const [depth, setDepth] = useState(0.36);
+function Image25DConversionDemo() {
+	const [depth, setDepth] = useState(0.38);
+	const [focusY, setFocusY] = useState(0.47);
 
 	return (
-		<div className="flex flex-col items-center gap-5 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
-			<div className="flex flex-wrap items-center justify-center gap-8">
-				<div className="flex flex-col items-center gap-2">
-					<BotAvatar
-						size={136}
-						track="page"
-						renderer="webgl"
-						depth={depth}
-						layers={DEMO_LAYERS}
-						alt="WebGL 2.5D Relief Mesh"
-						className="ring-2 ring-border"
+		<div className="flex w-[420px] flex-col items-center gap-4 rounded-xl border border-border bg-card p-6">
+			<BotAvatar
+				size={168}
+				track="page"
+				renderer="webgl"
+				depth={depth}
+				focusX={0.5}
+				focusY={focusY}
+				src={DEMO_PORTRAIT_URL}
+				alt="2D Image to 2.5D WebGL"
+				className="ring-2 ring-border"
+			/>
+			<div className="w-full space-y-2 text-xs text-muted-foreground">
+				<label className="flex items-center gap-3">
+					<span className="w-20 shrink-0">球面深度</span>
+					<input
+						type="range"
+						min={0.14}
+						max={0.56}
+						step={0.02}
+						value={depth}
+						onChange={(e) => setDepth(Number(e.target.value))}
+						className="flex-1 accent-foreground"
 					/>
-					<span className="text-xs font-medium text-foreground">WebGL 2.5D 球面浮雕</span>
-					<span className="text-[11px] text-muted-foreground">48×48 深度网格 + 动态 Delta 光照</span>
-				</div>
-
-				<div className="flex flex-col items-center gap-2">
-					<BotAvatar
-						size={136}
-						track="page"
-						renderer="css"
-						layers={DEMO_LAYERS}
-						alt="CSS 3D Parallax Fallback"
-						className="ring-2 ring-border"
+					<span className="w-10 text-right font-mono">{depth.toFixed(2)}</span>
+				</label>
+				<label className="flex items-center gap-3">
+					<span className="w-20 shrink-0">眼神焦点 Y</span>
+					<input
+						type="range"
+						min={0.3}
+						max={0.65}
+						step={0.01}
+						value={focusY}
+						onChange={(e) => setFocusY(Number(e.target.value))}
+						className="flex-1 accent-foreground"
 					/>
-					<span className="text-xs font-medium text-foreground">CSS 3D 分层视差</span>
-					<span className="text-[11px] text-muted-foreground">无 WebGL / 无 CORS 时的降级形态</span>
-				</div>
+					<span className="w-10 text-right font-mono">{focusY.toFixed(2)}</span>
+				</label>
 			</div>
-
-			<label className="flex w-full max-w-[320px] items-center gap-3 text-xs text-muted-foreground">
-				<span className="shrink-0">球面深度 depth</span>
-				<input
-					type="range"
-					min={0.12}
-					max={0.58}
-					step={0.02}
-					value={depth}
-					onChange={(e) => setDepth(Number(e.target.value))}
-					className="flex-1 accent-foreground"
-				/>
-				<span className="w-9 text-right font-mono text-foreground">{depth.toFixed(2)}</span>
-			</label>
 		</div>
 	);
 }
 
-export const LayeredImagePreview: Story = {
-	render: () => <WebGLComparisonDemo />,
+export const Image25DConversion: Story = {
+	render: () => <Image25DConversionDemo />,
 };

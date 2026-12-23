@@ -1,6 +1,7 @@
 import { AnimateIcon } from "@animate-ui/react/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
+import { BotAvatar } from "@zev/bot-avatar";
 import { Plus } from "@zev/ui/components/animate-ui/icons/plus";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
@@ -207,6 +208,20 @@ export default function UserManagement() {
 			{
 				accessorKey: "username",
 				header: t("user.username"),
+				cell: ({ row }) => (
+					<div className="flex items-center gap-2.5 min-w-0">
+						<BotAvatar
+							size={28}
+							track="hover"
+							breathing={false}
+							blink="off"
+							src={row.original.avatar || undefined}
+							alt={row.original.nickname || row.original.username}
+							className="ring-1 ring-border/70 shrink-0"
+						/>
+						<span className="truncate font-medium">{row.original.username}</span>
+					</div>
+				),
 			},
 			{
 				accessorKey: "nickname",

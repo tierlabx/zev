@@ -1,4 +1,6 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { BloubFlatRig } from "./BloubFlatRig";
+import { BloubPlushRig } from "./BloubPlushRig";
 import { LayeredImageRig } from "./LayeredImageRig";
 import {
 	type ActiveClip,
@@ -11,18 +13,33 @@ import {
 	sampleClipTrack,
 	stepSpring,
 } from "./physics";
+import { DEFAULT_MASCOT_SPEC, parseAvatarSource } from "./presets";
 import type {
 	AvatarAction,
 	AvatarChannel,
 	AvatarClip,
+	AvatarExpression,
+	AvatarMaterial,
 	AvatarRenderState,
+	AvatarShape,
+	AvatarState,
 	BotAvatarHandle,
 	BotAvatarProps,
 } from "./types";
 import { WebGLImageRig } from "./WebGLImageRig";
-import { ZevWolfRig } from "./ZevWolfRig";
 
-const DEFAULT_IDLE: [number, number] = [10, -7];
+const DEFAULT_IDLE: [number, number] = [8, -5];
+
+const ANIMATED_STATES = new Set<AvatarState>([
+	"thinking",
+	"notify",
+	"alert",
+	"sleep",
+	"orbit",
+	"swirl",
+	"burst",
+	"comet",
+]);
 
 function createInitialRenderState(idle: [number, number], lid: number, bend: number, cut: number): AvatarRenderState {
 	return {
@@ -43,10 +60,11 @@ function createInitialRenderState(idle: [number, number], lid: number, bend: num
 }
 
 /**
- * ZEV 自主实现的 2.5D 伪 3D 动态头像组件（@zev/bot-avatar）。
- * - 眼睛先看向鼠标，头部随后弹性跟上，前发/耳羽具备惯性回弹
- * - 内置 ZEV 莫兰迪墨韵小狼矢量角色，亦支持单图/四层自定义图片
- * - 离开视口或页面隐藏时自动休眠 RAF，完整兼容 prefers-reduced-motion
+ * ZEV 新一代 2.5D / Bloub 双材质动态头像组件（@zev/bot-avatar）。
+ * - 默认渲染高级墨曜丝绒毛绒超椭圆（彻底告别旧版幼稚小狼）
+ * - 支持 14 种几何形状 × 扁平矢量 / WebGL 毛绒双材质 × 8 种表情 × 11 种状态动效
+ * - 支持 zev-avatar://preset/<id> 与 zev-avatar://custom?... 统一协议
+ * - 支持上传普通 2D 图片直转 WebGL 64×64 球面深度网格（含眼区焦点微视差）与多层视差
  */
 export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function BotAvatar(
 	{
@@ -54,12 +72,20 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 		track = "hover",
 		pose,
 		idle = DEFAULT_IDLE,
-		expression = "neutral",
+		expression,
 		blink = "auto",
+		shape,
+		material,
+		color,
+		state,
+		transition = "flip",
+		focusX,
+		focusY,
+		frozen = false,
 		src,
 		layers,
 		renderer = "webgl",
-		depth = 0.34,
+		depth,
 		alt = "Bot Avatar",
 		fallbackToMascot = true,
 		breathing = true,
@@ -72,8 +98,50 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 	const [failedSource, setFailedSource] = useState<string | null>(null);
 	const [webglFallbackSource, setWebglFallbackSource] = useState<string | null>(null);
 	const [reducedMotion, setReducedMotion] = useState(false);
+	const [animTime, setAnimTime] = useState(0);
+	const [isTransitioning, setIsTransitioning] = useState(false);
 
-	const initialExpr = EXPRESSION_PRESETS[expression];
+	// 统一解析头像源（显式 prop 覆盖 URI 内部参数）
+	const parsed = useMemo(() => parseAvatarSource(src), [src]);
+	const hasExplicitBloubProps = shape !== undefined || material !== undefined || color !== undefined;
+	const hasImageCandidate =
+		!hasExplicitBloubProps && (Boolean(layers?.face) || (parsed.kind === "image" && failedSource !== parsed.url));
+
+	const activeImageUrl = layers?.face ?? (parsed.kind === "image" ? parsed.url : null);
+	const effectiveDepth = depth ?? (parsed.kind === "image" ? parsed.depth : undefined) ?? 0.34;
+	const effectiveFocusX = focusX ?? (parsed.kind === "image" ? parsed.focusX : undefined) ?? 0.5;
+	const effectiveFocusY = focusY ?? (parsed.kind === "image" ? parsed.focusY : undefined) ?? 0.46;
+
+	const useImageMode = Boolean(hasImageCandidate && activeImageUrl && failedSource !== activeImageUrl);
+	const useWebGL = useImageMode && renderer === "webgl" && webglFallbackSource !== activeImageUrl;
+
+	// Bloub 渲染规格
+	const baseSpec = parsed.kind === "preset" || parsed.kind === "custom" ? parsed.spec : DEFAULT_MASCOT_SPEC;
+	const effectiveShape: AvatarShape = shape ?? baseSpec.shape;
+	const effectiveMaterial: AvatarMaterial = material ?? baseSpec.material;
+	const effectiveColor: string = color ?? baseSpec.color;
+	const effectiveExpression: AvatarExpression = expression ?? baseSpec.expression ?? "neutral";
+	const effectiveState: AvatarState = state ?? baseSpec.state ?? "idle";
+
+	const isStateAnimated = !useImageMode && ANIMATED_STATES.has(effectiveState) && !frozen && !reducedMotion;
+
+	// 切换形状/材质/状态时触发柔和过渡动效
+	const visualKey = useImageMode
+		? `img:${activeImageUrl}`
+		: `bloub:${effectiveShape}:${effectiveMaterial}:${effectiveState}`;
+	const prevVisualKeyRef = useRef(visualKey);
+	useEffect(() => {
+		if (prevVisualKeyRef.current !== visualKey) {
+			prevVisualKeyRef.current = visualKey;
+			if (!frozen && !reducedMotion) {
+				setIsTransitioning(true);
+				const timer = window.setTimeout(() => setIsTransitioning(false), 260);
+				return () => window.clearTimeout(timer);
+			}
+		}
+	}, [visualKey, frozen, reducedMotion]);
+
+	const initialExpr = EXPRESSION_PRESETS[effectiveExpression];
 	const initialGaze = pose ?? idle;
 	const [renderState, setRenderState] = useState<AvatarRenderState>(() =>
 		createInitialRenderState(initialGaze, initialExpr.lid, initialExpr.bend, initialExpr.cut),
@@ -89,12 +157,34 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 		return () => mq.removeEventListener("change", onChange);
 	}, []);
 
-	// 物理仿真与动作队列的可变引用（避免高频 React re-render 破坏闭包）
-	const configRef = useRef({ track, pose, idle, expression, blink, breathing, reducedMotion, size });
+	// 物理仿真与动作队列的可变引用
+	const configRef = useRef({
+		track,
+		pose,
+		idle,
+		expression: effectiveExpression,
+		blink,
+		breathing,
+		reducedMotion,
+		frozen,
+		isStateAnimated,
+		size,
+	});
 	useEffect(() => {
-		configRef.current = { track, pose, idle, expression, blink, breathing, reducedMotion, size };
+		configRef.current = {
+			track,
+			pose,
+			idle,
+			expression: effectiveExpression,
+			blink,
+			breathing,
+			reducedMotion,
+			frozen,
+			isStateAnimated,
+			size,
+		};
 		wakeRef.current();
-	}, [track, pose, idle, expression, blink, breathing, reducedMotion, size]);
+	}, [track, pose, idle, effectiveExpression, blink, breathing, reducedMotion, frozen, isStateAnimated, size]);
 
 	const pointerRef = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
 	const visibleRef = useRef(true);
@@ -143,19 +233,19 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 	);
 
 	// 切换表情时通过一次轻眨眼平滑过渡
-	const prevExpressionRef = useRef(expression);
+	const prevExpressionRef = useRef(effectiveExpression);
 	useEffect(() => {
-		if (prevExpressionRef.current !== expression) {
-			prevExpressionRef.current = expression;
-			if (!configRef.current.reducedMotion && !configRef.current.pose) {
+		if (prevExpressionRef.current !== effectiveExpression) {
+			prevExpressionRef.current = effectiveExpression;
+			if (!configRef.current.reducedMotion && !configRef.current.pose && !configRef.current.frozen) {
 				void startClip("blink");
 			} else {
 				wakeRef.current();
 			}
 		}
-	}, [expression, startClip]);
+	}, [effectiveExpression, startClip]);
 
-	// 主物理循环 + 指针追踪 + 视口休眠
+	// 主物理循环 + 指针追踪 + 状态时间 + 视口休眠
 	useEffect(() => {
 		if (typeof window === "undefined") return;
 		const node = containerRef.current;
@@ -177,6 +267,8 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 		let blinkTimer: number | null = null;
 		let running = false;
 		let lastCommitAt = 0;
+		let lastAnimCommitAt = 0;
+		let elapsedAnim = 0;
 		let lastRectMeasureAt = 0;
 		const rectCache = {
 			left: 0,
@@ -214,12 +306,18 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 			const delayMs = 2400 + Math.random() * 3800;
 			blinkTimer = window.setTimeout(() => {
 				const cfg = configRef.current;
-				if (visibleRef.current && !document.hidden && cfg.blink !== "off" && !cfg.pose && !cfg.reducedMotion) {
+				if (
+					visibleRef.current &&
+					!document.hidden &&
+					cfg.blink !== "off" &&
+					!cfg.pose &&
+					!cfg.reducedMotion &&
+					!cfg.frozen
+				) {
 					void startClip("blink").then(() => {
-						// 18% 概率自然连眨两下
 						if (Math.random() < 0.18 && visibleRef.current && !document.hidden) {
 							window.setTimeout(() => {
-								if (visibleRef.current && !document.hidden) {
+								if (visibleRef.current && !document.hidden && !configRef.current.frozen) {
 									void startClip("blink");
 								}
 							}, 140);
@@ -242,6 +340,21 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 
 			const cfg = configRef.current;
 			const preset = EXPRESSION_PRESETS[cfg.expression];
+
+			// 冻结模式下仅确保表情与目标位姿静止收敛，随即停止 rAF
+			if (cfg.frozen) {
+				running = false;
+				rafId = null;
+				return;
+			}
+
+			if (cfg.isStateAnimated) {
+				elapsedAnim += dt;
+				if (lastAnimCommitAt === 0 || now - lastAnimCommitAt >= 33) {
+					lastAnimCommitAt = now;
+					setAnimTime(elapsedAnim);
+				}
+			}
 
 			// 1. 计算目标视线 [yaw, pitch]
 			let targetYaw = cfg.idle[0];
@@ -290,7 +403,6 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 				stepSpring(headYaw, goalHeadYaw, 72, 13.5, dt);
 				stepSpring(headPitch, goalHeadPitch, 72, 13.5, dt);
 
-				// 前发滞后惯性（根据头部角速度反推摆动）
 				const headVelX = (headYaw.value - prevHeadYaw) / dt;
 				const headVelY = (headPitch.value - prevHeadPitch) / dt;
 				stepSpring(hairLagX, clamp(-headVelX * 0.028, -2.6, 2.6), 95, 11, dt);
@@ -355,7 +467,6 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 			const isBreathingActive = cfg.breathing && !cfg.reducedMotion && !cfg.pose;
 			const breathY = isBreathingActive ? Math.sin(now * 0.0022) * 0.012 : 0;
 
-			// 判断物理弹簧与动作是否均已收敛
 			const springsSettled =
 				!actionClipRef.current &&
 				!blinkClipRef.current &&
@@ -387,7 +498,6 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 				squashY: sampled.sy,
 			};
 
-			// 仅剩缓慢正弦呼吸稳态时降频至 ~20FPS 提交 React 状态；指针/动作/弹簧收敛阶段维持 60FPS
 			const isPureBreathingIdle = springsSettled && isBreathingActive;
 			const shouldThrottleCommit = isPureBreathingIdle && lastCommitAt > 0 && now - lastCommitAt < 50;
 
@@ -406,14 +516,14 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 					Math.abs(nextState.offsetX - lastCommitted.offsetX) >= 0.0004 ||
 					Math.abs(nextState.offsetY - lastCommitted.offsetY) >= 0.0004 ||
 					Math.abs(nextState.squashY - lastCommitted.squashY) >= 0.0008;
-				if (changed || !isPureBreathingIdle) {
+				if (changed || (!isPureBreathingIdle && !springsSettled)) {
 					Object.assign(lastCommitted, nextState);
 					lastCommitAt = now;
 					setRenderState(nextState);
 				}
 			}
 
-			if (springsSettled && !isBreathingActive) {
+			if (springsSettled && !isBreathingActive && !cfg.isStateAnimated) {
 				running = false;
 				rafId = null;
 				return;
@@ -423,7 +533,7 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 		};
 
 		const wake = () => {
-			if (running || !visibleRef.current || document.hidden) return;
+			if (running || !visibleRef.current || document.hidden || configRef.current.frozen) return;
 			running = true;
 			lastTime = performance.now();
 			rafId = window.requestAnimationFrame(step);
@@ -431,35 +541,26 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 
 		wakeRef.current = wake;
 
-		// 指针事件绑定
 		const zone = configRef.current.track === "hover" ? (node.closest<HTMLElement>("[data-bot-zone]") ?? node) : null;
 
-		const onPagePointerMove = (e: PointerEvent) => {
+		const onPointerMove = (e: PointerEvent) => {
+			if (configRef.current.frozen) return;
 			pointerRef.current = { active: true, x: e.clientX, y: e.clientY };
 			wake();
 		};
-		const onPagePointerLeave = () => {
-			pointerRef.current.active = false;
-			wake();
-		};
-		const onZonePointerMove = (e: PointerEvent) => {
-			pointerRef.current = { active: true, x: e.clientX, y: e.clientY };
-			wake();
-		};
-		const onZonePointerLeave = () => {
+		const onPointerLeave = () => {
 			pointerRef.current.active = false;
 			wake();
 		};
 
 		if (track === "page") {
-			window.addEventListener("pointermove", onPagePointerMove, { passive: true });
-			document.addEventListener("pointerleave", onPagePointerLeave);
+			window.addEventListener("pointermove", onPointerMove, { passive: true });
+			document.addEventListener("pointerleave", onPointerLeave);
 		} else if (zone) {
-			zone.addEventListener("pointermove", onZonePointerMove, { passive: true });
-			zone.addEventListener("pointerleave", onZonePointerLeave);
+			zone.addEventListener("pointermove", onPointerMove, { passive: true });
+			zone.addEventListener("pointerleave", onPointerLeave);
 		}
 
-		// 视口与标签页可见性监听（不可见时自动休眠）
 		const observer =
 			typeof IntersectionObserver !== "undefined"
 				? new IntersectionObserver(
@@ -503,11 +604,11 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 			window.removeEventListener("scroll", markRectDirty, { capture: true });
 			document.removeEventListener("visibilitychange", onVisibilityChange);
 			if (track === "page") {
-				window.removeEventListener("pointermove", onPagePointerMove);
-				document.removeEventListener("pointerleave", onPagePointerLeave);
+				window.removeEventListener("pointermove", onPointerMove);
+				document.removeEventListener("pointerleave", onPointerLeave);
 			} else if (zone) {
-				zone.removeEventListener("pointermove", onZonePointerMove);
-				zone.removeEventListener("pointerleave", onZonePointerLeave);
+				zone.removeEventListener("pointermove", onPointerMove);
+				zone.removeEventListener("pointerleave", onPointerLeave);
 			}
 			actionClipRef.current?.resolve();
 			blinkClipRef.current?.resolve();
@@ -516,9 +617,14 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 		};
 	}, [track, startClip]);
 
-	const activeImageSource = layers?.face ?? src ?? null;
-	const useImageMode = Boolean(activeImageSource && failedSource !== activeImageSource);
-	const useWebGL = useImageMode && renderer === "webgl" && webglFallbackSource !== activeImageSource;
+	// 柔和切换过渡样式
+	const transitionTransform = isTransitioning
+		? transition === "flip"
+			? "perspective(240px) rotateY(16deg) scale(0.92)"
+			: transition === "morph"
+				? "scale(0.9, 1.06)"
+				: "scale(0.86)"
+		: "none";
 
 	return (
 		<div
@@ -533,37 +639,61 @@ export const BotAvatar = forwardRef<BotAvatarHandle, BotAvatarProps>(function Bo
 				justifyContent: "center",
 				borderRadius: "9999px",
 				flexShrink: 0,
+				transform: transitionTransform,
+				transition: reducedMotion ? undefined : "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
 				...style,
 			}}
 		>
-			{useWebGL ? (
+			{useWebGL && activeImageUrl ? (
 				<WebGLImageRig
 					state={renderState}
 					size={size}
-					depth={depth}
-					src={src}
+					depth={effectiveDepth}
+					focusX={effectiveFocusX}
+					focusY={effectiveFocusY}
+					src={activeImageUrl}
 					layers={layers}
 					alt={alt}
 					onWebGLFallback={() => {
-						if (activeImageSource) {
-							setWebglFallbackSource(activeImageSource);
+						if (activeImageUrl) {
+							setWebglFallbackSource(activeImageUrl);
 						}
 					}}
 				/>
-			) : useImageMode ? (
+			) : useImageMode && activeImageUrl ? (
 				<LayeredImageRig
 					state={renderState}
-					src={src}
+					src={activeImageUrl}
 					layers={layers}
 					alt={alt}
 					onError={() => {
-						if (fallbackToMascot && activeImageSource) {
-							setFailedSource(activeImageSource);
+						if (fallbackToMascot && activeImageUrl) {
+							setFailedSource(activeImageUrl);
 						}
 					}}
 				/>
+			) : effectiveMaterial === "plush" ? (
+				<BloubPlushRig
+					state={renderState}
+					size={size}
+					shape={effectiveShape}
+					color={effectiveColor}
+					expression={effectiveExpression}
+					stateType={effectiveState}
+					animTime={animTime}
+					alt={alt}
+				/>
 			) : (
-				<ZevWolfRig state={renderState} size={size} alt={alt} />
+				<BloubFlatRig
+					state={renderState}
+					size={size}
+					shape={effectiveShape}
+					color={effectiveColor}
+					expression={effectiveExpression}
+					stateType={effectiveState}
+					animTime={animTime}
+					alt={alt}
+				/>
 			)}
 		</div>
 	);

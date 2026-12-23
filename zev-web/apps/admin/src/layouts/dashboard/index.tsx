@@ -1,4 +1,5 @@
 import { Navigate, useRouterState } from "@tanstack/react-router";
+import { cn } from "@zev/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import type { MenuItem } from "@/api/interface/system/user";
 import { getUserInfoApi } from "@/api/system/auth";
@@ -8,6 +9,7 @@ import { scheduleIdleRoutePreload } from "@/router/components";
 import { clearSessionAndRedirectToLogin, invalidateRouter, syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
 import { useLayoutStore } from "@/store/layout";
+import { useThemeSettingsStore } from "@/store/theme-settings";
 import { Header } from "./header";
 import { Main } from "./main";
 import { Sidebar } from "./sidebar";
@@ -40,6 +42,7 @@ export default function DashboardLayout() {
 	const setUserInfo = useUserStore((state) => state.setUserInfo);
 	const immersive = useLayoutStore((state) => state.immersive);
 	const setImmersive = useLayoutStore((state) => state.setImmersive);
+	const sidebarStyle = useThemeSettingsStore((state) => state.sidebarStyle);
 
 	const [loading, setLoading] = useState(false);
 	const syncedTokenRef = useRef<string | null>(null);
@@ -117,10 +120,19 @@ export default function DashboardLayout() {
 		);
 	}
 
+	const isFloatingShell = !immersive && sidebarStyle === "floating";
+
 	return (
-		<div className="flex h-screen w-full overflow-hidden bg-background">
+		<div className={cn("flex h-screen w-full overflow-hidden bg-background", isFloatingShell && "md:p-2.5 md:gap-2.5")}>
 			{!immersive ? <Sidebar /> : null}
-			<div className="flex-1 flex flex-col min-w-0 bg-background">
+			<div
+				data-zev-surface={isFloatingShell ? "shell" : undefined}
+				className={cn(
+					"flex-1 flex flex-col min-w-0 min-h-0 bg-background",
+					isFloatingShell &&
+						"zev-squircle md:rounded-[var(--ui-radius-card)] md:border-[length:var(--ui-border-width)] md:border-border md:shadow-[var(--ui-surface-shadow)] md:overflow-hidden",
+				)}
+			>
 				{!immersive ? <Header /> : null}
 				{!immersive ? <TagsView /> : null}
 				<Main />

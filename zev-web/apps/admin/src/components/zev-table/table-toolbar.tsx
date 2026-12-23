@@ -31,7 +31,7 @@ export function TableToolbar<TData>({ table, showColumnToggle = true, left, righ
 	}
 
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+		<div className="flex flex-wrap items-center justify-between gap-2 shrink-0 w-full">
 			<div className="flex flex-1 flex-wrap items-center gap-2 min-w-0">{left}</div>
 			<div className="flex flex-wrap items-center gap-2 shrink-0">
 				{hasColumnToggle ? (

@@ -1,7 +1,7 @@
 import { clamp } from "./physics";
 import type { AvatarRenderState } from "./types";
 
-const GRID_SIZE = 48;
+const GRID_SIZE = 64;
 const DEG_TO_RAD = Math.PI / 180;
 
 const VERTEX_SHADER_SOURCE = `
@@ -26,7 +26,7 @@ varying vec3 vNormalRest;
 varying vec3 vNormalRot;
 varying vec2 vClipPos;
 
-// 2.5D 球面头骨 + 面部微隆深度场
+	// 2.5D 球面头骨 + 鼻梁面部中庭双峰深度场
 float computeRelief(vec2 p) {
 	// 头骨主椭球（略偏下居中，贴合头像构图）
 	vec2 headP = (p - vec2(0.0, -0.04)) / vec2(0.86, 0.92);
@@ -34,11 +34,16 @@ float computeRelief(vec2 p) {
 	float skull = r2 < 1.0 ? pow(1.0 - r2, 0.72) : 0.0;
 
 	// 面部中庭柔和前突（增强鼻梁与脸颊转头视差）
-	vec2 faceP = (p - vec2(0.0, -0.08)) / vec2(0.56, 0.62);
+	vec2 faceP = (p - vec2(0.0, -0.06)) / vec2(0.54, 0.60);
 	float f2 = dot(faceP, faceP);
 	float faceMask = f2 < 1.0 ? (1.0 - f2) * (1.0 - f2) : 0.0;
 
-	return uDepth * (skull * 0.82 + faceMask * 0.28);
+	// 鼻尖柔和微峰，加强左右转头时的立体起伏
+	vec2 noseP = (p - vec2(0.0, -0.05)) / vec2(0.18, 0.22);
+	float n2 = dot(noseP, noseP);
+	float noseBump = n2 < 1.0 ? (1.0 - n2) * (1.0 - n2) : 0.0;
+
+	return uDepth * (skull * 0.78 + faceMask * 0.30 + noseBump * 0.12);
 }
 
 mat3 rotY(float a) {
@@ -125,6 +130,9 @@ precision mediump float;
 uniform sampler2D uTexture;
 uniform float uImageAspect;
 uniform float uTurnAmount;
+uniform vec2 uFocus;
+uniform vec2 uEyeGaze;
+uniform float uEyeLid;
 
 varying vec2 vUv;
 varying vec3 vNormalRest;
@@ -146,6 +154,15 @@ void main() {
 	} else if (uImageAspect < 0.999) {
 		sampleUv.y = (vUv.y - 0.5) * uImageAspect + 0.5;
 	}
+
+	// 对围绕眼部焦点 uFocus 的区域施加极克制高斯权重微视差，让 2D 头像眼睛先行追视
+	vec2 dFocus = sampleUv - uFocus;
+	float focusDist2 = dot(dFocus / vec2(0.28, 0.16), dFocus / vec2(0.28, 0.16));
+	float eyeWeight = exp(-focusDist2 * 1.45);
+	sampleUv -= uEyeGaze * eyeWeight;
+	// 眨眼时在眼部带域内施加轻微纵向收敛（单图无破坏感）
+	float blinkAmount = (1.0 - clamp(uEyeLid, 0.0, 1.0)) * eyeWeight * 0.026;
+	sampleUv.y += (sampleUv.y - uFocus.y) * blinkAmount * 8.0;
 
 	if (sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0) {
 		discard;
@@ -219,6 +236,8 @@ interface UniformLocations {
 	uTexture: WebGLUniformLocation | null;
 	uImageAspect: WebGLUniformLocation | null;
 	uTurnAmount: WebGLUniformLocation | null;
+	uFocus: WebGLUniformLocation | null;
+	uEyeGaze: WebGLUniformLocation | null;
 }
 
 function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
@@ -337,6 +356,8 @@ class SharedWebGLAvatarEngine {
 			uTexture: gl.getUniformLocation(program, "uTexture"),
 			uImageAspect: gl.getUniformLocation(program, "uImageAspect"),
 			uTurnAmount: gl.getUniformLocation(program, "uTurnAmount"),
+			uFocus: gl.getUniformLocation(program, "uFocus"),
+			uEyeGaze: gl.getUniformLocation(program, "uEyeGaze"),
 		};
 
 		canvas.addEventListener("webglcontextlost", (e) => {
@@ -440,6 +461,8 @@ class SharedWebGLAvatarEngine {
 		layers: WebGLRenderLayers,
 		state: AvatarRenderState,
 		depthStrength: number,
+		focusX = 0.5,
+		focusY = 0.46,
 	): boolean {
 		if (!this.isAvailable()) return false;
 
@@ -478,6 +501,10 @@ class SharedWebGLAvatarEngine {
 		gl.uniform2f(uniforms.uOffset, state.offsetX, state.offsetY);
 		gl.uniform1f(uniforms.uSquashY, state.squashY);
 		gl.uniform1f(uniforms.uTurnAmount, turnAmount);
+		gl.uniform2f(uniforms.uFocus, clamp(focusX, 0.1, 0.9), clamp(focusY, 0.1, 0.9));
+		const gazeShiftX = clamp((state.eyeYaw - state.headYaw * 0.45) / 24, -1, 1) * 0.014;
+		const gazeShiftY = clamp((state.eyePitch - state.headPitch * 0.45) / 16, -1, 1) * 0.01;
+		gl.uniform2f(uniforms.uEyeGaze, gazeShiftX, gazeShiftY);
 		gl.uniform1i(uniforms.uTexture, 0);
 
 		const isLayered = Boolean(layers.back || layers.eyes || layers.hair);

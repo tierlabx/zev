@@ -19,6 +19,7 @@ export interface UserFormPayload {
 	password?: string;
 	nickname: string;
 	email: string;
+	avatar?: string;
 	dept_id: number;
 	role_id?: number;
 	role_ids: number[];

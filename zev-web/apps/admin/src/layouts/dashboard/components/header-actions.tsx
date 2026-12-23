@@ -5,24 +5,16 @@ import {
 	useShouldReduceMotion,
 	useTempoTransition,
 } from "@animate-ui/react/utils/motion";
-import { Globe } from "@zev/ui/components/animate-ui/icons/globe";
 import { Maximize } from "@zev/ui/components/animate-ui/icons/maximize";
 import { Minimize } from "@zev/ui/components/animate-ui/icons/minimize";
 import { Moon } from "@zev/ui/components/animate-ui/icons/moon";
 import { Settings } from "@zev/ui/components/animate-ui/icons/settings";
 import { Sun } from "@zev/ui/components/animate-ui/icons/sun";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@zev/ui/components/dropdown-menu";
-import { cn } from "@zev/ui/lib/utils";
-import { Check } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { LOCALE_OPTIONS, useI18n } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { LocaleSwitcherPopover } from "./locale-switcher";
 import { ThemeSettingsDrawer } from "./theme-settings-drawer";
 
 function toThemeSelection(value: string | undefined): ThemeSelection {
@@ -58,7 +50,7 @@ function SwapIcon({ iconKey, children }: { iconKey: string; children: React.Reac
 
 export function HeaderActions() {
 	const { theme, resolvedTheme, systemTheme, setTheme } = useTheme();
-	const { locale, setLocale, t } = useI18n();
+	const { t } = useI18n();
 	const [isFullscreen, setIsFullscreen] = useState(false);
 
 	useEffect(() => {
@@ -141,39 +133,7 @@ export function HeaderActions() {
 				}
 			/>
 
-			<DropdownMenu>
-				<DropdownMenuTrigger asChild>
-					<button
-						type="button"
-						aria-label={t("header.switchLanguage")}
-						title={t("header.switchLanguage")}
-						className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors group outline-none"
-					>
-						{/* 置入 Trigger 内部，避免双层 asChild ref 覆盖导致下拉菜单无法打开 */}
-						<AnimateIcon animateOnHover className="inline-flex items-center justify-center">
-							<Globe className="size-4" />
-						</AnimateIcon>
-					</button>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="min-w-[140px]">
-					{LOCALE_OPTIONS.map((option) => {
-						const isActive = locale === option.value;
-						return (
-							<DropdownMenuItem
-								key={option.value}
-								onClick={() => setLocale(option.value)}
-								className={cn(
-									"cursor-pointer justify-between",
-									isActive && "bg-accent text-accent-foreground font-medium",
-								)}
-							>
-								<span>{option.label}</span>
-								{isActive && <Check className="size-3.5 text-primary" />}
-							</DropdownMenuItem>
-						);
-					})}
-				</DropdownMenuContent>
-			</DropdownMenu>
+			<LocaleSwitcherPopover />
 		</>
 	);
 }

@@ -1,10 +1,15 @@
+import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/highlight";
+import { Shine } from "@animate-ui/react/primitives/effects/shine";
+import { useShouldReduceMotion } from "@animate-ui/react/utils/motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
 import { Input } from "@zev/ui/components/input";
+import { Switch } from "@zev/ui/components/switch";
 import { cn } from "@zev/ui/lib/utils";
-import { Activity, CheckCircle2, ChevronDown, ChevronUp, Edit, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Activity, CheckCircle2, ChevronDown, Edit, Loader2, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
@@ -14,18 +19,48 @@ import {
 	deleteProvider,
 	getProviderList,
 	getProviderPresets,
+	type ProviderListResponse,
 	pingProvider,
+	updateProvider,
 } from "@/api/agent";
 import { Auth } from "@/components/auth";
 import { TableFacetedFilter, ZevTable } from "@/components/zev-table";
 import { useConfirm } from "@/hooks/use-confirm";
+import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { useI18n } from "@/i18n";
 import { ProviderFormDialog } from "./components/ProviderFormDialog";
 
 type RegionFilter = "all" | "cn" | "intl";
 
+function PingButton({
+	provider,
+	isPinging,
+	onPing,
+	title,
+}: {
+	provider: AgentProvider;
+	isPinging: boolean;
+	onPing: (item: AgentProvider) => void;
+	title: string;
+}) {
+	const showSpinner = useDelayedLoading(isPinging);
+	return (
+		<Button
+			variant="ghost"
+			size="icon"
+			className="h-8 w-8"
+			title={title}
+			disabled={isPinging}
+			onClick={() => onPing(provider)}
+		>
+			{showSpinner ? <Loader2 className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
+		</Button>
+	);
+}
+
 export default function AgentProviderPage() {
 	const { t } = useI18n();
+	const reduce = useShouldReduceMotion();
 	const queryClient = useQueryClient();
 	const { confirm, ConfirmDialog } = useConfirm();
 
@@ -42,6 +77,11 @@ export default function AgentProviderPage() {
 	const [presetsExpanded, setPresetsExpanded] = useState(true);
 	const [regionFilter, setRegionFilter] = useState<RegionFilter>("all");
 
+	const listQueryKey = useMemo(
+		() => ["agentProviders", page, pageSize, debouncedKeyword, providerType] as const,
+		[page, pageSize, debouncedKeyword, providerType],
+	);
+
 	const { data: presets = [] } = useQuery({
 		queryKey: ["agentProviderPresets"],
 		queryFn: getProviderPresets,
@@ -49,7 +89,7 @@ export default function AgentProviderPage() {
 	});
 
 	const { data, isLoading } = useQuery({
-		queryKey: ["agentProviders", page, pageSize, debouncedKeyword, providerType],
+		queryKey: listQueryKey,
 		queryFn: () =>
 			getProviderList({
 				page,
@@ -84,21 +124,67 @@ export default function AgentProviderPage() {
 		onError: (err: Error) => toast.error(err.message),
 	});
 
-	const handlePing = useCallback(
-		async (item: AgentProvider) => {
-			setPingingId(item.id);
-			try {
-				const res = await pingProvider(item.id);
-				if (res.reachable) {
-					toast.success(`${item.name}: ${res.message} (${res.latency_ms}ms)`);
-				} else {
-					toast.error(`${item.name}: ${res.message}`);
-				}
-			} catch (err) {
-				toast.error(err instanceof Error ? err.message : t("agent.provider.pingFailed"));
-			} finally {
-				setPingingId(null);
+	// 乐观状态开关：点击瞬间更新本地缓存，后台静默落库，失败无损回滚并附一键重试
+	const toggleStatusMutation = useMutation({
+		mutationFn: async ({ item, nextStatus }: { item: AgentProvider; nextStatus: number }) =>
+			updateProvider({
+				id: item.id,
+				name: item.name,
+				provider_type: item.provider_type,
+				base_url: item.base_url,
+				default_model: item.default_model,
+				models: item.models,
+				timeout_sec: item.timeout_sec,
+				status: nextStatus,
+				remark: item.remark,
+			}),
+		onMutate: async ({ item, nextStatus }) => {
+			await queryClient.cancelQueries({ queryKey: listQueryKey });
+			const previous = queryClient.getQueryData<ProviderListResponse>(listQueryKey);
+			queryClient.setQueryData<ProviderListResponse>(listQueryKey, (old) => {
+				if (!old) return old;
+				return {
+					...old,
+					list: old.list.map((row) => (row.id === item.id ? { ...row, status: nextStatus } : row)),
+				};
+			});
+			return { previous };
+		},
+		onError: (err, variables, context) => {
+			if (context?.previous) {
+				queryClient.setQueryData(listQueryKey, context.previous);
 			}
+			toast.error(err instanceof Error ? err.message : t("agent.provider.statusToggleFailed"), {
+				action: {
+					label: t("profile.retry"),
+					onClick: () => toggleStatusMutation.mutate(variables),
+				},
+			});
+		},
+		onSettled: () => {
+			void queryClient.invalidateQueries({ queryKey: ["agentProviders"] });
+		},
+	});
+
+	const handlePing = useCallback(
+		(item: AgentProvider) => {
+			setPingingId(item.id);
+			const task = pingProvider(item.id).then((res) => {
+				if (!res.reachable) {
+					throw new Error(`${item.name}: ${res.message}`);
+				}
+				return res;
+			});
+
+			toast.promise(task, {
+				loading: t("agent.provider.pinging", { name: item.name }),
+				success: (res) => `${item.name}: ${res.message} (${res.latency_ms}ms)`,
+				error: (err) => (err instanceof Error ? err.message : t("agent.provider.pingFailed")),
+			});
+
+			void task.finally(() => {
+				setPingingId((cur) => (cur === item.id ? null : cur));
+			});
 		},
 		[t],
 	);
@@ -169,15 +255,23 @@ export default function AgentProviderPage() {
 			{
 				accessorKey: "status",
 				header: t("common.status"),
-				size: 90,
-				cell: ({ row }) =>
-					row.original.status === 0 ? (
-						<Badge variant="secondary">{t("common.normal")}</Badge>
-					) : (
-						<Badge variant="outline" className="text-muted-foreground">
-							{t("common.disabled")}
-						</Badge>
-					),
+				size: 100,
+				cell: ({ row }) => {
+					const item = row.original;
+					const enabled = item.status === 0;
+					return (
+						<div className="flex items-center gap-2">
+							<Switch
+								checked={enabled}
+								aria-label={item.name}
+								onCheckedChange={(checked) => toggleStatusMutation.mutate({ item, nextStatus: checked ? 0 : 1 })}
+							/>
+							<span className="text-xs text-muted-foreground">
+								{enabled ? t("common.normal") : t("common.disabled")}
+							</span>
+						</div>
+					);
+				},
 			},
 			{
 				id: "actions",
@@ -188,16 +282,12 @@ export default function AgentProviderPage() {
 					const item = row.original;
 					return (
 						<div className="flex items-center gap-1">
-							<Button
-								variant="ghost"
-								size="icon"
-								className="h-8 w-8"
+							<PingButton
+								provider={item}
+								isPinging={pingingId === item.id}
+								onPing={handlePing}
 								title={t("agent.provider.ping")}
-								disabled={pingingId === item.id}
-								onClick={() => void handlePing(item)}
-							>
-								<Activity className="h-4 w-4" />
-							</Button>
+							/>
 							<Auth permission="agent:provider:update">
 								<Button
 									variant="ghost"
@@ -229,13 +319,16 @@ export default function AgentProviderPage() {
 				},
 			},
 		],
-		[handleDelete, handlePing, pingingId, t],
+		[handleDelete, handlePing, pingingId, t, toggleStatusMutation],
 	);
 
 	return (
 		<div className="flex-1 flex flex-col space-y-4 min-h-0">
 			{presets.length > 0 ? (
-				<div className="rounded-xl border border-border bg-card/70 px-4 py-3">
+				<div
+					data-zev-surface="shell"
+					className="zev-squircle rounded-[var(--ui-radius-shell)] border-[length:var(--ui-border-width)] border-border bg-card shadow-[var(--ui-surface-shadow)] px-4 py-3 overflow-hidden"
+				>
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div className="flex items-center gap-2 min-w-0">
 							<Sparkles className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -246,28 +339,35 @@ export default function AgentProviderPage() {
 						</div>
 						<div className="flex items-center gap-1.5">
 							{presetsExpanded ? (
-								<div className="inline-flex items-center rounded-lg border border-border bg-background/60 p-0.5 text-xs">
-									{(
-										[
-											{ key: "all", label: t("agent.provider.regionAll") },
-											{ key: "cn", label: t("agent.provider.regionCn") },
-											{ key: "intl", label: t("agent.provider.regionIntl") },
-										] as const
-									).map((tab) => (
-										<button
-											key={tab.key}
-											type="button"
-											onClick={() => setRegionFilter(tab.key)}
-											className={cn(
-												"rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors",
-												regionFilter === tab.key
-													? "bg-primary text-primary-foreground"
-													: "text-muted-foreground hover:text-foreground",
-											)}
-										>
-											{tab.label}
-										</button>
-									))}
+								<div className="inline-flex items-center rounded-[9px] border border-border bg-[var(--color-surface-inset)] p-0.5 text-xs">
+									<Highlight
+										hover
+										controlledItems
+										className="pointer-events-none inset-0 rounded-[7px] bg-card shadow-xs"
+									>
+										{(
+											[
+												{ key: "all", label: t("agent.provider.regionAll") },
+												{ key: "cn", label: t("agent.provider.regionCn") },
+												{ key: "intl", label: t("agent.provider.regionIntl") },
+											] as const
+										).map((tab) => (
+											<HighlightItem key={tab.key} value={tab.key}>
+												<button
+													type="button"
+													onClick={() => setRegionFilter(tab.key)}
+													className={cn(
+														"relative z-[1] rounded-[7px] px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors",
+														regionFilter === tab.key
+															? "text-foreground"
+															: "text-muted-foreground hover:text-foreground",
+													)}
+												>
+													{tab.label}
+												</button>
+											</HighlightItem>
+										))}
+									</Highlight>
 								</div>
 							) : null}
 							<Button
@@ -277,56 +377,73 @@ export default function AgentProviderPage() {
 								className="h-7 px-2 text-xs text-muted-foreground"
 								onClick={() => setPresetsExpanded((prev) => !prev)}
 							>
-								{presetsExpanded ? (
-									<>
-										<ChevronUp className="mr-1 h-3.5 w-3.5" />
-										{t("agent.provider.collapsePresets")}
-									</>
-								) : (
-									<>
-										<ChevronDown className="mr-1 h-3.5 w-3.5" />
-										{t("agent.provider.expandPresets")}
-									</>
-								)}
+								<ChevronDown
+									className={cn(
+										"mr-1 h-3.5 w-3.5 transition-transform duration-200",
+										presetsExpanded ? "rotate-180" : "",
+									)}
+								/>
+								{presetsExpanded ? t("agent.provider.collapsePresets") : t("agent.provider.expandPresets")}
 							</Button>
 						</div>
 					</div>
 
-					{presetsExpanded ? (
-						<div className="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-							{filteredPresets.map((preset) => {
-								const normalizedUrl = preset.base_url.replace(/\/+$/, "").toLowerCase();
-								const isConfigured = normalizedUrl !== "" && configuredBaseUrls.has(normalizedUrl);
-								return (
-									<button
-										key={preset.id}
-										type="button"
-										onClick={() => {
-											setEditing(null);
-											setInitialPreset(preset);
-											setDialogOpen(true);
-										}}
-										title={preset.description}
-										className="group flex flex-col items-start gap-1 rounded-lg border border-border/80 bg-background/70 px-3 py-2 text-left transition-colors hover:border-foreground/35 hover:bg-accent/55 cursor-pointer"
-									>
-										<div className="flex w-full items-center justify-between gap-1.5">
-											<span className="truncate text-xs font-medium text-foreground">{preset.name}</span>
-											{isConfigured ? (
-												<CheckCircle2
-													className="h-3.5 w-3.5 shrink-0 text-[var(--color-morandi-sage)]"
-													aria-label={t("agent.provider.configuredBadge")}
-												/>
-											) : null}
-										</div>
-										<div className="flex w-full items-center justify-between gap-1 text-[10.5px] font-mono text-muted-foreground">
-											<span className="truncate">{preset.default_model}</span>
-											<span className="uppercase shrink-0 opacity-70">{preset.provider_type}</span>
-										</div>
-									</button>
-								);
-							})}
-						</div>
-					) : null}
+					<AnimatePresence initial={false}>
+						{presetsExpanded ? (
+							<motion.div
+								key="presets-grid"
+								initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+								animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+								exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+								transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+								className="overflow-hidden"
+							>
+								<div className="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 pt-0.5">
+									{filteredPresets.map((preset, idx) => {
+										const normalizedUrl = preset.base_url.replace(/\/+$/, "").toLowerCase();
+										const isConfigured = normalizedUrl !== "" && configuredBaseUrls.has(normalizedUrl);
+										return (
+											<Shine key={`${regionFilter}-${preset.id}`} enableOnHover opacity={0.18} duration={700} asChild>
+												<motion.button
+													type="button"
+													initial={reduce ? undefined : { opacity: 0, y: 10 }}
+													animate={reduce ? undefined : { opacity: 1, y: 0 }}
+													transition={{
+														duration: 0.22,
+														delay: reduce ? 0 : Math.min(idx * 0.025, 0.25),
+														ease: [0.22, 1, 0.36, 1],
+													}}
+													whileHover={reduce ? undefined : { y: -2 }}
+													whileTap={reduce ? undefined : { scale: 0.98 }}
+													onClick={() => {
+														setEditing(null);
+														setInitialPreset(preset);
+														setDialogOpen(true);
+													}}
+													title={preset.description}
+													className="zev-squircle group relative flex flex-col items-start gap-1 overflow-hidden rounded-[var(--ui-radius-card)] border border-border/80 bg-[var(--color-surface-inset)]/40 px-3 py-2 text-left transition-[border-color,background-color,box-shadow] hover:border-[var(--color-line-strong)] hover:bg-accent/55 hover:shadow-xs cursor-pointer outline-none focus-visible:shadow-[var(--shadow-focus)]"
+												>
+													<div className="flex w-full items-center justify-between gap-1.5">
+														<span className="truncate text-xs font-medium text-foreground">{preset.name}</span>
+														{isConfigured ? (
+															<CheckCircle2
+																className="h-3.5 w-3.5 shrink-0 text-[var(--color-morandi-sage)]"
+																aria-label={t("agent.provider.configuredBadge")}
+															/>
+														) : null}
+													</div>
+													<div className="flex w-full items-center justify-between gap-1 text-[10.5px] font-mono text-muted-foreground">
+														<span className="truncate">{preset.default_model}</span>
+														<span className="uppercase shrink-0 opacity-70">{preset.provider_type}</span>
+													</div>
+												</motion.button>
+											</Shine>
+										);
+									})}
+								</div>
+							</motion.div>
+						) : null}
+					</AnimatePresence>
 				</div>
 			) : null}
 

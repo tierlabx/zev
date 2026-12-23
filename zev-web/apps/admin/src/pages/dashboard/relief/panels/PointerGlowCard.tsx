@@ -23,8 +23,12 @@ export function PointerGlowCard({ className, children, onPointerMove, ...props }
 
 	return (
 		<div
+			data-zev-surface="card"
 			onPointerMove={handlePointerMove}
-			className={cn("zev-glass-card pointer-events-auto rounded-[14px] p-4 overflow-hidden", className)}
+			className={cn(
+				"zev-glass-card zev-squircle pointer-events-auto rounded-[var(--ui-radius-card)] p-4 overflow-hidden",
+				className,
+			)}
 			{...props}
 		>
 			{children}

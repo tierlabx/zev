@@ -4,6 +4,7 @@ import Modal from "@zev/ui/components/animate/overlay/modal";
 import { Button } from "@zev/ui/components/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@zev/ui/components/form";
 import { Input } from "@zev/ui/components/input";
+import { NumberStepper } from "@zev/ui/components/number-stepper";
 import { Switch } from "@zev/ui/components/switch";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -243,7 +244,13 @@ export function DeptFormDialog({ open, onOpenChange, editingDept, parentId, onSu
 								<FormItem>
 									<FormLabel>{t("common.sort")}</FormLabel>
 									<FormControl>
-										<Input type="number" {...field} onChange={(e) => field.onChange(Number(e.target.value))} />
+										<NumberStepper
+											value={field.value}
+											onChange={field.onChange}
+											min={0}
+											max={9999}
+											ariaLabel={t("common.sort")}
+										/>
 									</FormControl>
 									<FormMessage />
 								</FormItem>

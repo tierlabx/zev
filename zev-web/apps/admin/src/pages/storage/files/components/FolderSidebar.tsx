@@ -178,7 +178,10 @@ export function FolderSidebar({
 		!onlyTrashed && activeFolderId === undefined && activeCategory === "all" && activeTagIds.length === 0;
 
 	return (
-		<aside className="w-full lg:w-[250px] shrink-0 rounded-md border border-border bg-card shadow-sm flex flex-col min-h-[220px] lg:min-h-0 overflow-hidden">
+		<aside
+			data-zev-surface="shell"
+			className="zev-squircle w-full lg:w-[250px] shrink-0 rounded-[var(--ui-radius-shell)] border-[length:var(--ui-border-width)] border-border bg-card shadow-[var(--ui-surface-shadow)] flex flex-col min-h-[220px] lg:min-h-0 overflow-hidden"
+		>
 			<div className="p-3 space-y-1 border-b border-border/60">
 				<button
 					type="button"

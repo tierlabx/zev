@@ -11,6 +11,7 @@ import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
 import { useUserStore } from "@/store";
 import { useTagsStore } from "@/store/tags";
+import { useThemeSettingsStore } from "@/store/theme-settings";
 import { findFirstPagePath } from "@/utils/menu-utils";
 
 function normalizeTagPath(path: string): string {
@@ -29,6 +30,7 @@ export function TagsView() {
 		select: (s) => s.status === "pending",
 	});
 	const { visitedViews, addView, removeView, closeOthers, closeAll } = useTagsStore();
+	const tagsStyle = useThemeSettingsStore((state) => state.tagsStyle);
 	const menus = useUserStore((state) => state.menus);
 	const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -87,20 +89,31 @@ export function TagsView() {
 		}
 	};
 
+	const isUnderline = tagsStyle === "underline";
+	const isSharp = tagsStyle === "sharp";
+
 	return (
-		<div className="flex items-center h-[36px] bg-card/85 border-b border-border px-2 text-sm relative z-10 shrink-0 gap-0.5">
+		<div
+			className={cn(
+				"flex items-center h-[36px] bg-card/85 border-b border-border px-2 text-sm relative z-10 shrink-0 gap-0.5",
+				isSharp && "bg-card",
+			)}
+		>
 			<button
 				type="button"
 				onClick={() => scroll("left")}
 				aria-label="Scroll tabs left"
-				className="flex-shrink-0 size-7 rounded-[7px] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
+				className="flex-shrink-0 size-7 rounded-[var(--ui-radius-item)] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
 			>
 				<ChevronLeft className="h-3.5 w-3.5" />
 			</button>
 
 			<div
 				ref={scrollContainerRef}
-				className="flex-1 overflow-x-auto flex items-center gap-1 h-full px-1 scroll-smooth [&::-webkit-scrollbar]:hidden"
+				className={cn(
+					"flex-1 overflow-x-auto flex items-center h-full px-1 scroll-smooth [&::-webkit-scrollbar]:hidden",
+					isUnderline ? "gap-2 items-end" : isSharp ? "gap-0.5" : "gap-1",
+				)}
 				style={{ scrollbarWidth: "none", msScrollSnapType: "none" }}
 			>
 				{visitedViews.map((view) => {
@@ -110,13 +123,31 @@ export function TagsView() {
 							key={view.path}
 							to={view.path as never}
 							className={cn(
-								"flex items-center gap-1.5 h-[26px] px-2.5 rounded-[7px] transition-colors whitespace-nowrap",
-								isActive
-									? "bg-accent text-foreground font-medium"
-									: "bg-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50",
+								"relative flex items-center gap-1.5 px-2.5 transition-colors whitespace-nowrap",
+								isUnderline
+									? cn(
+											"h-full border-b-2 rounded-none",
+											isActive
+												? "border-primary text-foreground font-semibold"
+												: "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
+										)
+									: isSharp
+										? cn(
+												"h-[28px] rounded-none border",
+												isActive
+													? "border-[var(--color-line-strong)] bg-background text-foreground font-semibold"
+													: "border-transparent bg-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50",
+											)
+										: cn(
+												"h-[26px] rounded-[var(--ui-radius-item)]",
+												isActive
+													? "bg-accent text-foreground font-medium"
+													: "bg-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50",
+											),
 							)}
 						>
-							{isActive && <span className="size-1.5 rounded-full bg-foreground/75 shrink-0" />}
+							{isActive && tagsStyle === "pill" ? <span className="size-1.5 rounded-full bg-primary shrink-0" /> : null}
+							{isActive && isSharp ? <span className="size-1.5 bg-primary shrink-0" /> : null}
 							<span className="text-xs">{translateMenu(view.path, view.title || t("tags.newTab"))}</span>
 							{view.closable !== false && (
 								<X
@@ -134,7 +165,7 @@ export function TagsView() {
 					type="button"
 					onClick={() => scroll("right")}
 					aria-label="Scroll tabs right"
-					className="flex-shrink-0 size-7 rounded-[7px] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
+					className="flex-shrink-0 size-7 rounded-[var(--ui-radius-item)] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
 				>
 					<ChevronRight className="h-3.5 w-3.5" />
 				</button>
@@ -145,7 +176,7 @@ export function TagsView() {
 					type="button"
 					onClick={() => window.location.reload()}
 					aria-label="Reload page"
-					className="flex-shrink-0 size-7 rounded-[7px] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
+					className="flex-shrink-0 size-7 rounded-[var(--ui-radius-item)] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
 				>
 					<RotateCw className="h-3.5 w-3.5" />
 				</button>
@@ -155,7 +186,7 @@ export function TagsView() {
 						<button
 							type="button"
 							aria-label="Tab actions"
-							className="flex-shrink-0 size-7 rounded-[7px] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
+							className="flex-shrink-0 size-7 rounded-[var(--ui-radius-item)] flex items-center justify-center text-muted-foreground hover:bg-accent/65 hover:text-foreground cursor-pointer transition-colors"
 						>
 							<ChevronDown className="h-3.5 w-3.5" />
 						</button>

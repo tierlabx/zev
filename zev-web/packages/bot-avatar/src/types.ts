@@ -3,8 +3,45 @@ import type { CSSProperties } from "react";
 /** 跟随模式：hover 在最近的 [data-bot-zone] 或自身悬停时跟随；page 整页跟随 */
 export type AvatarTrack = "hover" | "page";
 
-/** 保持的表情状态 */
-export type AvatarExpression = "neutral" | "happy" | "angry";
+/** 保持的表情状态（对齐 Bloub 多表情体系） */
+export type AvatarExpression = "neutral" | "curious" | "happy" | "wink" | "sleepy" | "focused" | "angry" | "surprised";
+
+/** 角色渲染材质：扁平矢量或毛绒玩具 */
+export type AvatarMaterial = "flat" | "plush";
+
+/** 14 种几何身体形状（对齐 Bloub） */
+export type AvatarShape =
+	| "circle"
+	| "pebble"
+	| "squircle"
+	| "pill"
+	| "triangle"
+	| "hexagon"
+	| "cloud"
+	| "drop"
+	| "square"
+	| "diamond"
+	| "pentagon"
+	| "ghost"
+	| "scallop"
+	| "octopus";
+
+/** 11 种状态动效 */
+export type AvatarState =
+	| "idle"
+	| "thinking"
+	| "wink"
+	| "wide"
+	| "alert"
+	| "notify"
+	| "sleep"
+	| "orbit"
+	| "swirl"
+	| "burst"
+	| "comet";
+
+/** 切换形状/材质/状态时的柔和过渡风格 */
+export type AvatarTransition = "flip" | "morph" | "pop";
 
 /** 内置可播放动作 */
 export type AvatarAction = "blink" | "nod" | "shake" | "happy" | "angry";
@@ -24,7 +61,47 @@ export interface AvatarClip {
 	tracks: Partial<Record<AvatarChannel, AvatarKey[]>>;
 }
 
-/** 分层图片素材（可选，不传则使用内置 ZEV 墨韵小狼 2.5D 矢量角色） */
+/** 自定义 Bloub 头像规格 */
+export interface AvatarCustomSpec {
+	shape: AvatarShape;
+	material: AvatarMaterial;
+	color: string;
+	expression?: AvatarExpression;
+	state?: AvatarState;
+}
+
+/** 内置预设头像描述 */
+export interface AvatarPreset extends AvatarCustomSpec {
+	id: string;
+	label: string;
+	labelEn: string;
+	uri: string;
+}
+
+/** 解析后的统一头像源 */
+export type ParsedAvatarSource =
+	| {
+			kind: "preset";
+			presetId: string;
+			spec: AvatarCustomSpec;
+	  }
+	| {
+			kind: "custom";
+			spec: AvatarCustomSpec;
+	  }
+	| {
+			kind: "image";
+			url: string;
+			depth?: number;
+			focusX?: number;
+			focusY?: number;
+	  }
+	| {
+			kind: "default";
+			spec: AvatarCustomSpec;
+	  };
+
+/** 分层图片素材 */
 export interface AvatarLayers {
 	/** 后发/背景轮廓层（负深度视差） */
 	back?: string;
@@ -44,6 +121,12 @@ export interface ExpressionPreset {
 	bend: number;
 	/** 怒眉斜切度：0 无 -> 1 压眉斜切 */
 	cut: number;
+	/** 单眼眨眼右眼闭合度（可选，0~1） */
+	rightWink?: number;
+	/** 双眼尺寸缩放（可选，默认 1） */
+	eyeScale?: number;
+	/** 头部微倾偏置（度，可选） */
+	tiltBias?: number;
 }
 
 /** 实时驱动渲染帧的姿态状态 */
@@ -92,13 +175,29 @@ export interface BotAvatarProps {
 	track?: AvatarTrack;
 	/** 固定视线 [yaw, pitch]（度），设置后不再跟随鼠标且关闭待机眨眼 */
 	pose?: [number, number];
-	/** 未跟随鼠标时的待机视线 [yaw, pitch]（度），默认 [10, -7]（微微看向右上） */
+	/** 未跟随鼠标时的待机视线 [yaw, pitch]（度），默认 [8, -5] */
 	idle?: [number, number];
-	/** 保持的表情：neutral | happy | angry */
+	/** 保持的表情 */
 	expression?: AvatarExpression;
 	/** 自动待机眨眼开关，默认 "auto" */
 	blink?: "auto" | "off";
-	/** 单张自定义头像图片 URL（会应用 2.5D 球面浮雕转头与动态光照） */
+	/** 直传身体形状（传入后优先生效 Bloub 渲染） */
+	shape?: AvatarShape;
+	/** 直传材质：flat（扁平矢量）或 plush（毛绒玩具） */
+	material?: AvatarMaterial;
+	/** 直传主题色（Hex 字符串） */
+	color?: string;
+	/** 状态动效 */
+	state?: AvatarState;
+	/** 切换形状/材质/状态时的柔和过渡风格 */
+	transition?: AvatarTransition;
+	/** 2D 图片转 2.5D 的眼部焦点 X（0..1，默认 0.5） */
+	focusX?: number;
+	/** 2D 图片转 2.5D 的眼部焦点 Y（0..1，默认 0.46） */
+	focusY?: number;
+	/** 是否冻结物理跟随与持续状态动画 */
+	frozen?: boolean;
+	/** 头像源：支持 zev-avatar://preset/<id>、zev-avatar://custom?... 或图片 URL */
 	src?: string;
 	/** 多层自定义角色图片，提供后启用多层 2.5D 视差 */
 	layers?: AvatarLayers;
@@ -108,7 +207,7 @@ export interface BotAvatarProps {
 	depth?: number;
 	/** 无障碍替代文本 */
 	alt?: string;
-	/** 是否使用内置 ZEV 墨韵小狼兜底（当 src 为空或加载失败时），默认 true */
+	/** 是否使用内置默认形象兜底（当 src 为空或加载失败时），默认 true */
 	fallbackToMascot?: boolean;
 	/** 呼吸微动效开关（减弱动效模式下自动关闭），默认 true */
 	breathing?: boolean;

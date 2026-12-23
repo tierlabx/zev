@@ -141,6 +141,7 @@ export function ChatMessageRow({
 						<BotAvatar
 							size={32}
 							track="hover"
+							breathing={false}
 							src={userAvatar}
 							alt={userNickname || "User"}
 							className="border border-border"
@@ -164,7 +165,8 @@ export function ChatMessageRow({
 
 	const isTurnStreaming = turn.status === "streaming";
 	const hasTraceItems = Boolean(turn.reasoning) || turn.toolSteps.length > 0;
-	const botExpression = turn.status === "error" ? "angry" : "neutral";
+	const botExpression = turn.status === "error" ? "angry" : isTurnStreaming ? "curious" : "neutral";
+	const botState = turn.status === "error" ? "alert" : isTurnStreaming ? "thinking" : "idle";
 
 	return (
 		<Message align="start" data-bot-zone>
@@ -174,6 +176,7 @@ export function ChatMessageRow({
 					size={32}
 					track="hover"
 					expression={botExpression}
+					state={botState}
 					breathing={isTurnStreaming || isLastAssistant}
 					alt="Zev Assistant"
 					className="border border-border"

@@ -3,7 +3,9 @@ package system
 import (
 	"log/slog"
 	"os"
+	"path/filepath"
 
+	"zev-go/config"
 	"zev-go/modules"
 	"zev-go/modules/system/controller"
 	"zev-go/modules/system/entity"
@@ -45,7 +47,9 @@ func (m *SystemModule) Init(r *gin.Engine, db *gorm.DB) {
 	roleService := service.NewRoleService(db)
 	menuService := service.NewMenuService(db)
 	captchaManager := captcha.NewDefault()
+	cfg := config.LoadConfig()
 	userService := service.NewUserService(db, roleService, menuService, deptService, captchaManager)
+	userService.SetAvatarRoot(filepath.Join(cfg.StorageLocalRoot, "avatars"))
 	dictTypeService := service.NewDictTypeService(db)
 	dictDataService := service.NewDictDataService(db)
 	dashboardService := service.NewDashboardService(db)
@@ -77,6 +81,8 @@ func (m *SystemModule) Init(r *gin.Engine, db *gorm.DB) {
 	{
 		api.GET("/captcha", userController.Captcha)
 		api.POST("/login", userController.Login)
+		api.POST("/register", userController.Register)
+		api.GET("/avatar/:filename", middleware.Cors(), userController.ServeAvatar)
 
 		protected := api.Group("")
 		// 认证中间件
@@ -111,6 +117,7 @@ func (m *SystemModule) Init(r *gin.Engine, db *gorm.DB) {
 			{
 				userGroup.GET("/info", userController.UserInfo)
 				userGroup.PUT("/profile", userController.UpdateProfile)
+				userGroup.POST("/avatar", userController.UploadAvatar)
 				userGroup.PUT("/password", userController.ChangePassword)
 				userGroup.GET("/list", middleware.RequirePermission(db, "system:user:list"), userController.List)
 				userGroup.POST("/create", middleware.RequirePermission(db, "system:user:create"), userController.Create)

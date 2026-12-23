@@ -46,7 +46,7 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
 		<div className={cn("flex flex-col sm:flex-row items-center justify-between gap-3 px-1", className)}>
 			<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 				<Select value={pageSize.toString()} onValueChange={(val) => onPageSizeChange(Number(val))}>
-					<SelectTrigger className="h-8 w-[70px] bg-background text-foreground text-xs shadow-none">
+					<SelectTrigger className="h-8 w-[70px] bg-card text-foreground text-xs shadow-none">
 						<SelectValue placeholder={pageSize.toString()} />
 					</SelectTrigger>
 					<SelectContent>
