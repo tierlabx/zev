@@ -12,16 +12,18 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@zev/ui/components/table";
 import { cn } from "@zev/ui/lib/utils";
 import { ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDelayedLoading } from "@/hooks/use-delayed-loading";
 import { useI18n } from "@/i18n";
 
+import { BulkActionsBar } from "./bulk-actions-bar";
 import { Pagination } from "./pagination";
 import { ZevTableSkeleton } from "./table-skeleton";
 import { TableToolbar } from "./table-toolbar";
 import type { ZevTableProps } from "./types";
 import { getPinningStyles } from "./utils";
 
+export { BulkActionsBar, type BulkActionsBarProps } from "./bulk-actions-bar";
 export { type FacetedFilterOption, TableFacetedFilter, type TableFacetedFilterProps } from "./faceted-filter";
 
 export function ZevTable<TData, TValue>({
@@ -36,6 +38,8 @@ export function ZevTable<TData, TValue>({
 	onPageSizeChange,
 	enableRowSelection = false,
 	onSelectionChange,
+	bulkEntityName,
+	renderBulkActions,
 	toolbarLeft,
 	toolbarRight,
 	className,
@@ -87,13 +91,21 @@ export function ZevTable<TData, TValue>({
 		getSortedRowModel: getSortedRowModel(),
 	});
 
+	const selectedRows = useMemo(() => {
+		void rowSelection;
+		return table.getSelectedRowModel().rows.map((row) => row.original);
+	}, [rowSelection, table]);
+
+	const clearSelection = useCallback(() => {
+		setRowSelection({});
+	}, []);
+
 	// Trigger onSelectionChange when rowSelection changes
 	useEffect(() => {
 		if (onSelectionChange) {
-			const selectedRows = table.getSelectedRowModel().rows.map((row) => row.original);
 			onSelectionChange(selectedRows);
 		}
-	}, [table, onSelectionChange]);
+	}, [selectedRows, onSelectionChange]);
 
 	const { rows } = table.getRowModel();
 	const tableContainerRef = useRef<HTMLDivElement>(null);
@@ -149,7 +161,7 @@ export function ZevTable<TData, TValue>({
 								{table.getHeaderGroups().map((headerGroup) => (
 									<TableRow
 										key={headerGroup.id}
-										className="bg-[var(--color-surface-inset)] border-b border-border hover:bg-[var(--color-surface-inset)]"
+										className="bg-card border-b border-border hover:bg-card"
 									>
 										{headerGroup.headers.map((header) => {
 											const canSort = header.column.getCanSort();
@@ -160,8 +172,8 @@ export function ZevTable<TData, TValue>({
 													colSpan={header.colSpan}
 													style={{ ...getPinningStyles(header.column) }}
 													className={cn(
-														// 固定表头保持不透明哑光银雾底，避免横向滚动时底层表头文字透出
-														"h-10 px-3 text-xs font-medium text-muted-foreground transition-colors group bg-[var(--color-surface-inset)]",
+														// 与数据行保持同色纯白/卡片底，滚动吸顶不透字
+														"h-11 px-3 text-xs font-semibold text-foreground/85 transition-colors group bg-card",
 													)}
 												>
 													{/* biome-ignore lint/a11y/useKeyWithClickEvents: Click is bound to column sorting */}
@@ -269,7 +281,7 @@ export function ZevTable<TData, TValue>({
 			</div>
 
 			{pagination && onPageChange && onPageSizeChange && (
-				<div className="shrink-0 border-t border-border/70 bg-[var(--color-surface-inset)]/35 px-4 py-2.5">
+				<div className="shrink-0 border-t border-border/70 bg-card px-4 py-2.5">
 					<Pagination
 						page={page}
 						pageSize={pageSize}
@@ -279,6 +291,16 @@ export function ZevTable<TData, TValue>({
 					/>
 				</div>
 			)}
+
+			{enableRowSelection && renderBulkActions ? (
+				<BulkActionsBar
+					selectedCount={selectedRows.length}
+					entityName={bulkEntityName}
+					onClearSelection={clearSelection}
+				>
+					{renderBulkActions({ selectedRows, clearSelection })}
+				</BulkActionsBar>
+			) : null}
 		</div>
 	);
 }

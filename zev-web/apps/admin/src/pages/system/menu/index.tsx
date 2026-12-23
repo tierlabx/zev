@@ -2,18 +2,33 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
-import { ChevronDown, ChevronRight, Edit, Plus, Trash2 } from "lucide-react";
+import { Input } from "@zev/ui/components/input";
+import { cn } from "@zev/ui/lib/utils";
+import {
+	ChevronDown,
+	ChevronRight,
+	Edit,
+	FileCode2,
+	Folder,
+	MousePointerClick,
+	Plus,
+	Search,
+	Trash2,
+	X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useDebounce } from "use-debounce";
 import { getUserInfoApi } from "@/api/system/auth";
 import { deleteMenu, getMenuTree, type Menu } from "@/api/system/menu";
-import { ZevTable } from "@/components/zev-table";
+import { TableFacetedFilter, ZevTable } from "@/components/zev-table";
 import { useConfirm } from "@/hooks/use-confirm";
 import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
 import { syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
 import { getMenuIcon } from "@/utils/menu-icons";
+import { collectAllNodeIds, filterTreeByKeyword } from "@/utils/tree";
 import { MenuFormDialog } from "./components/MenuFormDialog";
 import { splitPermKeys } from "./components/MenuPermCascader";
 
@@ -21,16 +36,40 @@ interface FlattenedMenu extends Menu {
 	level: number;
 }
 
-const flattenTree = (menus: Menu[], expandedRowKeys: Set<number>, level: number = 0): FlattenedMenu[] => {
+const flattenTree = (menus: Menu[], expandedRowKeys?: Set<number>, level = 0): FlattenedMenu[] => {
 	let result: FlattenedMenu[] = [];
 	menus.forEach((menu) => {
 		result.push({ ...menu, level });
-		if (expandedRowKeys.has(menu.ID) && menu.children && menu.children.length > 0) {
+		const shouldExpand = expandedRowKeys === undefined || expandedRowKeys.has(menu.ID);
+		if (shouldExpand && menu.children && menu.children.length > 0) {
 			result = result.concat(flattenTree(menu.children, expandedRowKeys, level + 1));
 		}
 	});
 	return result;
 };
+
+function getMenuTypeMeta(type?: string) {
+	switch (type) {
+		case "D":
+			return {
+				labelKey: "menuPage.typeDir" as const,
+				icon: Folder,
+				badgeClass: "bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/20",
+			};
+		case "B":
+			return {
+				labelKey: "menuPage.typeButton" as const,
+				icon: MousePointerClick,
+				badgeClass: "bg-amber-500/12 text-amber-700 dark:text-amber-400 border-amber-500/20",
+			};
+		default:
+			return {
+				labelKey: "menuPage.typeMenu" as const,
+				icon: FileCode2,
+				badgeClass: "bg-sky-500/12 text-sky-700 dark:text-sky-400 border-sky-500/20",
+			};
+	}
+}
 
 export default function MenuManagement() {
 	const { t } = useI18n();
@@ -38,27 +77,40 @@ export default function MenuManagement() {
 	const { confirm, ConfirmDialog } = useConfirm();
 	const { hasPermission } = usePermission();
 
+	const [search, setSearch] = useState("");
+	const [debouncedSearch] = useDebounce(search, 250);
+	const [typeFilter, setTypeFilter] = useState<string>("all");
+
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [editingMenu, setEditingMenu] = useState<Menu | null>(null);
-
 	const [currentParentId, setCurrentParentId] = useState(0);
 
 	const [expandedRowKeys, setExpandedRowKeys] = useState<Set<number>>(new Set());
 	const [isInitialized, setIsInitialized] = useState(false);
 
-	const { data: menuTree, isLoading } = useQuery({
+	const { data: menuTree = [], isLoading } = useQuery({
 		queryKey: ["menus"],
 		queryFn: getMenuTree,
 	});
 
 	useEffect(() => {
-		if (menuTree && !isInitialized) {
-			// Initialize by expanding only the top level (level 0)
+		if (menuTree.length > 0 && !isInitialized) {
 			const topLevelIds = new Set(menuTree.map((m) => m.ID));
 			setExpandedRowKeys(topLevelIds);
 			setIsInitialized(true);
 		}
 	}, [menuTree, isInitialized]);
+
+	const allMenuIds = useMemo(() => collectAllNodeIds(menuTree), [menuTree]);
+	const allExpanded = allMenuIds.length > 0 && allMenuIds.every((id) => expandedRowKeys.has(id));
+
+	const toggleExpandAll = useCallback(() => {
+		if (allExpanded) {
+			setExpandedRowKeys(new Set());
+		} else {
+			setExpandedRowKeys(new Set(allMenuIds));
+		}
+	}, [allExpanded, allMenuIds]);
 
 	const toggleExpand = useCallback((id: number) => {
 		setExpandedRowKeys((prev) => {
@@ -97,7 +149,7 @@ export default function MenuManagement() {
 		},
 	});
 
-	const handleAdd = useCallback((parentId: number = 0) => {
+	const handleAdd = useCallback((parentId = 0) => {
 		setEditingMenu(null);
 		setCurrentParentId(parentId);
 		setIsDialogOpen(true);
@@ -117,21 +169,48 @@ export default function MenuManagement() {
 		[deleteMutation, confirm, t],
 	);
 
+	const filteredTree = useMemo(() => {
+		const kw = debouncedSearch.trim().toLowerCase();
+		if (!kw && typeFilter === "all") return menuTree;
+		return filterTreeByKeyword(menuTree, kw || "__type__", (node) => {
+			const matchType = typeFilter === "all" || (node.type || "M") === typeFilter;
+			if (!kw) return matchType;
+			const matchKw =
+				node.name.toLowerCase().includes(kw) ||
+				(node.path || "").toLowerCase().includes(kw) ||
+				(node.component || "").toLowerCase().includes(kw) ||
+				(node.perms || "").toLowerCase().includes(kw);
+			return matchType && matchKw;
+		});
+	}, [menuTree, debouncedSearch, typeFilter]);
+
+	const hasActiveFilter = debouncedSearch.trim() !== "" || typeFilter !== "all";
+
 	const flattenedMenus = useMemo(() => {
-		if (!menuTree) return [];
-		return flattenTree(menuTree, expandedRowKeys);
-	}, [menuTree, expandedRowKeys]);
+		return flattenTree(filteredTree, hasActiveFilter ? undefined : expandedRowKeys);
+	}, [filteredTree, hasActiveFilter, expandedRowKeys]);
+
+	const typeFilterOptions = useMemo(
+		() => [
+			{ label: t("menuPage.typeDir"), value: "D", icon: Folder },
+			{ label: t("menuPage.typeMenu"), value: "M", icon: FileCode2 },
+			{ label: t("menuPage.typeButton"), value: "B", icon: MousePointerClick },
+		],
+		[t],
+	);
 
 	const columns = useMemo<ColumnDef<FlattenedMenu>[]>(
 		() => [
 			{
 				accessorKey: "name",
 				header: t("menuPage.name"),
+				size: 230,
 				cell: ({ row }) => {
-					const hasChildren = row.original.children && row.original.children.length > 0;
-					const isExpanded = expandedRowKeys.has(row.original.ID);
+					const hasChildren = Boolean(row.original.children && row.original.children.length > 0);
+					const isExpanded = hasActiveFilter || expandedRowKeys.has(row.original.ID);
+					const MenuIcon = row.original.icon ? getMenuIcon(row.original.icon) : null;
 					return (
-						<div style={{ paddingLeft: `${row.original.level * 20}px` }} className="flex items-center gap-1.5">
+						<div style={{ paddingLeft: `${row.original.level * 20}px` }} className="flex items-center gap-1.5 min-w-0">
 							{hasChildren ? (
 								<button
 									type="button"
@@ -139,61 +218,101 @@ export default function MenuManagement() {
 										e.stopPropagation();
 										toggleExpand(row.original.ID);
 									}}
-									className="p-0.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
+									className="p-0.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors shrink-0"
 								>
 									{isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
 								</button>
 							) : (
-								<span className="w-5"></span>
+								<span className="w-5 shrink-0" />
 							)}
-							{row.original.name}
+							{MenuIcon ? (
+								<span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground">
+									<MenuIcon className="h-3.5 w-3.5" />
+								</span>
+							) : null}
+							<span className={cn("truncate", row.original.level === 0 ? "font-semibold" : "font-medium")}>
+								{row.original.name}
+							</span>
 						</div>
 					);
 				},
 			},
 			{
-				accessorKey: "icon",
-				header: t("menuPage.icon"),
+				accessorKey: "type",
+				header: t("menuPage.type"),
+				size: 90,
 				cell: ({ row }) => {
-					const iconName = row.original.icon;
-					if (!iconName) {
-						return <span className="text-muted-foreground">-</span>;
-					}
-					const IconComp = getMenuIcon(iconName);
+					const meta = getMenuTypeMeta(row.original.type);
 					return (
-						<div className="flex items-center gap-2">
-							<IconComp className="h-4 w-4 shrink-0 text-muted-foreground" />
-							<span className="font-mono text-xs text-muted-foreground">{iconName}</span>
-						</div>
+						<Badge variant="outline" className={cn("font-normal shadow-none", meta.badgeClass)}>
+							{t(meta.labelKey)}
+						</Badge>
 					);
 				},
 			},
-			{ accessorKey: "path", header: t("menuPage.path") },
-			{ accessorKey: "component", header: t("menuPage.component") },
+			{
+				accessorKey: "path",
+				header: t("menuPage.path"),
+				size: 165,
+				cell: ({ row }) =>
+					row.original.path ? (
+						<span className="font-mono text-xs text-muted-foreground truncate block" title={row.original.path}>
+							{row.original.path}
+						</span>
+					) : (
+						<span className="text-muted-foreground">-</span>
+					),
+			},
+			{
+				accessorKey: "component",
+				header: t("menuPage.component"),
+				size: 185,
+				cell: ({ row }) =>
+					row.original.component ? (
+						<span className="font-mono text-xs text-muted-foreground truncate block" title={row.original.component}>
+							{row.original.component}
+						</span>
+					) : (
+						<span className="text-muted-foreground">-</span>
+					),
+			},
 			{
 				accessorKey: "perms",
 				header: t("menuPage.perms"),
+				size: 220,
 				cell: ({ row }) => {
 					const perms = splitPermKeys(row.original.perms);
 					if (perms.length === 0) {
 						return <span className="text-muted-foreground">-</span>;
 					}
+					const visible = perms.slice(0, 2);
+					const rest = perms.length - visible.length;
 					return (
-						<div className="flex flex-wrap gap-1">
-							{perms.map((permKey) => (
+						<div className="flex flex-wrap items-center gap-1" title={perms.join(", ")}>
+							{visible.map((permKey) => (
 								<Badge key={permKey} variant="secondary" className="px-1.5 py-0 font-mono text-[11px] font-normal">
 									{permKey}
 								</Badge>
 							))}
+							{rest > 0 ? (
+								<Badge variant="outline" className="px-1.5 py-0 font-mono text-[11px] font-normal text-muted-foreground">
+									+{rest}
+								</Badge>
+							) : null}
 						</div>
 					);
 				},
 			},
-			{ accessorKey: "sort", header: t("common.sort") },
+			{
+				accessorKey: "sort",
+				header: t("common.sort"),
+				size: 72,
+				cell: ({ row }) => <span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>,
+			},
 			{
 				id: "actions",
-				header: t("common.actions"),
-				size: 150,
+				header: () => <div className="text-right">{t("common.actions")}</div>,
+				size: 140,
 				meta: { fixed: "right" },
 				cell: ({ row }) => (
 					<div className="flex justify-end space-x-2">
@@ -231,7 +350,7 @@ export default function MenuManagement() {
 				),
 			},
 		],
-		[handleAdd, handleEdit, handleDelete, hasPermission, expandedRowKeys, toggleExpand, t],
+		[handleAdd, handleEdit, handleDelete, hasPermission, expandedRowKeys, hasActiveFilter, toggleExpand, t],
 	);
 
 	return (
@@ -242,6 +361,40 @@ export default function MenuManagement() {
 				isLoading={isLoading}
 				className="flex-1 min-h-0"
 				pagination={false}
+				toolbarLeft={
+					<div className="flex flex-wrap items-center gap-2">
+						<div className="relative w-[220px]">
+							<Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+							<Input
+								placeholder={t("menuPage.searchPlaceholder")}
+								className="h-8 pl-8 text-xs"
+								value={search}
+								onChange={(e) => setSearch(e.target.value)}
+							/>
+						</div>
+						<TableFacetedFilter
+							title={t("menuPage.type")}
+							options={typeFilterOptions}
+							value={typeFilter}
+							onChange={setTypeFilter}
+						/>
+						<Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={toggleExpandAll}>
+							{allExpanded ? t("common.collapseAll") : t("common.expandAll")}
+						</Button>
+						{typeFilter !== "all" ? (
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="h-8 px-2 text-xs text-muted-foreground"
+								onClick={() => setTypeFilter("all")}
+							>
+								{t("common.reset")}
+								<X className="ml-1 h-3.5 w-3.5" />
+							</Button>
+						) : null}
+					</div>
+				}
 				toolbarRight={
 					hasPermission("system:menu:create") ? (
 						<Button size="sm" className="h-8" onClick={() => handleAdd(0)}>
@@ -257,7 +410,7 @@ export default function MenuManagement() {
 				onOpenChange={setIsDialogOpen}
 				editingMenu={editingMenu}
 				parentId={currentParentId}
-				menus={menuTree ?? []}
+				menus={menuTree}
 				onSuccess={() => void syncMenuChanges()}
 			/>
 			<ConfirmDialog />

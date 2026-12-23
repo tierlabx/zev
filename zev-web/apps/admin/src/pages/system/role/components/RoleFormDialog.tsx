@@ -217,17 +217,20 @@ export function RoleFormDialog({ open, onOpenChange, editingRole, onSuccess }: R
 						control={form.control}
 						name="status"
 						render={({ field }) => (
-							<FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-								<div className="space-y-0.5">
-									<FormLabel>{field.value === 0 ? t("common.normal") : t("common.stopped")}</FormLabel>
+							<FormItem className="flex flex-row items-center justify-between pt-1">
+								<FormLabel className="text-sm font-medium">{t("common.status")}</FormLabel>
+								<div className="flex items-center gap-2">
+									<span className="text-xs text-muted-foreground">
+										{field.value === 0 ? t("common.normal") : t("common.stopped")}
+									</span>
+									<FormControl>
+										<Switch
+											disabled={isSuperRole}
+											checked={field.value === 0}
+											onCheckedChange={(checked) => field.onChange(checked ? 0 : 1)}
+										/>
+									</FormControl>
 								</div>
-								<FormControl>
-									<Switch
-										disabled={isSuperRole}
-										checked={field.value === 0}
-										onCheckedChange={(checked) => field.onChange(checked ? 0 : 1)}
-									/>
-								</FormControl>
 							</FormItem>
 						)}
 					/>

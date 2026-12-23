@@ -95,9 +95,12 @@ export function ProfileInfoForm({
 	// 从左侧快捷随机按钮或工坊弹窗选定新头像时同步至表单字段
 	useEffect(() => {
 		if (externalAvatar !== null && externalAvatar !== undefined && externalAvatar !== form.getValues("avatar")) {
-			form.setValue("avatar", externalAvatar, { shouldDirty: true, shouldValidate: true });
+			form.setValue("avatar", externalAvatar, {
+				shouldDirty: externalAvatar !== (userInfo.avatar || ""),
+				shouldValidate: true,
+			});
 		}
-	}, [externalAvatar, form]);
+	}, [externalAvatar, form, userInfo.avatar]);
 
 	const mutation = useMutation({
 		mutationFn: updateProfile,

@@ -71,7 +71,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 		queryFn: () => getRoleList({ page: 1, pageSize: 1000 }),
 		enabled: open,
 	});
-	const { data: deptTree = [] } = useQuery({
+	const { data: deptTree = [], isLoading: isDeptLoading } = useQuery({
 		queryKey: ["depts"],
 		queryFn: () => getDeptTree(),
 		enabled: open,
@@ -89,7 +89,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 			initializedKeyRef.current = null;
 			return;
 		}
-		if (roles.length === 0) return;
+		if (roles.length === 0 || (isDeptLoading && deptTree.length === 0)) return;
 
 		const initKey = editingUser ? `edit-${editingUser.ID}` : `create-${defaultDeptId}`;
 		if (initializedKeyRef.current === initKey) return;
@@ -108,7 +108,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 				nickname: editingUser.nickname,
 				email: editingUser.email || "",
 				avatar: editingUser.avatar || "",
-				dept_id: editingUser.dept_id || deptTree[0]?.ID || 0,
+				dept_id: Number(editingUser.dept_id) || deptTree[0]?.ID || 0,
 				role_ids: existingRoleIds,
 				status: editingUser.status ?? 0,
 			});
@@ -126,7 +126,7 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 				status: 0,
 			});
 		}
-	}, [open, editingUser, defaultDeptId, deptTree, roles, selectableRoles, form]);
+	}, [open, editingUser, defaultDeptId, deptTree, isDeptLoading, roles, selectableRoles, form]);
 
 	const createMutation = useMutation({
 		mutationFn: createUser,
@@ -304,14 +304,13 @@ export function UserFormDialog({ open, onOpenChange, editingUser, defaultDeptId 
 							render={({ field }) => (
 								<FormItem>
 									<FormLabel>{t("user.dept")}</FormLabel>
-									<FormControl>
-										<DeptSelect
-											value={field.value}
-											onChange={field.onChange}
-											depts={deptTree}
-											placeholder={t("user.selectDept")}
-										/>
-									</FormControl>
+									<DeptSelect
+										value={field.value}
+										onChange={field.onChange}
+										depts={deptTree}
+										placeholder={t("user.selectDept")}
+										fallbackLabel={editingUser?.dept_name}
+									/>
 									<FormMessage />
 								</FormItem>
 							)}

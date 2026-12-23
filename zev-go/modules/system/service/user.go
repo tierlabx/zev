@@ -14,6 +14,7 @@ import (
 	"zev-go/pkg/crud"
 	"zev-go/pkg/datascope"
 	"zev-go/pkg/jwtx"
+	"zev-go/pkg/presence"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -225,8 +226,8 @@ func (s *UserService) Register(req dto.RegisterReq, meta dto.ClientMeta) (*dto.L
 	}, nil
 }
 
-// ListWithFilter 获取用户分页列表，叠加数据权限范围、部门子树筛选、关键词与状态筛选
-func (s *UserService) ListWithFilter(scope *datascope.Scope, page, pageSize int, keyword string, deptID uint, status *int) ([]entity.User, int64, error) {
+// ListWithFilter 获取用户分页列表，叠加数据权限范围、部门子树筛选、角色筛选、关键词与状态筛选
+func (s *UserService) ListWithFilter(scope *datascope.Scope, page, pageSize int, keyword string, deptID uint, roleID uint, status *int) ([]entity.User, int64, error) {
 	var entities []entity.User
 	var total int64
 
@@ -249,6 +250,9 @@ func (s *UserService) ListWithFilter(scope *datascope.Scope, page, pageSize int,
 			return []entity.User{}, 0, nil
 		}
 		db = db.Where("dept_id IN ?", deptIDs)
+	}
+	if roleID > 0 {
+		db = db.Where("role_id = ? OR EXISTS (SELECT 1 FROM sys_user_roles sur WHERE sur.user_id = users.id AND sur.role_id = ?)", roleID, roleID)
 	}
 	if status != nil {
 		db = db.Where("status = ?", *status)
@@ -771,4 +775,64 @@ func hasSuperAdminInRoles(roles []entity.Role) bool {
 		}
 	}
 	return false
+}
+
+// OnlineUserItem 在线用户精简视图
+type OnlineUserItem struct {
+	ID           uint      `json:"id"`
+	Username     string    `json:"username"`
+	Nickname     string    `json:"nickname"`
+	Avatar       string    `json:"avatar"`
+	RoleName     string    `json:"role_name"`
+	LastActiveAt time.Time `json:"last_active_at"`
+}
+
+// GetOnlineUsers 获取近 10 分钟活跃的在线用户列表
+func (s *UserService) GetOnlineUsers(currentUserID uint) ([]OnlineUserItem, error) {
+	entries := presence.ActiveEntries(10 * time.Minute)
+	if len(entries) == 0 && currentUserID > 0 {
+		presence.Touch(currentUserID)
+		entries = presence.ActiveEntries(10 * time.Minute)
+	}
+	if len(entries) == 0 {
+		return []OnlineUserItem{}, nil
+	}
+
+	ids := make([]uint, 0, len(entries))
+	lastActiveMap := make(map[uint]time.Time, len(entries))
+	for _, e := range entries {
+		ids = append(ids, e.UserID)
+		lastActiveMap[e.UserID] = e.LastActive
+	}
+
+	var users []entity.User
+	if err := s.DB.Preload("Roles").Where("id IN ? AND status = 0", ids).Find(&users).Error; err != nil {
+		return nil, err
+	}
+
+	userMap := make(map[uint]entity.User, len(users))
+	for _, u := range users {
+		userMap[u.ID] = u
+	}
+
+	result := make([]OnlineUserItem, 0, len(users))
+	for _, e := range entries {
+		u, ok := userMap[e.UserID]
+		if !ok {
+			continue
+		}
+		roleName := ""
+		if len(u.Roles) > 0 {
+			roleName = u.Roles[0].Name
+		}
+		result = append(result, OnlineUserItem{
+			ID:           u.ID,
+			Username:     u.Username,
+			Nickname:     u.Nickname,
+			Avatar:       u.Avatar,
+			RoleName:     roleName,
+			LastActiveAt: lastActiveMap[u.ID],
+		})
+	}
+	return result, nil
 }

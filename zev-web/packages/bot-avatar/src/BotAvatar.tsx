@@ -34,11 +34,15 @@ const ANIMATED_STATES = new Set<AvatarState>([
 	"thinking",
 	"notify",
 	"alert",
+	"exclaim",
 	"sleep",
+	"egg",
+	"hexagon",
+	"play",
 	"orbit",
-	"swirl",
 	"burst",
 	"comet",
+	"swirl",
 ]);
 
 function createInitialRenderState(idle: [number, number], lid: number, bend: number, cut: number): AvatarRenderState {

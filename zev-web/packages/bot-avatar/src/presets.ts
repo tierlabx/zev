@@ -69,11 +69,15 @@ const VALID_STATES = new Set<AvatarState>([
 	"wide",
 	"alert",
 	"notify",
+	"exclaim",
 	"sleep",
+	"egg",
+	"hexagon",
+	"play",
 	"orbit",
-	"swirl",
 	"burst",
 	"comet",
+	"swirl",
 ]);
 
 export function buildPresetAvatarUri(id: string): string {

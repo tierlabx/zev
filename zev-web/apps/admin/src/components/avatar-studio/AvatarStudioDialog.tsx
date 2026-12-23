@@ -69,11 +69,15 @@ const STATE_OPTIONS: AvatarState[] = [
 	"wide",
 	"alert",
 	"notify",
+	"exclaim",
 	"sleep",
+	"egg",
+	"hexagon",
+	"play",
 	"orbit",
-	"swirl",
 	"burst",
 	"comet",
+	"swirl",
 ];
 
 async function renderCroppedAvatarBlob(
@@ -268,7 +272,7 @@ export function AvatarStudioDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="flex max-h-[88vh] w-[calc(100vw-2rem)] sm:max-w-[760px] flex-col gap-4 overflow-hidden">
+			<DialogContent className="flex max-h-[90vh] w-[calc(100vw-2rem)] sm:max-w-[920px] flex-col gap-4 overflow-hidden">
 				<DialogHeader className="shrink-0">
 					<DialogTitle className="flex items-center gap-2">
 						<Sparkles className="h-4 w-4 text-muted-foreground" />
@@ -495,7 +499,7 @@ export function AvatarStudioDialog({
 											</div>
 										</div>
 
-										<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+										<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 											<div className="space-y-1.5">
 												<Label className="text-xs">{t("avatarStudio.expressionLabel")}</Label>
 												<Select value={customExpr} onValueChange={(v) => setCustomExpr(v as AvatarExpression)}>
@@ -506,22 +510,6 @@ export function AvatarStudioDialog({
 														{EXPRESSION_OPTIONS.map((opt) => (
 															<SelectItem key={opt} value={opt} className="text-xs">
 																{t(`avatarStudio.expr_${opt}` as const)}
-															</SelectItem>
-														))}
-													</SelectContent>
-												</Select>
-											</div>
-
-											<div className="space-y-1.5">
-												<Label className="text-xs">{t("avatarStudio.stateLabel")}</Label>
-												<Select value={customState} onValueChange={(v) => setCustomState(v as AvatarState)}>
-													<SelectTrigger className="h-8 text-xs">
-														<SelectValue />
-													</SelectTrigger>
-													<SelectContent>
-														{STATE_OPTIONS.map((opt) => (
-															<SelectItem key={opt} value={opt} className="text-xs">
-																{t(`avatarStudio.state_${opt}` as const)}
 															</SelectItem>
 														))}
 													</SelectContent>
@@ -547,6 +535,64 @@ export function AvatarStudioDialog({
 												</Select>
 											</div>
 										</div>
+									</div>
+								</div>
+
+								{/* 底部 15 种状态动效横向可视化选区 */}
+								<div className="mt-4 rounded-xl border border-border bg-card p-3.5">
+									<div className="mb-3 flex items-center justify-between gap-2">
+										<span className="text-xs font-semibold text-foreground">{t("avatarStudio.stateLabel")}</span>
+										<div className="flex overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+											{(["flat", "plush"] as const).map((mat) => (
+												<button
+													key={mat}
+													type="button"
+													onClick={() => setCustomMaterial(mat)}
+													className={cn(
+														"cursor-pointer rounded-md px-2.5 py-1 transition-colors",
+														customMaterial === mat
+															? "bg-background text-foreground shadow-xs font-medium"
+															: "text-muted-foreground hover:text-foreground",
+													)}
+												>
+													{t(`avatarStudio.material_${mat}` as const)}
+												</button>
+											))}
+										</div>
+									</div>
+
+									<div className="flex gap-1.5 overflow-x-auto pb-1 lg:grid lg:grid-cols-[repeat(15,minmax(0,1fr))] lg:overflow-visible lg:pb-0">
+										{STATE_OPTIONS.map((opt) => {
+											const isActive = customState === opt;
+											return (
+												<button
+													key={opt}
+													type="button"
+													onClick={() => setCustomState(opt)}
+													className={cn(
+														"flex min-w-[54px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 transition-colors outline-none focus-visible:shadow-[var(--shadow-focus)] lg:min-w-0",
+														isActive
+															? "border-primary bg-primary/10 text-primary font-medium"
+															: "border-transparent text-muted-foreground hover:border-border hover:bg-muted/50 hover:text-foreground",
+													)}
+												>
+													<BotAvatar
+														size={34}
+														shape={customShape}
+														material={customMaterial}
+														color={customColor}
+														expression={customExpr}
+														state={opt}
+														breathing={false}
+														blink="off"
+														track="hover"
+													/>
+													<span className="max-w-full truncate text-[11px] leading-none">
+														{t(`avatarStudio.state_${opt}` as const)}
+													</span>
+												</button>
+											);
+										})}
 									</div>
 								</div>
 							</TabsContent>

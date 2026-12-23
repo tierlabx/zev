@@ -116,6 +116,7 @@ func (m *SystemModule) Init(r *gin.Engine, db *gorm.DB) {
 			userGroup := protected.Group("/user")
 			{
 				userGroup.GET("/info", userController.UserInfo)
+				userGroup.GET("/online", userController.OnlineUsers)
 				userGroup.PUT("/profile", userController.UpdateProfile)
 				userGroup.POST("/avatar", userController.UploadAvatar)
 				userGroup.PUT("/password", userController.ChangePassword)

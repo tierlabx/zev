@@ -11,6 +11,7 @@ import (
 	"zev-go/pkg/crud"
 	"zev-go/pkg/logger"
 	"zev-go/pkg/middleware"
+	"zev-go/pkg/presence"
 	"zev-go/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -283,9 +284,30 @@ func (c *UserController) ServeAvatar(ctx *gin.Context) {
 // @Success 200 {object} response.Response "成功"
 // @Router /api/system/logout [post]
 func (c *UserController) Logout(ctx *gin.Context) {
-	// 简单的 JWT 无状态退出，后端直接返回成功，前端清理本地 Token 即可
-	// 若需要强制失效，可在此处结合 Redis 实现 Token 黑名单
+	if userIDAny, exists := ctx.Get("userID"); exists {
+		if uid, ok := userIDAny.(uint); ok {
+			presence.Remove(uid)
+		}
+	}
 	response.Success(ctx)
+}
+
+// OnlineUsers 获取当前在线活跃用户列表（近 10 分钟活跃）
+func (c *UserController) OnlineUsers(ctx *gin.Context) {
+	userID, ok := getCurrentUserID(ctx)
+	if !ok {
+		return
+	}
+	presence.Touch(userID)
+	list, err := c.userService.GetOnlineUsers(userID)
+	if err != nil {
+		response.FailMessage("获取在线用户失败", ctx)
+		return
+	}
+	response.SuccessData(map[string]any{
+		"list":  list,
+		"total": len(list),
+	}, ctx)
 }
 
 // AssignRole 分配角色
@@ -442,6 +464,7 @@ func (c *UserController) List(ctx *gin.Context) {
 	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("pageSize", "10"))
 	keyword := ctx.Query("keyword")
 	deptID, _ := strconv.Atoi(ctx.DefaultQuery("deptId", "0"))
+	roleID, _ := strconv.Atoi(ctx.DefaultQuery("roleId", "0"))
 	var statusPtr *int
 	if statusStr := ctx.Query("status"); statusStr != "" {
 		if sVal, err := strconv.Atoi(statusStr); err == nil {
@@ -449,7 +472,7 @@ func (c *UserController) List(ctx *gin.Context) {
 		}
 	}
 
-	list, total, err := c.userService.ListWithFilter(middleware.GetDataScope(ctx), page, pageSize, keyword, uint(deptID), statusPtr)
+	list, total, err := c.userService.ListWithFilter(middleware.GetDataScope(ctx), page, pageSize, keyword, uint(deptID), uint(roleID), statusPtr)
 	if err != nil {
 		response.FailMessage("获取列表失败", ctx)
 		return

@@ -8,15 +8,33 @@ import { Button } from "@zev/ui/components/button";
 import { Card } from "@zev/ui/components/card";
 import { Input } from "@zev/ui/components/input";
 import { cn } from "@zev/ui/lib/utils";
-import { Building2, ChevronDown, ChevronRight, Edit, Search, ShieldCheck, Trash2 } from "lucide-react";
+import {
+	Building2,
+	CheckCircle2,
+	ChevronDown,
+	ChevronRight,
+	Edit,
+	Search,
+	Shield,
+	ShieldCheck,
+	Trash2,
+	UserCheck,
+	UserCog,
+	UserRound,
+	Users,
+	UserX,
+	X,
+	XCircle,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import { type DeptTreeNode, getDeptTree } from "@/api/system/dept";
 import { getRoleList } from "@/api/system/role";
-import { deleteUser, getUserList, type User } from "@/api/system/user";
+import { deleteUser, getUserList, type User, updateUser } from "@/api/system/user";
 import { Auth } from "@/components/auth";
-import { ZevTable } from "@/components/zev-table";
+import { DangerConfirmDialog } from "@/components/danger-confirm-dialog";
+import { TableFacetedFilter, ZevTable } from "@/components/zev-table";
 import { Checkbox } from "@/components/zev-table/checkbox";
 import { useConfirm } from "@/hooks/use-confirm";
 import { useI18n } from "@/i18n";
@@ -24,6 +42,20 @@ import { useUserStore } from "@/store";
 import { collectAllNodeIds, filterTreeByKeyword } from "@/utils/tree";
 import { AssignUserRoleDialog } from "./components/AssignUserRoleDialog";
 import { UserFormDialog } from "./components/UserFormDialog";
+
+function getRoleIcon(code?: string, name?: string) {
+	const key = `${code || ""} ${name || ""}`.toLowerCase();
+	if (key.includes("super") || key.includes("admin") || key.includes("超级") || key.includes("管理员")) {
+		return Shield;
+	}
+	if (key.includes("manager") || key.includes("lead") || key.includes("主管") || key.includes("经理")) {
+		return Users;
+	}
+	if (key.includes("operator") || key.includes("editor") || key.includes("运营") || key.includes("编辑")) {
+		return UserCog;
+	}
+	return UserRound;
+}
 
 export default function UserManagement() {
 	const { locale, t } = useI18n();
@@ -40,9 +72,12 @@ export default function UserManagement() {
 	const { confirm, ConfirmDialog } = useConfirm();
 	const [search, setSearch] = useState("");
 	const [debouncedSearch] = useDebounce(search, 300);
+	const [statusFilter, setStatusFilter] = useState<string>("all");
+	const [roleFilter, setRoleFilter] = useState<string>("all");
 
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [editingUser, setEditingUser] = useState<User | null>(null);
+	const [deletingUser, setDeletingUser] = useState<User | null>(null);
 
 	const [isAssignRoleDialogOpen, setIsAssignRoleDialogOpen] = useState(false);
 	const [assigningUser, setAssigningUser] = useState<User | null>(null);
@@ -70,13 +105,15 @@ export default function UserManagement() {
 	);
 
 	const { data, isLoading } = useQuery({
-		queryKey: ["users", page, pageSize, debouncedSearch, selectedDeptId],
+		queryKey: ["users", page, pageSize, debouncedSearch, selectedDeptId, statusFilter, roleFilter],
 		queryFn: () =>
 			getUserList({
 				page,
 				pageSize,
 				keyword: debouncedSearch,
 				deptId: selectedDeptId > 0 ? selectedDeptId : undefined,
+				status: statusFilter !== "all" ? Number(statusFilter) : undefined,
+				roleId: roleFilter !== "all" ? Number(roleFilter) : undefined,
 			}),
 	});
 
@@ -90,6 +127,49 @@ export default function UserManagement() {
 		mutationFn: deleteUser,
 		onSuccess: () => {
 			toast.success(t("user.deleteSuccess"));
+			setDeletingUser(null);
+			queryClient.invalidateQueries({ queryKey: ["users"] });
+		},
+		onError: (error: Error) => {
+			toast.error(error.message || t("user.deleteFailed"));
+		},
+	});
+
+	const batchStatusMutation = useMutation({
+		mutationFn: async ({ targets, status }: { targets: User[]; status: 0 | 1 }) => {
+			await Promise.all(
+				targets.map((u) =>
+					updateUser({
+						id: u.ID,
+						username: u.username,
+						nickname: u.nickname,
+						email: u.email,
+						avatar: u.avatar,
+						dept_id: u.dept_id,
+						role_id: u.role_id,
+						role_ids: u.role_ids,
+						status,
+					}),
+				),
+			);
+			return { count: targets.length, status };
+		},
+		onSuccess: ({ count, status }) => {
+			toast.success(t(status === 0 ? "user.batchEnableSuccess" : "user.batchDisableSuccess", { count }));
+			queryClient.invalidateQueries({ queryKey: ["users"] });
+		},
+		onError: (error: Error) => {
+			toast.error(error.message || t("user.updateFailed"));
+		},
+	});
+
+	const batchDeleteMutation = useMutation({
+		mutationFn: async (targets: User[]) => {
+			await Promise.all(targets.map((u) => deleteUser(u.ID)));
+			return targets.length;
+		},
+		onSuccess: (count) => {
+			toast.success(t("user.batchDeleteSuccess", { count }));
 			queryClient.invalidateQueries({ queryKey: ["users"] });
 		},
 		onError: (error: Error) => {
@@ -112,14 +192,9 @@ export default function UserManagement() {
 		setIsAssignRoleDialogOpen(true);
 	}, []);
 
-	const handleDelete = useCallback(
-		(id: number) => {
-			confirm(t("user.deleteConfirm"), () => {
-				deleteMutation.mutate(id);
-			});
-		},
-		[deleteMutation, confirm, t],
-	);
+	const handleDelete = useCallback((user: User) => {
+		setDeletingUser(user);
+	}, []);
 
 	const toggleDeptExpand = useCallback((id: number) => {
 		setExpandedDeptIds((prev) => {
@@ -244,13 +319,15 @@ export default function UserManagement() {
 								: [];
 					if (roleIds.length === 0) return "-";
 					return (
-						<div className="flex flex-wrap gap-1">
+						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 							{roleIds.map((rid) => {
 								const role = roles.find((r) => r.ID === rid);
+								const RoleIcon = getRoleIcon(role?.code, role?.name);
 								return (
-									<Badge key={rid} variant="secondary" className="font-normal">
-										{role ? role.name : `#${rid}`}
-									</Badge>
+									<span key={rid} className="inline-flex items-center gap-1.5 text-sm text-foreground">
+										<RoleIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+										<span>{role ? role.name : `#${rid}`}</span>
+									</span>
 								);
 							})}
 						</div>
@@ -311,7 +388,7 @@ export default function UserManagement() {
 									variant="destructive"
 									size="icon"
 									disabled={isProtected}
-									onClick={() => handleDelete(row.original.ID)}
+									onClick={() => handleDelete(row.original)}
 									title={t("common.delete")}
 								>
 									<Trash2 className="h-4 w-4" />
@@ -332,6 +409,38 @@ export default function UserManagement() {
 				? [assigningUser.role_id]
 				: []
 		: [];
+
+	const deletingUserRoleLabel = useMemo(() => {
+		if (!deletingUser) return "";
+		const rids =
+			deletingUser.role_ids && deletingUser.role_ids.length > 0
+				? deletingUser.role_ids
+				: deletingUser.role_id > 0
+					? [deletingUser.role_id]
+					: [];
+		const names = rids.map((rid) => roles.find((r) => r.ID === rid)?.name ?? `#${rid}`);
+		return names.join(" / ") || "-";
+	}, [deletingUser, roles]);
+
+	const statusFilterOptions = useMemo(
+		() => [
+			{ label: t("common.normal"), value: "0", icon: CheckCircle2 },
+			{ label: t("common.disabled"), value: "1", icon: XCircle },
+		],
+		[t],
+	);
+
+	const roleFilterOptions = useMemo(
+		() =>
+			roles.map((role) => ({
+				label: role.name,
+				value: String(role.ID),
+				icon: getRoleIcon(role.code, role.name),
+			})),
+		[roles],
+	);
+
+	const hasActiveFilters = statusFilter !== "all" || roleFilter !== "all";
 
 	return (
 		<div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
@@ -384,16 +493,115 @@ export default function UserManagement() {
 					onPageChange={setPage}
 					onPageSizeChange={setPageSize}
 					enableRowSelection={true}
+					bulkEntityName={t("user.entityName")}
+					renderBulkActions={({ selectedRows, clearSelection }) => {
+						const mutableRows = selectedRows.filter((u) => u.ID !== 1 && u.ID !== currentUserId);
+						const busy = batchStatusMutation.isPending || batchDeleteMutation.isPending;
+						return (
+							<>
+								<Auth permission="system:user:update">
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										disabled={busy}
+										title={t("user.batchEnable")}
+										aria-label={t("user.batchEnable")}
+										className="h-8 w-8 rounded-lg"
+										onClick={() => {
+											batchStatusMutation.mutate(
+												{ targets: selectedRows, status: 0 },
+												{ onSuccess: clearSelection },
+											);
+										}}
+									>
+										<UserCheck className="h-4 w-4" />
+									</Button>
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										disabled={busy || mutableRows.length === 0}
+										title={mutableRows.length === 0 ? t("user.batchNoEligible") : t("user.batchDisable")}
+										aria-label={t("user.batchDisable")}
+										className="h-8 w-8 rounded-lg"
+										onClick={() => {
+											batchStatusMutation.mutate(
+												{ targets: mutableRows, status: 1 },
+												{ onSuccess: clearSelection },
+											);
+										}}
+									>
+										<UserX className="h-4 w-4" />
+									</Button>
+								</Auth>
+								<Auth permission="system:user:delete">
+									<Button
+										type="button"
+										variant="destructive"
+										size="icon"
+										disabled={busy || mutableRows.length === 0}
+										title={mutableRows.length === 0 ? t("user.batchNoEligible") : t("user.batchDelete")}
+										aria-label={t("user.batchDelete")}
+										className="h-8 w-8 rounded-lg"
+										onClick={() => {
+											confirm(t("user.batchDeleteConfirm", { count: mutableRows.length }), () => {
+												batchDeleteMutation.mutate(mutableRows, { onSuccess: clearSelection });
+											});
+										}}
+									>
+										<Trash2 className="h-4 w-4" />
+									</Button>
+								</Auth>
+							</>
+						);
+					}}
 					toolbarLeft={
-						<Input
-							placeholder={t("user.searchPlaceholder")}
-							className="h-8 w-[260px]"
-							value={search}
-							onChange={(e) => {
-								setSearch(e.target.value);
-								setPage(1);
-							}}
-						/>
+						<div className="flex flex-wrap items-center gap-2">
+							<Input
+								placeholder={t("user.searchPlaceholder")}
+								className="h-8 w-[220px]"
+								value={search}
+								onChange={(e) => {
+									setSearch(e.target.value);
+									setPage(1);
+								}}
+							/>
+							<TableFacetedFilter
+								title={t("user.status")}
+								options={statusFilterOptions}
+								value={statusFilter}
+								onChange={(val) => {
+									setStatusFilter(val);
+									setPage(1);
+								}}
+							/>
+							<TableFacetedFilter
+								title={t("user.role")}
+								options={roleFilterOptions}
+								value={roleFilter}
+								onChange={(val) => {
+									setRoleFilter(val);
+									setPage(1);
+								}}
+							/>
+							{hasActiveFilters ? (
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									className="h-8 px-2 text-xs text-muted-foreground"
+									onClick={() => {
+										setStatusFilter("all");
+										setRoleFilter("all");
+										setPage(1);
+									}}
+								>
+									{t("common.reset")}
+									<X className="ml-1 h-3.5 w-3.5" />
+								</Button>
+							) : null}
+						</div>
 					}
 					toolbarRight={
 						<Auth permission="system:user:create">
@@ -422,6 +630,36 @@ export default function UserManagement() {
 				currentRoleIds={assigningRoleIds}
 				roles={roles}
 				onSuccess={() => queryClient.invalidateQueries({ queryKey: ["users"] })}
+			/>
+			<DangerConfirmDialog
+				open={Boolean(deletingUser)}
+				onOpenChange={(open) => {
+					if (!open) setDeletingUser(null);
+				}}
+				title={t("user.deleteTitle")}
+				description={
+					deletingUser ? (
+						<>
+							<p>
+								{t("user.deleteQuestionPrefix")}{" "}
+								<span className="font-semibold text-foreground">{deletingUser.username}</span>{" "}
+								{t("user.deleteQuestionSuffix")}
+							</p>
+							<p>
+								{t("user.deleteDetailPrefix")}{" "}
+								<span className="font-semibold text-foreground uppercase">{deletingUserRoleLabel}</span>{" "}
+								{t("user.deleteDetailSuffix")}
+							</p>
+						</>
+					) : null
+				}
+				confirmLabel={t("user.username")}
+				confirmValue={deletingUser?.username ?? ""}
+				confirmPlaceholder={t("user.deleteInputPlaceholder")}
+				isPending={deleteMutation.isPending}
+				onConfirm={() => {
+					if (deletingUser) deleteMutation.mutate(deletingUser.ID);
+				}}
 			/>
 			<ConfirmDialog />
 		</div>

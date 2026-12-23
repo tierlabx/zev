@@ -5,7 +5,6 @@ import {
 	useTempoTransition,
 } from "@animate-ui/react/utils/motion";
 import { Link, useLocation } from "@tanstack/react-router";
-import { BotAvatar } from "@zev/bot-avatar";
 import { cn } from "@zev/ui/lib/utils";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { motion } from "motion/react";
@@ -17,44 +16,7 @@ import { useLayoutStore } from "@/store/layout";
 import { useThemeSettingsStore } from "@/store/theme-settings";
 import { buildNavItems, NavItem, type NavItemType } from "./components/nav-item";
 import { SidebarFireworksBackground } from "./components/sidebar-fireworks-background";
-
-function SidebarUserCard({ collapsed, dark = false }: { collapsed: boolean; dark?: boolean }) {
-	const userInfo = useUserStore((state) => state.userInfo);
-	const nickname = userInfo?.nickname || userInfo?.username || "User";
-	const roleName = userInfo?.role_name || (userInfo?.username ? `@${userInfo.username}` : "");
-
-	return (
-		<Link
-			to={"/profile" as never}
-			title={collapsed ? nickname : undefined}
-			className={cn(
-				"flex items-center gap-2.5 rounded-[11px] p-1.5 transition-colors outline-none focus-visible:shadow-[var(--shadow-focus)]",
-				collapsed ? "justify-center" : "",
-				dark ? "hover:bg-white/10 text-white" : "hover:bg-accent/70 text-foreground",
-			)}
-		>
-			<BotAvatar
-				size={30}
-				track="hover"
-				breathing={false}
-				blink="off"
-				src={userInfo?.avatar || undefined}
-				alt={nickname}
-				className={cn("shrink-0 ring-1", dark ? "ring-white/20" : "ring-border/80")}
-			/>
-			{!collapsed ? (
-				<div className="min-w-0 flex-1 leading-tight">
-					<div className="truncate text-[12.5px] font-semibold">{nickname}</div>
-					{roleName ? (
-						<div className={cn("truncate text-[11px] mt-0.5", dark ? "text-white/60" : "text-muted-foreground")}>
-							{roleName}
-						</div>
-					) : null}
-				</div>
-			) : null}
-		</Link>
-	);
-}
+import { SidebarOnlineUsers } from "./components/sidebar-online-users";
 
 function DualRailSidebar({
 	navItems,
@@ -133,7 +95,7 @@ function DualRailSidebar({
 					>
 						{collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
 					</button>
-					<SidebarUserCard collapsed dark />
+					{collapsed ? <SidebarOnlineUsers collapsed dark /> : null}
 				</div>
 			</div>
 
@@ -181,7 +143,7 @@ function DualRailSidebar({
 					</Highlight>
 				</nav>
 				<div className="border-t border-border/75 p-2.5 shrink-0">
-					<SidebarUserCard collapsed={false} />
+					<SidebarOnlineUsers collapsed={false} maxVisible={4} />
 				</div>
 			</motion.div>
 		</aside>
@@ -325,8 +287,8 @@ export function Sidebar() {
 				</Highlight>
 			</nav>
 
-			{/* 底部用户身份卡（折叠态额外呈现顶部展开入口） */}
-			<div className="relative z-10 border-t border-border/75 p-2.5 shrink-0 bg-sidebar/85 backdrop-blur-xs space-y-1">
+			{/* 底部在线成员头像组（折叠态额外呈现展开入口） */}
+			<div className="relative z-10 border-t border-border/75 p-2.5 shrink-0 bg-sidebar/85 backdrop-blur-xs space-y-1.5">
 				{sidebarCollapsed ? (
 					<button
 						type="button"
@@ -338,7 +300,7 @@ export function Sidebar() {
 						<PanelLeftOpen className="h-4 w-4" />
 					</button>
 				) : null}
-				<SidebarUserCard collapsed={sidebarCollapsed} />
+				<SidebarOnlineUsers collapsed={sidebarCollapsed} />
 			</div>
 		</motion.aside>
 	);

@@ -52,3 +52,21 @@ export const uploadUserAvatar = (file: Blob, fileName = "avatar.webp") => {
 export const changePassword = (data: ChangePasswordParams) => {
 	return request.put("/system/user/password", data);
 };
+
+export interface OnlineUserItem {
+	id: number;
+	username: string;
+	nickname: string;
+	avatar: string;
+	role_name: string;
+	last_active_at: string;
+}
+
+export interface OnlineUsersResponse {
+	list: OnlineUserItem[];
+	total: number;
+}
+
+export const getOnlineUsers = () => {
+	return request.get<OnlineUsersResponse>("/system/user/online");
+};

@@ -31,10 +31,13 @@ uniform vec2 uEyeOffset;
 uniform float uHeadRoll;
 uniform float uSquashY;
 uniform float uWideX;
+uniform float uBodyScale;
+uniform vec2 uBodyOffset;
 uniform float uLid;
 uniform float uBend;
 uniform float uCut;
 uniform float uEyeScale;
+uniform float uEyeStretchY;
 uniform float uRightWink;
 uniform float uTime;
 
@@ -215,14 +218,14 @@ float evalEyePatch(vec2 p, vec2 center, float angle, float halfW, float halfH, f
 }
 
 void main() {
-	vec2 p = vUv * 2.0 - 1.0;
+	vec2 p = (vUv * 2.0 - 1.0) - uBodyOffset;
 
 	// 整体动作缩放/旋转/微倾
-	float sy = 1.0 + uSquashY;
-	float sx = (1.0 - uSquashY * 0.42) * uWideX;
+	float sy = (1.0 + uSquashY) * uBodyScale;
+	float sx = (1.0 - uSquashY * 0.42) * uWideX * uBodyScale;
 	p = rot2(uHeadRoll) * p;
-	p.x /= max(0.5, sx);
-	p.y /= max(0.5, sy);
+	p.x /= max(0.18, sx);
+	p.y /= max(0.18, sy);
 
 	// 轻微伪 3D 透视偏移，让主体随鼠标有立体转头感
 	vec2 bodyP = p - uHeadTilt * 0.085;
@@ -240,9 +243,9 @@ void main() {
 	float rimFine = vnoise(vec2(ang * 96.0 + 7.2, length(bodyP) * 42.0)) * 0.032;
 	float furDisp = rimFur + rimFine;
 
-	// 底部柔和落地接触阴影
+	// 底部柔和落地接触阴影（微型球核形态自动淡出落地影）
 	float shadowD = evalShapeSDF(bodyP + vec2(0.0, 0.09), uShape);
-	float shadowAlpha = smoothstep(0.18, -0.04, shadowD) * 0.18;
+	float shadowAlpha = smoothstep(0.18, -0.04, shadowD) * 0.18 * smoothstep(0.42, 0.68, uBodyScale);
 
 	// 绒毛主体边缘 Alpha（保留外圈丝丝绒毛半透明感）
 	float dFur = dBase - furDisp * 0.92;
@@ -300,11 +303,12 @@ void main() {
 	float eyeSep = (uShape == 3) ? 0.20 : (uShape == 4) ? 0.165 : 0.185;
 	vec2 eyeOrigin = vec2(uHeadTilt.x * 0.16 + uEyeOffset.x * 0.14, eyeBaseY + uHeadTilt.y * 0.11 + uEyeOffset.y * 0.10);
 
+	float showEyes = step(0.05, uEyeScale);
 	float isHappy = step(0.45, uBend) * step(0.25, uLid);
 	float isClosed = step(uLid, 0.18);
 	float eyeAngle = (uCut > 0.25) ? 0.22 * uCut : (-0.18 + uHeadTilt.x * 0.12);
 	float hw = 0.068 * uEyeScale;
-	float hh = max(0.020, 0.155 * uEyeScale * uLid);
+	float hh = max(0.020, 0.155 * uEyeScale * uEyeStretchY * uLid);
 
 	vec2 leftCenter = eyeOrigin + vec2(-eyeSep, 0.0);
 	vec2 rightCenter = eyeOrigin + vec2(eyeSep, 0.0);
@@ -317,10 +321,10 @@ void main() {
 	// 眼贴片接触阴影（落在毛绒表面上，强化立体贴合感）
 	float dEyeShadowL = evalEyePatch(p + vec2(0.0, 0.024), leftCenter, eyeAngle, hw + 0.008, hh + 0.008, isClosed, isHappy);
 	float dEyeShadowR = evalEyePatch(p + vec2(0.0, 0.024), rightCenter, (uCut > 0.25 ? -eyeAngle : eyeAngle), hw + 0.008, (uRightWink > 0.5 ? hh * 0.2 : hh) + 0.008, rightClosed, isHappy);
-	float eyeShadow = smoothstep(0.036, -0.006, min(dEyeShadowL, dEyeShadowR)) * 0.36;
+	float eyeShadow = smoothstep(0.036, -0.006, min(dEyeShadowL, dEyeShadowR)) * 0.36 * showEyes;
 
 	// 毛毡眼睛表面微凸明暗与织物细噪
-	float eyeMask = smoothstep(0.012, -0.008, dEyes) * bodyAlpha;
+	float eyeMask = smoothstep(0.012, -0.008, dEyes) * bodyAlpha * showEyes;
 	float eyeBevel = clamp(-dEyes / 0.06, 0.0, 1.0);
 	float feltGrain = (vnoise(p * 85.0) - 0.5) * 0.065;
 	vec3 eyeCol = uEyeColor * (0.90 + 0.14 * eyeBevel + feltGrain);
@@ -347,10 +351,13 @@ interface PlushUniforms {
 	uHeadRoll: WebGLUniformLocation | null;
 	uSquashY: WebGLUniformLocation | null;
 	uWideX: WebGLUniformLocation | null;
+	uBodyScale: WebGLUniformLocation | null;
+	uBodyOffset: WebGLUniformLocation | null;
 	uLid: WebGLUniformLocation | null;
 	uBend: WebGLUniformLocation | null;
 	uCut: WebGLUniformLocation | null;
 	uEyeScale: WebGLUniformLocation | null;
+	uEyeStretchY: WebGLUniformLocation | null;
 	uRightWink: WebGLUniformLocation | null;
 	uTime: WebGLUniformLocation | null;
 }
@@ -446,10 +453,13 @@ class SharedWebGLPlushEngine {
 			uHeadRoll: gl.getUniformLocation(program, "uHeadRoll"),
 			uSquashY: gl.getUniformLocation(program, "uSquashY"),
 			uWideX: gl.getUniformLocation(program, "uWideX"),
+			uBodyScale: gl.getUniformLocation(program, "uBodyScale"),
+			uBodyOffset: gl.getUniformLocation(program, "uBodyOffset"),
 			uLid: gl.getUniformLocation(program, "uLid"),
 			uBend: gl.getUniformLocation(program, "uBend"),
 			uCut: gl.getUniformLocation(program, "uCut"),
 			uEyeScale: gl.getUniformLocation(program, "uEyeScale"),
+			uEyeStretchY: gl.getUniformLocation(program, "uEyeStretchY"),
 			uRightWink: gl.getUniformLocation(program, "uRightWink"),
 			uTime: gl.getUniformLocation(program, "uTime"),
 		};
@@ -515,29 +525,92 @@ class SharedWebGLPlushEngine {
 		const [cr, cg, cb] = parseHexToRgb(params.color);
 		const [er, eg, eb] = parseHexToRgb(params.eyeColor);
 		const exprPreset = EXPRESSION_PRESETS[params.expression];
-		const isSleep = params.stateType === "sleep";
-		const isWink = params.stateType === "wink" || (exprPreset.rightWink ?? 0) > 0.5;
-		const isWide = params.stateType === "wide";
-		const isThinking = params.stateType === "thinking";
+		const st = params.stateType;
+		const isSleep = st === "sleep";
+		const isWink = st === "wink" || (exprPreset.rightWink ?? 0) > 0.5;
+		const isWide = st === "wide";
+		const isThinking = st === "thinking";
+		const isAlert = st === "alert";
+		const isNotify = st === "notify";
+		const isEgg = st === "egg";
+		const isHex = st === "hexagon";
+		const isPlay = st === "play";
+		const isOrbit = st === "orbit";
+		const isBurst = st === "burst";
+		const isComet = st === "comet";
+		const isSwirl = st === "swirl";
 
+		// 毛绒态各状态独立造型策略：保留绒球物理感，同时拉大轮廓/比例/眼神区分度
+		const effectiveShape: AvatarShape = isEgg
+			? "pebble"
+			: isHex
+				? "hexagon"
+				: isPlay || isOrbit
+					? "triangle"
+					: isBurst || isComet
+						? "circle"
+						: params.shape;
 		const headTiltX = clamp(params.state.headYaw / 24, -1, 1);
 		const headTiltY = -clamp(params.state.headPitch / 16, -1, 1);
-		const eyeOffX = clamp(params.state.eyeYaw / 24, -1, 1) + (isThinking ? Math.sin(params.animTime * 1.4) * 0.3 : 0);
-		const eyeOffY = -clamp(params.state.eyePitch / 16, -1, 1) + (isThinking ? 0.25 : 0);
-		const rollRad = ((params.state.headRoll + (exprPreset.tiltBias ?? 0)) * Math.PI) / 180;
 
-		gl.uniform1i(uniforms.uShape, SHAPE_INDEX[params.shape] ?? 2);
+		const peekX = isEgg || isHex ? 0.34 : isNotify ? 0.52 : 0;
+		const peekY = isEgg || isHex ? 0.32 : isNotify ? 0.45 : isThinking ? 0.36 : 0;
+		const eyeOffX = clamp(params.state.eyeYaw / 24, -1, 1) + peekX + (isThinking ? Math.sin(params.animTime * 1.8) * 0.35 : 0);
+		const eyeOffY = -clamp(params.state.eyePitch / 16, -1, 1) + peekY;
+
+		const stateRollDeg = isEgg
+			? Math.sin(params.animTime * 2.2) * 7.5
+			: isHex
+				? Math.sin(params.animTime * 1.6) * 5.5
+				: isAlert
+					? Math.sin(params.animTime * 11) * 7.5 - 6
+					: isOrbit
+						? 180 + Math.sin(params.animTime * 1.5) * 10
+						: isWink
+							? -6
+							: 0;
+		const rollRad = ((params.state.headRoll + (exprPreset.tiltBias ?? 0) + stateRollDeg) * Math.PI) / 180;
+
+		const bodyScale = isBurst
+			? 0.34 + Math.sin(params.animTime * 6.5) * 0.04
+			: isComet
+				? 0.32
+				: isSleep
+					? 0.72
+					: isThinking
+						? 0.76
+						: isOrbit
+							? 0.72
+							: isAlert
+								? 0.82
+								: isSwirl
+									? 0.84
+									: 1.0;
+
+		const bodyOffX = isAlert ? -0.1 : isSleep ? -0.06 : isComet ? -0.08 : 0;
+		const bodyOffY = isThinking ? -0.18 : isSleep ? -0.14 : isAlert ? -0.06 : isComet ? -0.04 : 0;
+
+		const squashY = params.state.squashY + (isSleep ? -0.14 + Math.sin(params.animTime * 1.6) * 0.035 : isEgg ? 0.14 : isWide ? -0.1 : 0);
+		const wideX = isWide ? 1.24 : isEgg ? 0.82 : isSleep ? 1.12 : 1.0;
+		const hideEyes = isBurst || isComet || isOrbit;
+		const eyeScale = hideEyes ? 0.0 : (exprPreset.eyeScale ?? 1.0) * (isWide ? 1.28 : isNotify || isAlert ? 1.16 : 1.0);
+		const eyeStretchY = isWide ? 1.52 : isAlert ? 1.2 : 1.0;
+
+		gl.uniform1i(uniforms.uShape, SHAPE_INDEX[effectiveShape] ?? 2);
 		gl.uniform3f(uniforms.uColor, cr, cg, cb);
 		gl.uniform3f(uniforms.uEyeColor, er, eg, eb);
 		gl.uniform2f(uniforms.uHeadTilt, headTiltX, headTiltY);
 		gl.uniform2f(uniforms.uEyeOffset, eyeOffX, eyeOffY);
 		gl.uniform1f(uniforms.uHeadRoll, -rollRad);
-		gl.uniform1f(uniforms.uSquashY, params.state.squashY + (isSleep ? Math.sin(params.animTime * 1.6) * 0.02 : 0));
-		gl.uniform1f(uniforms.uWideX, isWide ? 1.15 : 1.0);
+		gl.uniform1f(uniforms.uSquashY, squashY);
+		gl.uniform1f(uniforms.uWideX, wideX);
+		gl.uniform1f(uniforms.uBodyScale, bodyScale);
+		gl.uniform2f(uniforms.uBodyOffset, bodyOffX, bodyOffY);
 		gl.uniform1f(uniforms.uLid, isSleep ? 0.1 : clamp(params.state.lid, 0, 1));
 		gl.uniform1f(uniforms.uBend, clamp(params.state.bend, 0, 1));
-		gl.uniform1f(uniforms.uCut, clamp(params.state.cut, 0, 1));
-		gl.uniform1f(uniforms.uEyeScale, exprPreset.eyeScale ?? 1.0);
+		gl.uniform1f(uniforms.uCut, isAlert ? Math.max(clamp(params.state.cut, 0, 1), 0.35) : clamp(params.state.cut, 0, 1));
+		gl.uniform1f(uniforms.uEyeScale, eyeScale);
+		gl.uniform1f(uniforms.uEyeStretchY, eyeStretchY);
 		gl.uniform1f(uniforms.uRightWink, isWink ? 1.0 : 0.0);
 		gl.uniform1f(uniforms.uTime, params.animTime);
 

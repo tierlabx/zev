@@ -17,6 +17,7 @@ interface DeptSelectProps {
 	includeRootOption?: boolean;
 	rootLabel?: string;
 	placeholder?: string;
+	fallbackLabel?: string;
 	disabled?: boolean;
 }
 
@@ -31,16 +32,36 @@ export function DeptSelect({
 	includeRootOption = false,
 	rootLabel,
 	placeholder,
+	fallbackLabel,
 	disabled = false,
 }: DeptSelectProps) {
 	const { t } = useI18n();
 	const flattened = useMemo(() => flattenTreeWithLevel(depts), [depts]);
-	const selectValue = value > 0 ? String(value) : includeRootOption ? "0" : "";
+	const selectValue = value > 0 ? String(value) : includeRootOption ? "0" : undefined;
+	const selectedDept = useMemo(
+		() => (selectValue ? flattened.find((d) => String(d.ID) === selectValue) : undefined),
+		[flattened, selectValue],
+	);
+
+	const displayLabel =
+		selectValue === "0" && includeRootOption
+			? (rootLabel ?? t("dept.topLevelDept"))
+			: (selectedDept?.name ?? (value > 0 ? fallbackLabel : undefined));
 
 	return (
-		<Select value={selectValue} onValueChange={(val) => onChange(Number(val))} disabled={disabled}>
+		<Select
+			value={selectValue}
+			onValueChange={(val) => {
+				if (!val) return;
+				const parsed = Number(val);
+				if (!Number.isNaN(parsed)) {
+					onChange(parsed);
+				}
+			}}
+			disabled={disabled}
+		>
 			<SelectTrigger>
-				<SelectValue placeholder={placeholder ?? t("dept.selectDeptPlaceholder")} />
+				<SelectValue placeholder={placeholder ?? t("dept.selectDeptPlaceholder")}>{displayLabel}</SelectValue>
 			</SelectTrigger>
 			<SelectContent>
 				{includeRootOption && <SelectItem value="0">{rootLabel ?? t("dept.topLevelDept")}</SelectItem>}

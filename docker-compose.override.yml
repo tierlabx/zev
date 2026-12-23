@@ -48,27 +48,17 @@ services:
     stdin_open: true
     restart: "no"
 
-  # Storybook 10 组件独立预览台（仅 dev 模式启用）
+  # Storybook 10 组件独立预览台（静态打包 + nginx，无热更新轮询开销）
   storybook:
-    image: zev-web:dev
+    image: zev-storybook:static
     build:
       context: ./zev-web
-      target: dev
+      target: storybook
       args:
         DOCKER_MIRROR: ${DOCKER_MIRROR:-}
         NPM_REGISTRY: ${NPM_REGISTRY:-}
-    command: ["pnpm", "-F", "admin", "exec", "storybook", "dev", "-p", "6006", "--host", "0.0.0.0", "--ci", "--disable-telemetry"]
     ports:
       - "${STORYBOOK_PORT:-6006}:6006"
-    environment:
-      CHOKIDAR_USEPOLLING: "true"
-      STORYBOOK_DISABLE_TELEMETRY: "1"
-      CI: "true"
-    volumes:
-      - ./zev-web:/app
-      - /app/node_modules
-      - /app/apps/admin/node_modules
-      - /app/packages/ui/node_modules
     restart: "no"
     networks:
       - zev-net

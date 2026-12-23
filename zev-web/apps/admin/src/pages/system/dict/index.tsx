@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
 import { Input } from "@zev/ui/components/input";
-import { Edit, Plus, Trash2 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { cn } from "@zev/ui/lib/utils";
+import { BookOpen, Edit, Plus, Search, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import {
@@ -29,18 +31,16 @@ export default function DictManagement() {
 
 	const [searchKeyword, setSearchKeyword] = useState("");
 	const [debouncedKeyword] = useDebounce(searchKeyword, 300);
+	const [dataSearch, setDataSearch] = useState("");
 
-	// Selection state
 	const [selectedDictType, setSelectedDictType] = useState<DictType | null>(null);
 
-	// Dialog states
 	const [isTypeDialogOpen, setIsTypeDialogOpen] = useState(false);
 	const [editingDictType, setEditingDictType] = useState<DictType | null>(null);
 
 	const [isDataDialogOpen, setIsDataDialogOpen] = useState(false);
 	const [editingDictData, setEditingDictData] = useState<DictData | null>(null);
 
-	// Queries
 	const { data: typeData, isLoading: isTypeLoading } = useQuery({
 		queryKey: ["dictTypes", debouncedKeyword],
 		queryFn: () => getDictTypeList({ page: 1, pageSize: 1000, keyword: debouncedKeyword }),
@@ -51,15 +51,27 @@ export default function DictManagement() {
 		queryFn: () => getDictDataList({ page: 1, pageSize: 1000 }),
 	});
 
-	// Mutations
+	const dictTypes = useMemo(() => typeData?.list || [], [typeData]);
+
+	// 默认自动选中第一个字典类型，避免右侧长时间空白
+	useEffect(() => {
+		if (dictTypes.length === 0) {
+			setSelectedDictType(null);
+			return;
+		}
+		setSelectedDictType((prev) => {
+			if (prev && dictTypes.some((item) => item.ID === prev.ID)) {
+				return dictTypes.find((item) => item.ID === prev.ID) ?? prev;
+			}
+			return dictTypes[0];
+		});
+	}, [dictTypes]);
+
 	const deleteTypeMutation = useMutation({
 		mutationFn: deleteDictType,
 		onSuccess: () => {
 			toast.success(t("dict.deleteTypeSuccess"));
 			queryClient.invalidateQueries({ queryKey: ["dictTypes"] });
-			if (selectedDictType) {
-				setSelectedDictType(null);
-			}
 		},
 		onError: (error: Error) => {
 			toast.error(error.message || t("dict.deleteTypeFailed"));
@@ -77,7 +89,6 @@ export default function DictManagement() {
 		},
 	});
 
-	// Handlers for Type
 	const handleAddType = useCallback(() => {
 		setEditingDictType(null);
 		setIsTypeDialogOpen(true);
@@ -99,7 +110,6 @@ export default function DictManagement() {
 		[deleteTypeMutation, confirm, t],
 	);
 
-	// Handlers for Data
 	const handleAddData = useCallback(() => {
 		if (!selectedDictType) {
 			toast.error(t("dict.selectTypeFirst"));
@@ -123,54 +133,95 @@ export default function DictManagement() {
 		[deleteDataMutation, confirm, t],
 	);
 
-	const dictTypes = typeData?.list || [];
-	// Filter dict data by selected dict type
+	const dictDataCountMap = useMemo(() => {
+		const map = new Map<string, number>();
+		for (const item of dataData?.list ?? []) {
+			map.set(item.dict_type, (map.get(item.dict_type) ?? 0) + 1);
+		}
+		return map;
+	}, [dataData]);
+
 	const dictDataList = useMemo(() => {
 		if (!selectedDictType || !dataData?.list) return [];
-		return dataData.list.filter((d) => d.dict_type === selectedDictType.type);
-	}, [selectedDictType, dataData]);
+		const kw = dataSearch.trim().toLowerCase();
+		return dataData.list.filter((d) => {
+			if (d.dict_type !== selectedDictType.type) return false;
+			if (!kw) return true;
+			return d.label.toLowerCase().includes(kw) || d.value.toLowerCase().includes(kw);
+		});
+	}, [selectedDictType, dataData, dataSearch]);
 
-	// Columns
 	const typeColumns = useMemo<ColumnDef<DictType>[]>(
 		() => [
 			{
 				accessorKey: "name",
 				header: t("dict.name"),
+				size: 160,
+				cell: ({ row }) => {
+					const isSelected = selectedDictType?.ID === row.original.ID;
+					const count = dictDataCountMap.get(row.original.type) ?? 0;
+					return (
+						<div className="flex items-center gap-2 min-w-0">
+							<span
+								className={cn(
+									"h-2 w-2 rounded-full shrink-0 transition-colors",
+									isSelected ? "bg-primary" : "bg-border",
+								)}
+							/>
+							<span className={cn("truncate", isSelected ? "font-semibold text-foreground" : "font-medium")}>
+								{row.original.name}
+							</span>
+							<span className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground shrink-0">
+								{count}
+							</span>
+						</div>
+					);
+				},
 			},
 			{
 				accessorKey: "type",
 				header: t("dict.type"),
+				size: 150,
+				cell: ({ row }) => (
+					<Badge variant="outline" className="font-mono text-[11px] font-normal max-w-full truncate">
+						{row.original.type}
+					</Badge>
+				),
 			},
 			{
 				id: "actions",
 				header: () => <div className="text-right">{t("common.actions")}</div>,
+				size: 96,
+				meta: { fixed: "right" },
 				cell: ({ row }) => (
-					<div className="flex justify-end space-x-2">
+					<div className="flex justify-end space-x-1.5">
 						{hasPermission("system:dict:update") && (
 							<Button
 								variant="outline"
 								size="icon"
+								className="h-7 w-7"
 								onClick={(e) => handleEditType(e, row.original)}
 								title={t("common.edit")}
 							>
-								<Edit className="h-4 w-4" />
+								<Edit className="h-3.5 w-3.5" />
 							</Button>
 						)}
 						{hasPermission("system:dict:delete") && (
 							<Button
 								variant="destructive"
 								size="icon"
+								className="h-7 w-7"
 								onClick={(e) => handleDeleteType(e, row.original.ID)}
 								title={t("common.delete")}
 							>
-								<Trash2 className="h-4 w-4" />
+								<Trash2 className="h-3.5 w-3.5" />
 							</Button>
 						)}
 					</div>
 				),
 			},
 		],
-		[handleEditType, handleDeleteType, hasPermission, t],
+		[handleEditType, handleDeleteType, hasPermission, selectedDictType, dictDataCountMap, t],
 	);
 
 	const dataColumns = useMemo<ColumnDef<DictData>[]>(
@@ -178,31 +229,44 @@ export default function DictManagement() {
 			{
 				accessorKey: "label",
 				header: t("dict.label"),
+				cell: ({ row }) => <span className="font-medium text-foreground">{row.original.label}</span>,
 			},
 			{
 				accessorKey: "value",
 				header: t("dict.value"),
+				cell: ({ row }) => (
+					<code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+						{row.original.value}
+					</code>
+				),
 			},
 			{
 				accessorKey: "sort",
 				header: t("common.sort"),
+				size: 80,
+				cell: ({ row }) => <span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>,
 			},
 			{
 				accessorKey: "status",
 				header: t("common.status"),
-				cell: ({ row }) => (
-					<span
-						className={
-							row.original.status === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
-						}
-					>
-						{row.original.status === 0 ? t("common.normal") : t("common.stopped")}
-					</span>
-				),
+				size: 100,
+				cell: ({ row }) =>
+					row.original.status === 1 ? (
+						<Badge variant="destructive">{t("common.stopped")}</Badge>
+					) : (
+						<Badge
+							variant="default"
+							className="bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400 border-emerald-500/20 shadow-none"
+						>
+							{t("common.normal")}
+						</Badge>
+					),
 			},
 			{
 				id: "actions",
 				header: () => <div className="text-right">{t("common.actions")}</div>,
+				size: 104,
+				meta: { fixed: "right" },
 				cell: ({ row }) => (
 					<div className="flex justify-end space-x-2">
 						{hasPermission("system:dict:update") && (
@@ -233,70 +297,89 @@ export default function DictManagement() {
 	);
 
 	return (
-		<div className="flex flex-col h-full space-y-4">
-			<div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full">
-				{/* Left Panel: Dict Types */}
-				<div className="col-span-1 flex flex-col gap-3 min-h-0">
-					<div className="flex items-center justify-between shrink-0">
-						<h2 className="text-base font-semibold">{t("dict.typeTitle")}</h2>
-						{hasPermission("system:dict:create") && (
-							<Button onClick={handleAddType} size="sm" className="h-8">
-								<Plus className="mr-1.5 h-3.5 w-3.5" />
-								{t("dict.addType")}
-							</Button>
-						)}
-					</div>
-					<div className="flex-1 min-h-0">
-						<ZevTable
-							columns={typeColumns}
-							data={dictTypes}
-							isLoading={isTypeLoading}
-							containerHeight="calc(100vh - 260px)"
-							onRowClick={(row) => setSelectedDictType(row)}
-							pagination={false}
-							showToolbar={false}
-							toolbarLeft={
-								<Input
-									placeholder={t("dict.searchTypePlaceholder")}
-									className="h-8 w-full"
-									value={searchKeyword}
-									onChange={(e) => setSearchKeyword(e.target.value)}
-								/>
-							}
-						/>
-					</div>
+		<div className="flex-1 flex flex-col min-h-0">
+			<div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
+				{/* 左侧：字典类型（一体化白色卡片壳） */}
+				<div className="lg:col-span-5 flex flex-col min-h-0">
+					<ZevTable
+						columns={typeColumns}
+						data={dictTypes}
+						isLoading={isTypeLoading}
+						className="flex-1 min-h-0"
+						onRowClick={(row) => {
+							setSelectedDictType(row);
+							setDataSearch("");
+						}}
+						pagination={false}
+						showToolbar={false}
+						toolbarLeft={
+							<div className="flex items-center gap-2 min-w-0 flex-1">
+								<div className="relative flex-1 max-w-[220px]">
+									<Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+									<Input
+										placeholder={t("dict.searchTypePlaceholder")}
+										className="h-8 pl-8 text-xs"
+										value={searchKeyword}
+										onChange={(e) => setSearchKeyword(e.target.value)}
+									/>
+								</div>
+							</div>
+						}
+						toolbarRight={
+							hasPermission("system:dict:create") ? (
+								<Button onClick={handleAddType} size="sm" className="h-8">
+									<Plus className="mr-1.5 h-3.5 w-3.5" />
+									{t("dict.addType")}
+								</Button>
+							) : null
+						}
+					/>
 				</div>
 
-				{/* Right Panel: Dict Data */}
-				<div className="col-span-1 md:col-span-2 flex flex-col gap-3 min-h-0">
-					<div className="flex items-center justify-between shrink-0">
-						<h2 className="text-base font-semibold">
-							{t("dict.dataTitle")}{" "}
-							{selectedDictType && <span className="text-primary text-sm ml-2">({selectedDictType.name})</span>}
-						</h2>
-						{hasPermission("system:dict:create") && (
-							<Button onClick={handleAddData} size="sm" className="h-8" disabled={!selectedDictType}>
-								<Plus className="mr-1.5 h-3.5 w-3.5" />
-								{t("dict.addData")}
-							</Button>
-						)}
-					</div>
-					<div className="flex-1 min-h-0">
-						{selectedDictType ? (
-							<ZevTable
-								columns={dataColumns}
-								data={dictDataList}
-								isLoading={isDataLoading}
-								containerHeight="calc(100vh - 260px)"
-								pagination={false}
-								showToolbar={false}
-							/>
-						) : (
-							<div className="h-[calc(100vh-260px)] flex items-center justify-center rounded-md border border-dashed border-border bg-card/50 text-muted-foreground">
-								{t("dict.selectTypePrompt")}
+				{/* 右侧：字典数据（一体化白色卡片壳） */}
+				<div className="lg:col-span-7 flex flex-col min-h-0">
+					<ZevTable
+						columns={dataColumns}
+						data={dictDataList}
+						isLoading={isDataLoading}
+						className="flex-1 min-h-0"
+						pagination={false}
+						showToolbar={false}
+						toolbarLeft={
+							<div className="flex flex-wrap items-center gap-2.5 min-w-0">
+								<div className="flex items-center gap-2 min-w-0">
+									<BookOpen className="h-4 w-4 text-muted-foreground shrink-0" />
+									<span className="text-sm font-semibold text-foreground truncate">
+										{selectedDictType ? selectedDictType.name : t("dict.dataTitle")}
+									</span>
+									{selectedDictType ? (
+										<Badge variant="secondary" className="font-mono text-[11px] font-normal">
+											{selectedDictType.type}
+										</Badge>
+									) : null}
+								</div>
+								{selectedDictType ? (
+									<div className="relative w-44">
+										<Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+										<Input
+											placeholder={t("dict.searchDataPlaceholder")}
+											className="h-8 pl-8 text-xs"
+											value={dataSearch}
+											onChange={(e) => setDataSearch(e.target.value)}
+										/>
+									</div>
+								) : null}
 							</div>
-						)}
-					</div>
+						}
+						toolbarRight={
+							hasPermission("system:dict:create") ? (
+								<Button onClick={handleAddData} size="sm" className="h-8" disabled={!selectedDictType}>
+									<Plus className="mr-1.5 h-3.5 w-3.5" />
+									{t("dict.addData")}
+								</Button>
+							) : null
+						}
+					/>
 				</div>
 			</div>
 

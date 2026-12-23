@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"zev-go/pkg/jwtx"
+	"zev-go/pkg/presence"
 	"zev-go/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -34,6 +35,7 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
+		presence.Touch(claims.UserID)
 		c.Set("userID", claims.UserID)
 		c.Set("roleID", claims.RoleID)
 		c.Set("username", claims.Subject)

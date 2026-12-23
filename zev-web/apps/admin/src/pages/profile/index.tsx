@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BotAvatar, type BotAvatarHandle, pickRandomPreset } from "@zev/bot-avatar";
 import { Button } from "@zev/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zev/ui/components/card";
@@ -19,7 +19,9 @@ import {
 	User as UserIcon,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { toast } from "sonner";
 import { getUserInfoApi } from "@/api/system/auth";
+import { updateProfile } from "@/api/system/user";
 import { AvatarStudioDialog } from "@/components/avatar-studio";
 import { useI18n } from "@/i18n";
 import { useUserStore } from "@/store";
@@ -31,6 +33,7 @@ type ProfileTab = "basic" | "password";
 
 export default function Profile() {
 	const { t } = useI18n();
+	const queryClient = useQueryClient();
 	const storeUserInfo = useUserStore((state) => state.userInfo);
 	const setUserInfo = useUserStore((state) => state.setUserInfo);
 	const [activeTab, setActiveTab] = useState<ProfileTab>("basic");
@@ -58,6 +61,30 @@ export default function Profile() {
 	}, [fetchedUserInfo, setUserInfo]);
 
 	const userInfo = fetchedUserInfo ?? storeUserInfo;
+
+	const saveAvatarMutation = useMutation({
+		mutationFn: (avatarUri: string) =>
+			updateProfile({
+				nickname: (userInfo?.nickname || userInfo?.username || "").trim(),
+				email: (userInfo?.email || "").trim(),
+				avatar: avatarUri,
+			}),
+		onSuccess: (updatedUser) => {
+			queryClient.setQueryData(["userInfo"], updatedUser);
+			setUserInfo(updatedUser);
+			setAvatarPreview(updatedUser.avatar || "");
+			toast.success(t("profile.updateProfileSuccess"));
+		},
+		onError: (error: Error) => {
+			setAvatarPreview(userInfo?.avatar || "");
+			toast.error(error.message || t("profile.updateProfileFailed"));
+		},
+	});
+
+	const handleApplyAvatar = (uri: string) => {
+		setAvatarPreview(uri);
+		saveAvatarMutation.mutate(uri);
+	};
 
 	if (isLoading && !userInfo) {
 		return (
@@ -180,9 +207,10 @@ export default function Profile() {
 								className="h-8 w-8 shrink-0"
 								title={t("login.rerollAvatar")}
 								aria-label={t("login.rerollAvatar")}
+								disabled={saveAvatarMutation.isPending}
 								onClick={() => {
 									const next = pickRandomPreset(displayAvatar || undefined);
-									setAvatarPreview(next.uri);
+									handleApplyAvatar(next.uri);
 								}}
 							>
 								<Dices className="h-3.5 w-3.5" />
@@ -278,8 +306,7 @@ export default function Profile() {
 				onOpenChange={setStudioOpen}
 				value={displayAvatar || ""}
 				onConfirm={(uri) => {
-					setAvatarPreview(uri);
-					setActiveTab("basic");
+					handleApplyAvatar(uri);
 				}}
 			/>
 		</div>

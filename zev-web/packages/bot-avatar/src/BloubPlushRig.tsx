@@ -75,11 +75,19 @@ export function BloubPlushRig({
 		);
 	}
 
-	const hasOverlay = stateType !== "idle" && stateType !== "wide" && stateType !== "wink";
+	const isExclaim = stateType === "exclaim";
+	const hasOverlay =
+		stateType !== "idle" &&
+		stateType !== "wide" &&
+		stateType !== "wink" &&
+		stateType !== "egg" &&
+		stateType !== "hexagon";
 
 	return (
 		<div className="relative h-full w-full select-none">
-			<canvas ref={canvasRef} role="img" aria-label={alt} className="block h-full w-full select-none" />
+			{!isExclaim ? (
+				<canvas ref={canvasRef} role="img" aria-label={alt} className="block h-full w-full select-none" />
+			) : null}
 			{hasOverlay ? (
 				<svg
 					viewBox="0 0 120 120"
@@ -87,7 +95,7 @@ export function BloubPlushRig({
 					aria-hidden="true"
 					className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
 				>
-					<AvatarStateOverlay stateType={stateType} color={color} animTime={animTime} uid={uid} />
+					<AvatarStateOverlay stateType={stateType} color={color} animTime={animTime} uid={uid} material="plush" />
 				</svg>
 			) : null}
 		</div>

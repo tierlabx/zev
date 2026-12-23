@@ -26,7 +26,7 @@ export type AvatarShape =
 	| "scallop"
 	| "octopus";
 
-/** 11 种状态动效 */
+/** 15 种状态动效 */
 export type AvatarState =
 	| "idle"
 	| "thinking"
@@ -34,11 +34,15 @@ export type AvatarState =
 	| "wide"
 	| "alert"
 	| "notify"
+	| "exclaim"
 	| "sleep"
+	| "egg"
+	| "hexagon"
+	| "play"
 	| "orbit"
-	| "swirl"
 	| "burst"
-	| "comet";
+	| "comet"
+	| "swirl";
 
 /** 切换形状/材质/状态时的柔和过渡风格 */
 export type AvatarTransition = "flip" | "morph" | "pop";

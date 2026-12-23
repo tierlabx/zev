@@ -5,6 +5,7 @@ export interface UserListParams {
 	pageSize: number;
 	keyword?: string;
 	deptId?: number;
+	roleId?: number;
 	status?: number;
 }
 

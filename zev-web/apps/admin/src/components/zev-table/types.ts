@@ -23,6 +23,10 @@ export interface ZevTableProps<TData, TValue> {
 	// 行选择相关
 	enableRowSelection?: boolean;
 	onSelectionChange?: (selectedRows: TData[]) => void;
+	/** 批量操作悬浮卡展示的实体名（例如「用户」「角色」） */
+	bulkEntityName?: string;
+	/** 勾选行后在底部悬浮批量操作卡中渲染的操作按钮 */
+	renderBulkActions?: (context: { selectedRows: TData[]; clearSelection: () => void }) => ReactNode;
 
 	// 工具栏插槽（与内置视图列显隐按钮合并为同一行）
 	toolbarLeft?: ReactNode;

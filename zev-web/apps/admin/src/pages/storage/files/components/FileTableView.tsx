@@ -275,7 +275,7 @@ export function FileTableView({
 
 	return (
 		<ZevTable
-			className="flex-1 min-h-0"
+			className="flex-1 min-h-0 border-0 rounded-none shadow-none"
 			columns={columns}
 			data={files}
 			isLoading={isLoading}

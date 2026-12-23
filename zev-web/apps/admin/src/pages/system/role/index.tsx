@@ -9,9 +9,9 @@ import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import { deleteRole, getRoleList, type Role } from "@/api/system/role";
 import { Auth } from "@/components/auth";
+import { DangerConfirmDialog } from "@/components/danger-confirm-dialog";
 import { ZevTable } from "@/components/zev-table";
 import { Checkbox } from "@/components/zev-table/checkbox";
-import { useConfirm } from "@/hooks/use-confirm";
 import { useI18n } from "@/i18n";
 import { getDataScopeMeta } from "@/utils/data-scope";
 import { AssignDataScopeDialog } from "./components/AssignDataScopeDialog";
@@ -26,10 +26,9 @@ export default function RoleManagement() {
 	const [searchKeyword, setSearchKeyword] = useState("");
 	const [debouncedKeyword] = useDebounce(searchKeyword, 300);
 
-	const { confirm, ConfirmDialog } = useConfirm();
-
 	const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
 	const [editingRole, setEditingRole] = useState<Role | null>(null);
+	const [deletingRole, setDeletingRole] = useState<Role | null>(null);
 
 	const [isMenuDialogOpen, setIsMenuDialogOpen] = useState(false);
 	const [assigningRoleId, setAssigningRoleId] = useState<number | null>(null);
@@ -46,6 +45,7 @@ export default function RoleManagement() {
 		mutationFn: deleteRole,
 		onSuccess: () => {
 			toast.success(t("role.deleteSuccess"));
+			setDeletingRole(null);
 			queryClient.invalidateQueries({ queryKey: ["roles"] });
 		},
 		onError: (error: Error) => {
@@ -63,14 +63,9 @@ export default function RoleManagement() {
 		setIsRoleDialogOpen(true);
 	}, []);
 
-	const handleDelete = useCallback(
-		(id: number) => {
-			confirm(t("role.deleteConfirm"), () => {
-				deleteMutation.mutate(id);
-			});
-		},
-		[deleteMutation, confirm, t],
-	);
+	const handleDelete = useCallback((role: Role) => {
+		setDeletingRole(role);
+	}, []);
 
 	const handleAssignMenu = useCallback((id: number) => {
 		setAssigningRoleId(id);
@@ -191,7 +186,7 @@ export default function RoleManagement() {
 									variant="destructive"
 									size="icon"
 									disabled={isSuper}
-									onClick={() => handleDelete(row.original.ID)}
+									onClick={() => handleDelete(row.original)}
 									title={t("common.delete")}
 								>
 									<Trash2 className="h-4 w-4" />
@@ -266,7 +261,36 @@ export default function RoleManagement() {
 				}}
 			/>
 
-			<ConfirmDialog />
+			<DangerConfirmDialog
+				open={Boolean(deletingRole)}
+				onOpenChange={(open) => {
+					if (!open) setDeletingRole(null);
+				}}
+				title={t("role.deleteTitle")}
+				description={
+					deletingRole ? (
+						<>
+							<p>
+								{t("role.deleteQuestionPrefix")}{" "}
+								<span className="font-semibold text-foreground">{deletingRole.name}</span>{" "}
+								{t("role.deleteQuestionSuffix")}
+							</p>
+							<p>
+								{t("role.deleteDetailPrefix")}{" "}
+								<span className="font-semibold text-foreground uppercase">{deletingRole.code}</span>{" "}
+								{t("role.deleteDetailSuffix")}
+							</p>
+						</>
+					) : null
+				}
+				confirmLabel={t("role.name")}
+				confirmValue={deletingRole?.name ?? ""}
+				confirmPlaceholder={t("role.deleteInputPlaceholder")}
+				isPending={deleteMutation.isPending}
+				onConfirm={() => {
+					if (deletingRole) deleteMutation.mutate(deletingRole.ID);
+				}}
+			/>
 		</div>
 	);
 }
