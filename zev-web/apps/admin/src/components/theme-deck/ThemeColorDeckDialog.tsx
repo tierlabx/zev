@@ -1,11 +1,11 @@
 import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/highlight";
 import { useShouldReduceMotion } from "@animate-ui/react/utils/motion";
 import { Button } from "@zev/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@zev/ui/components/dialog";
 import { cn } from "@zev/ui/lib/utils";
-import { Check, ChevronLeft, ChevronRight, Columns3, Rows3 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Columns3, Rows3, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useI18n } from "@/i18n";
 import {
 	type ColorThemePreset,
@@ -33,7 +33,20 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 	const resetThemeSettings = useThemeSettingsStore((state) => state.resetThemeSettings);
 
 	const [layout, setLayout] = useState<DeckLayout>("horizontal");
+	const [wasOpen, setWasOpen] = useState(open);
+	const [isDealing, setIsDealing] = useState(!reduce && open);
 	const wheelLockRef = useRef(0);
+
+	if (open !== wasOpen) {
+		setWasOpen(open);
+		setIsDealing(open && !reduce);
+	}
+
+	const switchLayout = (next: DeckLayout) => {
+		if (next === layout) return;
+		if (!reduce) setIsDealing(true);
+		setLayout(next);
+	};
 
 	const activeIndex = Math.max(
 		0,
@@ -61,8 +74,13 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 		return t("themeSettings.surfaceStyle.silk");
 	};
 
+	const closeDeck = useCallback(() => {
+		onOpenChange(false);
+	}, [onOpenChange]);
+
 	const stepBy = useCallback(
 		(delta: number) => {
+			setIsDealing(false);
 			const total = COLOR_PALETTE_CARDS.length;
 			const nextIndex = (activeIndex + delta + total) % total;
 			const nextCard = COLOR_PALETTE_CARDS[nextIndex];
@@ -73,7 +91,7 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 		[activeIndex, applyThemePack],
 	);
 
-	// 滚轮阻尼切换：无论横向扇形还是纵向滚动，均一次顺滑切一张
+	// 滚轮阻尼切换：无论横向扇形还是纵向画廊，均一次顺滑切一张
 	const handleWheel = useCallback(
 		(e: React.WheelEvent<HTMLDivElement>) => {
 			const now = Date.now();
@@ -86,10 +104,31 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 		[stepBy],
 	);
 
+	// 发牌阶段结束后清零延迟，保证滚轮/方向键/点击切卡零拖影
+	useEffect(() => {
+		if (!open || !isDealing) return;
+		const timer = window.setTimeout(() => setIsDealing(false), 780);
+		return () => window.clearTimeout(timer);
+	}, [open, isDealing, layout]);
+
+	// 锁定背景页面滚动，防止滚轮切卡时带动页面滚动
+	useEffect(() => {
+		if (!open) return;
+		const prevOverflow = document.body.style.overflow;
+		document.body.style.overflow = "hidden";
+		return () => {
+			document.body.style.overflow = prevOverflow;
+		};
+	}, [open]);
+
+	// 方向键切卡 + Esc 键收牌关闭
 	useEffect(() => {
 		if (!open) return;
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+			if (e.key === "Escape") {
+				e.preventDefault();
+				closeDeck();
+			} else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
 				e.preventDefault();
 				stepBy(1);
 			} else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
@@ -99,134 +138,301 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [open, stepBy]);
+	}, [open, stepBy, closeDeck]);
 
 	const selectCard = (id: ColorThemePreset) => {
+		setIsDealing(false);
 		applyThemePack(id);
 	};
 
-	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="zev-squircle flex max-h-[88vh] w-[calc(100vw-2rem)] sm:max-w-[920px] flex-col gap-4 overflow-hidden rounded-[22px] border border-[var(--color-line-strong)] bg-[var(--color-surface-raised)]/92 p-0 backdrop-blur-xl shadow-[var(--shadow-popover)]">
-				{/* 顶部标题与视图切换 */}
-				<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-6 pt-5 pb-4 pr-12 shrink-0">
-					<DialogHeader className="space-y-1 text-left">
-						<DialogTitle className="text-[16px] font-semibold tracking-[-0.015em] text-foreground">
-							{t("themeSettings.colorDeck.title")}
-						</DialogTitle>
-						<DialogDescription className="text-xs text-muted-foreground">
-							{t("themeSettings.colorDeck.description")}
-						</DialogDescription>
-					</DialogHeader>
+	if (typeof document === "undefined") return null;
 
-					<div className="inline-flex items-center rounded-[10px] border border-border bg-[var(--color-surface-inset)] p-0.5">
-						<Highlight hover controlledItems className="pointer-events-none inset-0 rounded-[8px] bg-card shadow-xs">
-							<HighlightItem value="horizontal">
-								<button
-									type="button"
-									onClick={() => setLayout("horizontal")}
-									className={cn(
-										"relative z-[1] inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors",
-										layout === "horizontal" ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-									)}
-								>
-									<Columns3 className="h-3.5 w-3.5" />
-									{t("themeSettings.colorDeck.horizontal")}
-								</button>
-							</HighlightItem>
-							<HighlightItem value="vertical">
-								<button
-									type="button"
-									onClick={() => setLayout("vertical")}
-									className={cn(
-										"relative z-[1] inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-xs font-medium transition-colors",
-										layout === "vertical" ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-									)}
-								>
-									<Rows3 className="h-3.5 w-3.5" />
-									{t("themeSettings.colorDeck.vertical")}
-								</button>
-							</HighlightItem>
-						</Highlight>
-					</div>
-				</div>
-
-				{/* 卡牌舞台区 */}
-				<div
+	return createPortal(
+		<AnimatePresence>
+			{open ? (
+				<motion.div
+					key="theme-deck-overlay"
+					role="dialog"
+					aria-modal="true"
+					aria-label={t("themeSettings.colorDeck.title")}
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					exit={{ opacity: 0 }}
+					transition={{ duration: reduce ? 0.1 : 0.22 }}
 					onWheel={handleWheel}
-					className="relative flex-1 min-h-[360px] select-none overflow-hidden px-6 py-4 flex items-center justify-center"
+					onClick={closeDeck}
+					className="fixed inset-0 z-[70] flex flex-col items-center justify-between overflow-hidden px-4 py-6 select-none sm:px-8 sm:py-8"
 				>
-					<AnimatePresence mode="wait" initial={false}>
-						{layout === "horizontal" ? (
-							<motion.div
-								key="deck-horizontal"
-								initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-								animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-								exit={reduce ? { opacity: 0 } : { opacity: 0, y: -16 }}
-								transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-								className="relative flex h-[320px] w-full items-center justify-center"
-							>
-								{COLOR_PALETTE_CARDS.map((card, index) => {
-									const total = COLOR_PALETTE_CARDS.length;
-									let offset = index - activeIndex;
-									if (offset > total / 2) offset -= total;
-									if (offset < -total / 2) offset += total;
-									const abs = Math.abs(offset);
-									const isActive = offset === 0;
-									const visible = abs <= 3;
+					{/* 轻量半透遮罩：让背后的真实页面配色变化清晰可见，点击空白处直接收牌关闭 */}
+					<div
+						aria-hidden="true"
+						className="pointer-events-none fixed inset-0 bg-black/26 backdrop-blur-[3px] dark:bg-black/48"
+					/>
 
-									return (
-										<motion.button
-											key={card.id}
-											type="button"
-											onClick={() => selectCard(card.id)}
-											initial={reduce ? { opacity: 1 } : { opacity: 0, y: 120, rotate: offset * 14, scale: 0.72 }}
-											animate={
-												reduce
-													? { opacity: visible ? 1 : 0, x: offset * 124, scale: isActive ? 1.04 : 0.88 }
-													: {
-															opacity: visible ? (isActive ? 1 : Math.max(0.45, 1 - abs * 0.2)) : 0,
-															x: offset * 118,
-															y: abs * abs * 8 + (isActive ? -8 : 10),
-															rotate: offset * 6.5,
-															scale: isActive ? 1.08 : Math.max(0.76, 0.94 - abs * 0.06),
-															zIndex: 20 - abs,
-														}
-											}
-											transition={{ type: "spring", stiffness: 280, damping: 26, mass: 0.85 }}
-											whileHover={!reduce && !isActive ? { y: abs * abs * 8 - 4 } : undefined}
-											style={{
-												pointerEvents: visible ? "auto" : "none",
-												backgroundColor: card.cardBg,
-												color: card.cardInk,
-											}}
-											className={cn(
-												"zev-squircle absolute flex h-[282px] w-[198px] cursor-pointer flex-col overflow-hidden rounded-[20px] border text-left shadow-[var(--shadow-panel)] outline-none focus-visible:shadow-[var(--shadow-focus)]",
-												isActive ? "border-primary ring-2 ring-primary/35" : "border-white/20",
-											)}
-										>
-											<ColorCardArt themeId={card.id} className="h-[196px] w-full shrink-0 object-cover" />
-											<div className="flex flex-1 flex-col justify-between px-3.5 py-2.5">
-												<div className="flex items-start justify-between gap-2">
-													<div className="min-w-0">
-														<span className="block font-mono text-[10px] opacity-65 tabular-nums">
-															{card.code} / 09
-														</span>
-														<span className="block truncate text-[13.5px] font-semibold leading-tight mt-0.5">
-															{isEn ? card.nameEn : card.nameZh}
+					{/* 顶部悬浮视图切换胶囊 */}
+					<motion.div
+						initial={reduce ? undefined : { opacity: 0, y: -18, scale: 0.96 }}
+						animate={reduce ? undefined : { opacity: 1, y: 0, scale: 1 }}
+						exit={reduce ? undefined : { opacity: 0, y: -14, scale: 0.96 }}
+						transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+						onClick={(e) => e.stopPropagation()}
+						className="relative z-30 inline-flex items-center gap-2 rounded-full border border-border/65 bg-[var(--color-surface-raised)]/82 px-2 py-1.5 shadow-[var(--shadow-popover)] backdrop-blur-xl"
+					>
+						<div className="inline-flex items-center rounded-full bg-[var(--color-surface-inset)]/80 p-0.5">
+							<Highlight hover controlledItems className="pointer-events-none inset-0 rounded-full bg-card shadow-xs">
+								<HighlightItem value="horizontal">
+									<button
+										type="button"
+										onClick={() => switchLayout("horizontal")}
+										className={cn(
+											"relative z-[1] inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
+											layout === "horizontal" ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+										)}
+									>
+										<Columns3 className="h-3.5 w-3.5" />
+										{t("themeSettings.colorDeck.horizontal")}
+									</button>
+								</HighlightItem>
+								<HighlightItem value="vertical">
+									<button
+										type="button"
+										onClick={() => switchLayout("vertical")}
+										className={cn(
+											"relative z-[1] inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
+											layout === "vertical" ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+										)}
+									>
+										<Rows3 className="h-3.5 w-3.5" />
+										{t("themeSettings.colorDeck.vertical")}
+									</button>
+								</HighlightItem>
+							</Highlight>
+						</div>
+
+						<span aria-hidden="true" className="h-4 w-px bg-border/70" />
+
+						<button
+							type="button"
+							onClick={closeDeck}
+							aria-label={t("themeSettings.colorDeck.done")}
+							className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+						>
+							<X className="h-3.5 w-3.5" />
+						</button>
+					</motion.div>
+
+					{/* 中央无弹窗发牌舞台：卡牌直接从屏幕下方发牌点一张张跳入 */}
+					<div className="relative z-20 flex w-full flex-1 items-center justify-center">
+						<AnimatePresence mode="wait">
+							{layout === "horizontal" ? (
+								<motion.div
+									key="deck-horizontal"
+									initial={{ opacity: 1 }}
+									animate={{ opacity: 1 }}
+									exit={{ opacity: 0 }}
+									transition={{ duration: 0.16 }}
+									className="relative flex h-[340px] w-full max-w-[1040px] items-center justify-center sm:h-[380px]"
+								>
+									{COLOR_PALETTE_CARDS.map((card, index) => {
+										const total = COLOR_PALETTE_CARDS.length;
+										let offset = index - activeIndex;
+										if (offset > total / 2) offset -= total;
+										if (offset < -total / 2) offset += total;
+										const abs = Math.abs(offset);
+										const isActive = offset === 0;
+										const visible = abs <= 3;
+										// 从左到右按扇面顺序逐张发牌（-3..+3 -> 0..6）
+										const dealOrder = Math.max(0, offset + 3);
+										const dealDelay = !reduce && isDealing && visible ? 0.03 + dealOrder * 0.068 : 0;
+
+										return (
+											<motion.button
+												key={card.id}
+												type="button"
+												onClick={(e) => {
+													e.stopPropagation();
+													selectCard(card.id);
+												}}
+												initial={
+													reduce
+														? { opacity: 0 }
+														: {
+																opacity: 0,
+																x: -140,
+																y: 440,
+																rotate: -24 + dealOrder * 2,
+																scale: 0.48,
+															}
+												}
+												animate={
+													reduce
+														? { opacity: visible ? 1 : 0, x: offset * 124, scale: isActive ? 1.04 : 0.88 }
+														: {
+																opacity: visible ? (isActive ? 1 : Math.max(0.55, 1 - abs * 0.16)) : 0,
+																x: offset * 126,
+																y: abs * abs * 9 + (isActive ? -12 : 10),
+																rotate: offset * 6.8,
+																scale: isActive ? 1.1 : Math.max(0.76, 0.94 - abs * 0.06),
+																zIndex: 20 - abs,
+															}
+												}
+												exit={
+													reduce
+														? { opacity: 0 }
+														: {
+																opacity: 0,
+																y: 280,
+																scale: 0.62,
+																rotate: offset * 10 - 8,
+																transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
+															}
+												}
+												transition={
+													isDealing
+														? { type: "spring", stiffness: 335, damping: 21, mass: 0.72, delay: dealDelay }
+														: { type: "spring", stiffness: 295, damping: 25, mass: 0.82, delay: 0 }
+												}
+												whileHover={!reduce && !isActive ? { y: abs * abs * 9 - 8 } : undefined}
+												style={{
+													pointerEvents: visible ? "auto" : "none",
+													backgroundColor: card.cardBg,
+													color: card.cardInk,
+												}}
+												className={cn(
+													"zev-squircle absolute flex h-[292px] w-[204px] cursor-pointer flex-col overflow-hidden rounded-[20px] border text-left shadow-[0_24px_56px_-18px_rgba(0,0,0,0.42)] outline-none focus-visible:shadow-[var(--shadow-focus)]",
+													isActive ? "border-primary ring-2 ring-primary/45" : "border-white/25",
+												)}
+											>
+												<ColorCardArt themeId={card.id} className="h-[202px] w-full shrink-0 object-cover" />
+												<div className="flex flex-1 flex-col justify-between px-3.5 py-2.5">
+													<div className="flex items-start justify-between gap-2">
+														<div className="min-w-0">
+															<span className="block font-mono text-[10px] opacity-65 tabular-nums">
+																{card.code} / 09
+															</span>
+															<span className="mt-0.5 block truncate text-[13.5px] font-semibold leading-tight">
+																{isEn ? card.nameEn : card.nameZh}
+															</span>
+														</div>
+														{isActive ? (
+															<span
+																className="flex size-5 shrink-0 items-center justify-center rounded-full"
+																style={{ backgroundColor: card.accent, color: card.cardBg }}
+															>
+																<Check className="h-3 w-3" strokeWidth={2.8} />
+															</span>
+														) : null}
+													</div>
+													<div className="flex items-center justify-between gap-1 pt-1">
+														<div className="flex items-center gap-1">
+															{card.swatches.map((hex) => (
+																<span
+																	key={hex}
+																	className="h-2.5 w-2.5 rounded-full border border-black/15"
+																	style={{ backgroundColor: hex }}
+																/>
+															))}
+														</div>
+														<span className="truncate rounded-[4px] bg-black/12 px-1.5 py-0.5 text-[9.5px] font-medium opacity-85">
+															{getRadiusLabel(THEME_PACK_PRESETS[card.id].radiusStyle)}
 														</span>
 													</div>
-													{isActive ? (
-														<span
-															className="flex size-5 shrink-0 items-center justify-center rounded-full"
-															style={{ backgroundColor: card.accent, color: card.cardBg }}
-														>
-															<Check className="h-3 w-3" strokeWidth={2.8} />
-														</span>
-													) : null}
 												</div>
-												<div className="flex items-center justify-between gap-1 pt-1">
-													<div className="flex items-center gap-1">
+											</motion.button>
+										);
+									})}
+
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										onClick={(e) => {
+											e.stopPropagation();
+											stepBy(-1);
+										}}
+										aria-label={t("themeSettings.colorDeck.prev")}
+										className="absolute left-1 top-1/2 z-30 h-10 w-10 -translate-y-1/2 cursor-pointer rounded-full border-border/65 bg-[var(--color-surface-raised)]/82 shadow-lg backdrop-blur-md hover:bg-[var(--color-surface-raised)] sm:left-4"
+									>
+										<ChevronLeft className="h-4 w-4" />
+									</Button>
+									<Button
+										type="button"
+										variant="outline"
+										size="icon"
+										onClick={(e) => {
+											e.stopPropagation();
+											stepBy(1);
+										}}
+										aria-label={t("themeSettings.colorDeck.next")}
+										className="absolute right-1 top-1/2 z-30 h-10 w-10 -translate-y-1/2 cursor-pointer rounded-full border-border/65 bg-[var(--color-surface-raised)]/82 shadow-lg backdrop-blur-md hover:bg-[var(--color-surface-raised)] sm:right-4"
+									>
+										<ChevronRight className="h-4 w-4" />
+									</Button>
+								</motion.div>
+							) : (
+								<motion.div
+									key="deck-vertical"
+									initial={{ opacity: 1 }}
+									animate={{ opacity: 1 }}
+									exit={{ opacity: 0 }}
+									transition={{ duration: 0.16 }}
+									className="grid max-h-[68vh] w-full max-w-[820px] grid-cols-1 gap-3 overflow-y-auto px-1 py-2 sm:grid-cols-3"
+								>
+									{COLOR_PALETTE_CARDS.map((card, index) => {
+										const isActive = card.id === colorTheme;
+										const col = index % 3;
+										return (
+											<motion.button
+												key={card.id}
+												type="button"
+												onClick={(e) => {
+													e.stopPropagation();
+													selectCard(card.id);
+												}}
+												initial={
+													reduce
+														? { opacity: 0 }
+														: {
+																opacity: 0,
+																x: (1 - col) * 90,
+																y: 360,
+																scale: 0.55,
+																rotate: -14 + index * 2.2,
+															}
+												}
+												animate={reduce ? { opacity: 1 } : { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
+												exit={
+													reduce
+														? { opacity: 0 }
+														: {
+																opacity: 0,
+																y: 220,
+																scale: 0.68,
+																transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] },
+															}
+												}
+												transition={{
+													type: "spring",
+													stiffness: 345,
+													damping: 22,
+													mass: 0.74,
+													delay: reduce ? 0 : 0.03 + index * 0.055,
+												}}
+												whileHover={!reduce ? { y: -4, scale: 1.02 } : undefined}
+												style={{ backgroundColor: card.cardBg, color: card.cardInk }}
+												className={cn(
+													"zev-squircle flex cursor-pointer items-center gap-3 overflow-hidden rounded-[16px] border p-2.5 text-left shadow-[0_18px_38px_-14px_rgba(0,0,0,0.38)] outline-none focus-visible:shadow-[var(--shadow-focus)]",
+													isActive ? "border-primary ring-2 ring-primary/45" : "border-white/20",
+												)}
+											>
+												<ColorCardArt themeId={card.id} className="h-16 w-14 shrink-0 rounded-[10px]" />
+												<div className="min-w-0 flex-1 space-y-1">
+													<div className="flex items-center justify-between gap-1">
+														<span className="truncate text-xs font-semibold">{isEn ? card.nameEn : card.nameZh}</span>
+														{isActive ? <Check className="h-3.5 w-3.5 shrink-0" style={{ color: card.accent }} /> : null}
+													</div>
+													<p className="truncate text-[10.5px] opacity-75">{isEn ? card.moodEn : card.moodZh}</p>
+													<div className="flex items-center gap-1 pt-0.5">
 														{card.swatches.map((hex) => (
 															<span
 																key={hex}
@@ -235,132 +441,68 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 															/>
 														))}
 													</div>
-													<span className="truncate rounded-[4px] bg-black/12 px-1.5 py-0.5 text-[9.5px] font-medium opacity-85">
-														{getRadiusLabel(THEME_PACK_PRESETS[card.id].radiusStyle)}
-													</span>
 												</div>
-											</div>
-										</motion.button>
-									);
-								})}
+											</motion.button>
+										);
+									})}
+								</motion.div>
+							)}
+						</AnimatePresence>
+					</div>
 
-								<Button
-									type="button"
-									variant="outline"
-									size="icon"
-									onClick={() => stepBy(-1)}
-									aria-label={t("themeSettings.colorDeck.prev")}
-									className="absolute left-0 top-1/2 z-30 h-9 w-9 -translate-y-1/2 rounded-full bg-[var(--color-surface-raised)]/90 shadow-sm backdrop-blur-sm"
-								>
-									<ChevronLeft className="h-4 w-4" />
-								</Button>
-								<Button
-									type="button"
-									variant="outline"
-									size="icon"
-									onClick={() => stepBy(1)}
-									aria-label={t("themeSettings.colorDeck.next")}
-									className="absolute right-0 top-1/2 z-30 h-9 w-9 -translate-y-1/2 rounded-full bg-[var(--color-surface-raised)]/90 shadow-sm backdrop-blur-sm"
-								>
-									<ChevronRight className="h-4 w-4" />
-								</Button>
-							</motion.div>
-						) : (
-							<motion.div
-								key="deck-vertical"
-								initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-								animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
-								exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12 }}
-								transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-								className="grid max-h-[340px] w-full grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3"
-							>
-								{COLOR_PALETTE_CARDS.map((card, index) => {
-									const isActive = card.id === colorTheme;
-									return (
-										<motion.button
-											key={card.id}
-											type="button"
-											onClick={() => selectCard(card.id)}
-											initial={reduce ? undefined : { opacity: 0, y: 14 }}
-											animate={reduce ? undefined : { opacity: 1, y: 0 }}
-											transition={{ duration: 0.22, delay: reduce ? 0 : index * 0.03 }}
-											style={{ backgroundColor: card.cardBg, color: card.cardInk }}
-											className={cn(
-												"zev-squircle flex cursor-pointer items-center gap-3 overflow-hidden rounded-[14px] border p-2 text-left transition-shadow outline-none focus-visible:shadow-[var(--shadow-focus)]",
-												isActive
-													? "border-primary ring-2 ring-primary/35 shadow-md"
-													: "border-white/15 hover:shadow-sm",
-											)}
-										>
-											<ColorCardArt themeId={card.id} className="h-16 w-14 shrink-0 rounded-[9px]" />
-											<div className="min-w-0 flex-1 space-y-1">
-												<div className="flex items-center justify-between gap-1">
-													<span className="truncate text-xs font-semibold">{isEn ? card.nameEn : card.nameZh}</span>
-													{isActive ? <Check className="h-3.5 w-3.5 shrink-0" style={{ color: card.accent }} /> : null}
-												</div>
-												<p className="truncate text-[10.5px] opacity-75">{isEn ? card.moodEn : card.moodZh}</p>
-												<div className="flex items-center gap-1 pt-0.5">
-													{card.swatches.map((hex) => (
-														<span
-															key={hex}
-															className="h-2.5 w-2.5 rounded-full border border-black/15"
-															style={{ backgroundColor: hex }}
-														/>
-													))}
-												</div>
-											</div>
-										</motion.button>
-									);
-								})}
-							</motion.div>
-						)}
-					</AnimatePresence>
-				</div>
-
-				{/* 底部当前色卡信息与快捷操作 */}
-				<div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-[var(--color-surface-inset)]/45 px-6 py-3.5 shrink-0">
-					<div className="flex items-center gap-3 min-w-0">
-						<div className="flex -space-x-1">
-							{activeCard.swatches.map((hex) => (
-								<span
-									key={hex}
-									className="h-4 w-4 rounded-full border border-background shadow-xs"
-									style={{ backgroundColor: hex }}
-								/>
-							))}
-						</div>
-						<div className="min-w-0">
-							<div className="flex items-center gap-2 flex-wrap">
-								<span className="text-xs font-semibold text-foreground">
-									{activeCard.code} · {isEn ? activeCard.nameEn : activeCard.nameZh}
-								</span>
-								<span className="hidden sm:inline-flex items-center gap-1 rounded-[var(--ui-radius-item)] border border-border bg-card px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
-									{getSidebarLabel(activePack.sidebarStyle)} · {getRadiusLabel(activePack.radiusStyle)} ·{" "}
-									{getSurfaceLabel(activePack.surfaceStyle)}
+					{/* 底部悬浮当前色卡信息与快捷操作 Dock */}
+					<motion.div
+						initial={reduce ? undefined : { opacity: 0, y: 22, scale: 0.96 }}
+						animate={reduce ? undefined : { opacity: 1, y: 0, scale: 1 }}
+						exit={reduce ? undefined : { opacity: 0, y: 18, scale: 0.96 }}
+						transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+						onClick={(e) => e.stopPropagation()}
+						className="relative z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/65 bg-[var(--color-surface-raised)]/86 px-4 py-2.5 shadow-[var(--shadow-popover)] backdrop-blur-xl sm:gap-5 sm:px-5"
+					>
+						<div className="flex min-w-0 items-center gap-3">
+							<div className="flex -space-x-1">
+								{activeCard.swatches.map((hex) => (
+									<span
+										key={hex}
+										className="h-4 w-4 rounded-full border border-background shadow-xs"
+										style={{ backgroundColor: hex }}
+									/>
+								))}
+							</div>
+							<div className="min-w-0">
+								<div className="flex flex-wrap items-center gap-2">
+									<span className="text-xs font-semibold text-foreground">
+										{activeCard.code} · {isEn ? activeCard.nameEn : activeCard.nameZh}
+									</span>
+									<span className="hidden items-center gap-1 rounded-[var(--ui-radius-item)] border border-border bg-card/85 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground sm:inline-flex">
+										{getSidebarLabel(activePack.sidebarStyle)} · {getRadiusLabel(activePack.radiusStyle)} ·{" "}
+										{getSurfaceLabel(activePack.surfaceStyle)}
+									</span>
+								</div>
+								<span className="mt-0.5 hidden text-[11px] text-muted-foreground sm:block">
+									{isEn ? activeCard.moodEn : activeCard.moodZh}
 								</span>
 							</div>
-							<span className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
-								{isEn ? activeCard.moodEn : activeCard.moodZh}
-							</span>
 						</div>
-					</div>
-					<div className="flex items-center gap-2">
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							className="h-8 text-xs"
-							disabled={colorTheme === DEFAULT_COLOR_THEME}
-							onClick={resetThemeSettings}
-						>
-							{t("themeSettings.resetDefault")}
-						</Button>
-						<Button type="button" size="sm" className="h-8 text-xs" onClick={() => onOpenChange(false)}>
-							{t("themeSettings.colorDeck.done")}
-						</Button>
-					</div>
-				</div>
-			</DialogContent>
-		</Dialog>
+						<div className="flex items-center gap-2">
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								className="h-8 cursor-pointer text-xs"
+								disabled={colorTheme === DEFAULT_COLOR_THEME}
+								onClick={resetThemeSettings}
+							>
+								{t("themeSettings.resetDefault")}
+							</Button>
+							<Button type="button" size="sm" className="h-8 cursor-pointer text-xs" onClick={closeDeck}>
+								{t("themeSettings.colorDeck.done")}
+							</Button>
+						</div>
+					</motion.div>
+				</motion.div>
+			) : null}
+		</AnimatePresence>,
+		document.body,
 	);
 }

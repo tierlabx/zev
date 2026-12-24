@@ -275,6 +275,7 @@ function TransitionInkGlyph({ preset, active }: { preset: LoginTransitionPreset;
 export function ThemeSettingsDrawer({ trigger }: ThemeSettingsDrawerProps) {
 	const { locale, t } = useI18n();
 	const isEn = locale.startsWith("en");
+	const [sheetOpen, setSheetOpen] = useState(false);
 	const [deckOpen, setDeckOpen] = useState(false);
 
 	const colorSectionId = useId();
@@ -309,7 +310,7 @@ export function ThemeSettingsDrawer({ trigger }: ThemeSettingsDrawerProps) {
 
 	return (
 		<>
-			<Sheet>
+			<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
 				<SheetTrigger asChild>{trigger}</SheetTrigger>
 				<SheetContent
 					side="right"
@@ -334,7 +335,10 @@ export function ThemeSettingsDrawer({ trigger }: ThemeSettingsDrawerProps) {
 						>
 							<button
 								type="button"
-								onClick={() => setDeckOpen(true)}
+								onClick={() => {
+									setSheetOpen(false);
+									setDeckOpen(true);
+								}}
 								className="zev-squircle group flex w-full cursor-pointer items-center gap-3.5 rounded-[14px] border border-[var(--color-line)] bg-transparent p-2.5 text-left transition-[border-color,background-color,box-shadow] hover:border-[var(--color-line-strong)] hover:bg-muted/40 focus-visible:shadow-[var(--shadow-focus)] outline-none"
 							>
 								<ColorCardArt themeId={activePalette.id} className="h-14 w-12 shrink-0 rounded-[9px] shadow-xs" />
