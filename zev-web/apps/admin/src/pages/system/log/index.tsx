@@ -4,6 +4,7 @@ import { Tabs, TabsList, TabsTrigger } from "@zev/ui/components/tabs";
 import { AlertTriangle, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { getLogStats } from "@/api/system/log";
+import { AnimatedNumber } from "@/components/animated-number";
 import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
 import { LoginLogPanel } from "./components/LoginLogPanel";
@@ -33,18 +34,24 @@ export default function LogManagement() {
 			<div className="grid grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
 				<Card className="rounded-md border px-4 py-3 shadow-none">
 					<div className="text-xs text-muted-foreground">{t("log.statsOperTotal")}</div>
-					<div className="mt-1 text-xl font-semibold tabular-nums">{stats?.operTotal ?? 0}</div>
+					<div className="mt-1 text-xl font-semibold tabular-nums">
+						<AnimatedNumber value={stats?.operTotal ?? 0} />
+					</div>
 				</Card>
 				<Card className="rounded-md border px-4 py-3 shadow-none">
 					<div className="text-xs text-muted-foreground">{t("log.statsOperToday")}</div>
-					<div className="mt-1 text-xl font-semibold tabular-nums">{stats?.operToday ?? 0}</div>
+					<div className="mt-1 text-xl font-semibold tabular-nums">
+						<AnimatedNumber value={stats?.operToday ?? 0} />
+					</div>
 				</Card>
 				<Card className="rounded-md border px-4 py-3 shadow-none">
 					<div className="flex items-center justify-between text-xs text-muted-foreground">
 						<span>{t("log.statsOperErrorToday")}</span>
 						<AlertTriangle className="h-3.5 w-3.5 text-destructive" />
 					</div>
-					<div className="mt-1 text-xl font-semibold tabular-nums text-destructive">{stats?.operErrorToday ?? 0}</div>
+					<div className="mt-1 text-xl font-semibold tabular-nums text-destructive">
+						<AnimatedNumber value={stats?.operErrorToday ?? 0} />
+					</div>
 				</Card>
 				<Card className="rounded-md border px-4 py-3 shadow-none">
 					<div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -52,8 +59,10 @@ export default function LogManagement() {
 						<ShieldAlert className="h-3.5 w-3.5 text-muted-foreground" />
 					</div>
 					<div className="mt-1 text-xl font-semibold tabular-nums">
-						{stats?.loginToday ?? 0}
-						<span className="ml-1.5 text-xs font-normal text-destructive">/ {stats?.loginFailToday ?? 0}</span>
+						<AnimatedNumber value={stats?.loginToday ?? 0} />
+						<span className="ml-1.5 text-xs font-normal text-destructive">
+							/ <AnimatedNumber value={stats?.loginFailToday ?? 0} />
+						</span>
 					</div>
 				</Card>
 			</div>

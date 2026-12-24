@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import { clearOperLogs, deleteOperLogs, exportOperLogs, getOperLogList, type SysOperLog } from "@/api/system/log";
 import { Auth } from "@/components/auth";
+import { DateRangePicker } from "@/components/date-range-picker";
 import { TableFacetedFilter, ZevTable } from "@/components/zev-table";
 import { Checkbox } from "@/components/zev-table/checkbox";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -445,25 +446,14 @@ export function OperLogPanel({ canClearAll }: OperLogPanelProps) {
 							}}
 							className="w-40 h-8 font-mono text-xs"
 						/>
-						<Input
-							type="date"
-							value={startTime}
-							onChange={(e) => {
+						<DateRangePicker
+							startDate={startTime}
+							endDate={endTime}
+							onChange={({ start, end }) => {
 								setPage(1);
-								setStartTime(e.target.value);
+								setStartTime(start);
+								setEndTime(end);
 							}}
-							className="w-36 h-8 text-xs"
-							aria-label={t("log.startTime")}
-						/>
-						<Input
-							type="date"
-							value={endTime}
-							onChange={(e) => {
-								setPage(1);
-								setEndTime(e.target.value);
-							}}
-							className="w-36 h-8 text-xs"
-							aria-label={t("log.endTime")}
 						/>
 						{hasFilters ? (
 							<Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={handleResetFilters}>

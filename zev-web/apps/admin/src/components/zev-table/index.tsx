@@ -1,4 +1,14 @@
 import {
+	closestCenter,
+	DndContext,
+	type DragEndEvent,
+	KeyboardSensor,
+	PointerSensor,
+	useSensor,
+	useSensors,
+} from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
 	type ColumnDef,
 	flexRender,
 	getCoreRowModel,
@@ -18,6 +28,7 @@ import { useI18n } from "@/i18n";
 
 import { BulkActionsBar } from "./bulk-actions-bar";
 import { Pagination } from "./pagination";
+import { SortableTableRow } from "./sortable-row";
 import { ZevTableSkeleton } from "./table-skeleton";
 import { TableToolbar } from "./table-toolbar";
 import type { ZevTableProps } from "./types";
@@ -25,6 +36,7 @@ import { getPinningStyles } from "./utils";
 
 export { BulkActionsBar, type BulkActionsBarProps } from "./bulk-actions-bar";
 export { type FacetedFilterOption, TableFacetedFilter, type TableFacetedFilterProps } from "./faceted-filter";
+export { RowDragHandle, type RowDragHandleProps } from "./sortable-row";
 export { TreeTableCell, type TreeTableCellProps } from "./tree-cell";
 
 export function ZevTable<TData, TValue>({
@@ -47,6 +59,7 @@ export function ZevTable<TData, TValue>({
 	containerHeight,
 	showToolbar = true,
 	onRowClick,
+	onRowReorder,
 }: ZevTableProps<TData, TValue>) {
 	const { t } = useI18n();
 	const [sorting, setSorting] = useState<SortingState>([]);
@@ -110,6 +123,32 @@ export function ZevTable<TData, TValue>({
 
 	const { rows } = table.getRowModel();
 	const tableContainerRef = useRef<HTMLDivElement>(null);
+
+	const dndSensors = useSensors(
+		useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+		useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+	);
+
+	const sortableRowIds = useMemo(
+		() =>
+			rows.map((row) => {
+				// biome-ignore lint/suspicious/noExplicitAny: Generic row mapping fallback
+				const original = row.original as any;
+				return (original.ID || original.id || row.id) as string | number;
+			}),
+		[rows],
+	);
+
+	const handleDragEnd = useCallback(
+		(event: DragEndEvent) => {
+			if (!onRowReorder) return;
+			const { active, over } = event;
+			if (!over || active.id === over.id) return;
+			onRowReorder(active.id, over.id);
+		},
+		[onRowReorder],
+	);
+
 	// 遵循 300ms 防闪烁阈值：快请求不闪烁骨架屏，慢请求显示 Skeleton 或顶部进度条
 	const showLoading = useDelayedLoading(Boolean(isLoading));
 
@@ -154,10 +193,12 @@ export function ZevTable<TData, TValue>({
 					{showLoading && data.length === 0 ? (
 						<ZevTableSkeleton table={table} columns={columns} pageSize={pageSize} />
 					) : (
-						<table
-							className="min-w-full caption-bottom text-sm relative"
-							style={{ tableLayout: "fixed", width: table.getTotalSize() }}
-						>
+						<DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+							<SortableContext items={sortableRowIds} strategy={verticalListSortingStrategy}>
+								<table
+									className="min-w-full caption-bottom text-sm relative"
+									style={{ tableLayout: "fixed", width: table.getTotalSize() }}
+								>
 							<TableHeader className="sticky top-0 z-20">
 								{table.getHeaderGroups().map((headerGroup) => (
 									<TableRow
@@ -231,6 +272,42 @@ export function ZevTable<TData, TValue>({
 									const original = row.original as any;
 									const rowKey = original.ID || original.id || row.id;
 									const treeLevel = typeof original.level === "number" ? original.level : 0;
+									const rowClassName = cn(
+										onRowClick && "cursor-pointer",
+										"group/row bg-card transition-colors hover:bg-muted/50 border-border",
+										treeLevel > 0 && "animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out",
+										row.getIsSelected() && "bg-muted/70",
+									);
+									const cells = row.getVisibleCells().map((cell) => (
+										<TableCell
+											key={cell.id}
+											style={{ ...getPinningStyles(cell.column) }}
+											className={cn(
+												"px-3 py-2.5 text-card-foreground transition-colors",
+												// 固定列使用不透明背景，避免横向滚动时底层单元格穿透
+												cell.column.getIsPinned() &&
+													(row.getIsSelected() ? "bg-muted" : "bg-card group-hover/row:bg-muted"),
+											)}
+										>
+											{flexRender(cell.column.columnDef.cell, cell.getContext())}
+										</TableCell>
+									));
+
+									if (onRowReorder) {
+										return (
+											<SortableTableRow
+												key={rowKey}
+												id={rowKey}
+												dataIndex={virtualRow.index}
+												measureElement={rowVirtualizer.measureElement}
+												onClick={() => onRowClick?.(row.original)}
+												selected={row.getIsSelected()}
+												className={rowClassName}
+											>
+												{cells}
+											</SortableTableRow>
+										);
+									}
 
 									return (
 										<TableRow
@@ -239,27 +316,9 @@ export function ZevTable<TData, TValue>({
 											ref={rowVirtualizer.measureElement}
 											onClick={() => onRowClick?.(row.original)}
 											data-state={row.getIsSelected() && "selected"}
-											className={cn(
-												onRowClick && "cursor-pointer",
-												"group/row bg-card transition-colors hover:bg-muted/50 border-border",
-												treeLevel > 0 && "animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out",
-												row.getIsSelected() && "bg-muted/70",
-											)}
+											className={rowClassName}
 										>
-											{row.getVisibleCells().map((cell) => (
-												<TableCell
-													key={cell.id}
-													style={{ ...getPinningStyles(cell.column) }}
-													className={cn(
-														"px-3 py-2.5 text-card-foreground transition-colors",
-														// 固定列使用不透明背景，避免横向滚动时底层单元格穿透
-														cell.column.getIsPinned() &&
-															(row.getIsSelected() ? "bg-muted" : "bg-card group-hover/row:bg-muted"),
-													)}
-												>
-													{flexRender(cell.column.columnDef.cell, cell.getContext())}
-												</TableCell>
-											))}
+											{cells}
 										</TableRow>
 									);
 								})}
@@ -277,8 +336,10 @@ export function ZevTable<TData, TValue>({
 										</TableCell>
 									</TableRow>
 								)}
-							</TableBody>
-						</table>
+								</TableBody>
+								</table>
+							</SortableContext>
+						</DndContext>
 					)}
 				</div>
 			</div>

@@ -189,10 +189,37 @@ export function registerSystemHandlers(router: MockRouter) {
 	});
 
 	// 部门与菜单树
+	const updateTreeNodeSort = <T extends { ID: number; sort: number; children?: T[] }>(
+		nodes: T[],
+		patch: Partial<T> & { ID?: number },
+	): boolean => {
+		for (const node of nodes) {
+			if (node.ID === patch.ID) {
+				Object.assign(node, patch);
+				nodes.sort((a, b) => a.sort - b.sort);
+				return true;
+			}
+			if (node.children && updateTreeNodeSort(node.children, patch)) {
+				return true;
+			}
+		}
+		return false;
+	};
+
 	router.get("/system/dept/tree", () => mockDb.depts);
 	router.get("/system/dept/options", () => mockDb.depts);
+	router.put("/system/dept/update", ({ body }) => {
+		const patch = (body ?? {}) as { ID?: number; sort?: number };
+		if (patch.ID) updateTreeNodeSort(mockDb.depts, patch);
+		return null;
+	});
 	router.get("/system/menu/tree", () => mockDb.menus);
 	router.get("/system/menu/list", () => mockDb.menus);
+	router.put("/system/menu/update", ({ body }) => {
+		const patch = (body ?? {}) as { ID?: number; sort?: number };
+		if (patch.ID) updateTreeNodeSort(mockDb.menus, patch);
+		return null;
+	});
 	router.get("/system/menu/perms", () => [
 		"dashboard:view",
 		"system:user:list",

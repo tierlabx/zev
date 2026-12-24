@@ -1,3 +1,4 @@
+import { arrayMove } from "@dnd-kit/sortable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@zev/ui/components/badge";
@@ -9,8 +10,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import { getUserInfoApi } from "@/api/system/auth";
-import { deleteMenu, getMenuTree, type Menu } from "@/api/system/menu";
-import { TableFacetedFilter, TreeTableCell, ZevTable } from "@/components/zev-table";
+import { deleteMenu, getMenuTree, type Menu, updateMenu } from "@/api/system/menu";
+import { RowDragHandle, TableFacetedFilter, TreeTableCell, ZevTable } from "@/components/zev-table";
 import { useConfirm } from "@/hooks/use-confirm";
 import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
@@ -25,13 +26,13 @@ type FlattenedMenu = FlattenedTreeNode<Menu>;
 
 function getMenuTypeMeta(type?: string) {
 	switch (type) {
-		case "D":
+		case "M":
 			return {
 				labelKey: "menuPage.typeDir" as const,
 				icon: Folder,
 				badgeClass: "bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/20",
 			};
-		case "B":
+		case "F":
 			return {
 				labelKey: "menuPage.typeButton" as const,
 				icon: MousePointerClick,
@@ -161,22 +162,72 @@ export default function MenuManagement() {
 	}, [menuTree, debouncedSearch, typeFilter]);
 
 	const hasActiveFilter = debouncedSearch.trim() !== "" || typeFilter !== "all";
+	const canReorder = hasPermission("system:menu:update") && !hasActiveFilter;
 
 	const flattenedMenus = useMemo(() => {
 		return flattenTreeWithLevel(filteredTree, hasActiveFilter ? undefined : expandedRowKeys);
 	}, [filteredTree, hasActiveFilter, expandedRowKeys]);
 
+	const reorderMutation = useMutation({
+		mutationFn: async (updates: Menu[]) => {
+			await Promise.all(updates.map((item) => updateMenu(item)));
+		},
+		onSuccess: () => {
+			toast.success(t("menuPage.updateSuccess"));
+			void syncMenuChanges();
+		},
+		onError: (error: Error) => {
+			toast.error(error.message || t("menuPage.updateFailed"));
+		},
+	});
+
+	const handleRowReorder = useCallback(
+		(activeId: string | number, overId: string | number) => {
+			const activeItem = flattenedMenus.find((m) => m.ID === Number(activeId));
+			const overItem = flattenedMenus.find((m) => m.ID === Number(overId));
+			if (!activeItem || !overItem) return;
+			if (activeItem.parent_id !== overItem.parent_id) {
+				toast.info("仅支持同级菜单拖拽排序");
+				return;
+			}
+			const siblings = flattenedMenus.filter((m) => m.parent_id === activeItem.parent_id);
+			const oldIndex = siblings.findIndex((m) => m.ID === activeItem.ID);
+			const newIndex = siblings.findIndex((m) => m.ID === overItem.ID);
+			if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
+			const reordered = arrayMove(siblings, oldIndex, newIndex);
+			const updates: Menu[] = reordered
+				.map((item, idx) => ({ ...item, sort: idx + 1 }))
+				.filter((item, idx) => siblings[idx]?.sort !== item.sort || siblings[idx]?.ID !== item.ID);
+			if (updates.length > 0) {
+				reorderMutation.mutate(updates);
+			}
+		},
+		[flattenedMenus, reorderMutation],
+	);
+
 	const typeFilterOptions = useMemo(
 		() => [
-			{ label: t("menuPage.typeDir"), value: "D", icon: Folder },
-			{ label: t("menuPage.typeMenu"), value: "M", icon: FileCode2 },
-			{ label: t("menuPage.typeButton"), value: "B", icon: MousePointerClick },
+			{ label: t("menuPage.typeDir"), value: "M", icon: Folder },
+			{ label: t("menuPage.typeMenu"), value: "C", icon: FileCode2 },
+			{ label: t("menuPage.typeButton"), value: "F", icon: MousePointerClick },
 		],
 		[t],
 	);
 
 	const columns = useMemo<ColumnDef<FlattenedMenu>[]>(
 		() => [
+			...(canReorder
+				? [
+						{
+							id: "drag",
+							header: "",
+							size: 40,
+							enableSorting: false,
+							enableHiding: false,
+							cell: () => <RowDragHandle disabled={reorderMutation.isPending} />,
+						} as ColumnDef<FlattenedMenu>,
+					]
+				: []),
 			{
 				accessorKey: "name",
 				header: t("menuPage.name"),
@@ -318,6 +369,8 @@ export default function MenuManagement() {
 				: []),
 		],
 		[
+			canReorder,
+			reorderMutation.isPending,
 			handleAdd,
 			handleEdit,
 			handleDelete,
@@ -338,6 +391,7 @@ export default function MenuManagement() {
 				isLoading={isLoading}
 				className="flex-1 min-h-0"
 				pagination={false}
+				onRowReorder={canReorder ? handleRowReorder : undefined}
 				toolbarLeft={
 					<div className="flex flex-wrap items-center gap-2">
 						<div className="relative w-[220px]">

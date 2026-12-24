@@ -1,8 +1,10 @@
 import { cn } from "@zev/ui/lib/utils";
 import { RotateCw } from "lucide-react";
 import { useState } from "react";
+import type { Format } from "@number-flow/react";
 import type { AgentDashboardSummaryRes } from "@/api/agent";
 import type { DashboardRes } from "@/api/system/dashboard";
+import { AnimatedNumber } from "@/components/animated-number";
 import { useI18n } from "@/i18n";
 import type { FlowChannelMeta } from "../topology-data";
 import { formatCompactCount } from "../topology-data";
@@ -85,10 +87,16 @@ export function LeftMetricsPanel({
 					? t("dashboard.relief.zeroMeta")
 					: t("dashboard.relief.liveMeta");
 
+	const parsedAvailability = Number(availabilityRate);
+	const latencyNum = avgDurationMs > 0 ? avgDurationMs : dbLatency > 0 ? dbLatency : null;
+	const compactFormat: Format = { notation: "compact", maximumFractionDigits: 1 };
+
 	const kpiItems: {
 		key: string;
 		label: string;
-		value: string;
+		numericValue: number | null;
+		fallbackText: string;
+		format?: Format;
 		unit: string;
 		badge: string;
 		tone: MorandiTone;
@@ -96,7 +104,9 @@ export function LeftMetricsPanel({
 		{
 			key: "runs",
 			label: t("dashboard.relief.kpiAiRuns"),
-			value: hasAgentError && !agentData ? "—" : formatCompactCount(runTotal7d),
+			numericValue: hasAgentError && !agentData ? null : runTotal7d,
+			fallbackText: "—",
+			format: runTotal7d >= 1000 ? compactFormat : undefined,
 			unit: hasAgentError && !agentData ? "" : t("dashboard.relief.unitRuns"),
 			badge:
 				runningAgents > 0
@@ -109,7 +119,9 @@ export function LeftMetricsPanel({
 		{
 			key: "tokens",
 			label: t("dashboard.relief.kpiTokens7d"),
-			value: hasAgentError && !agentData ? "—" : formatCompactCount(totalTokens7d),
+			numericValue: hasAgentError && !agentData ? null : totalTokens7d,
+			fallbackText: "—",
+			format: totalTokens7d >= 1000 ? compactFormat : undefined,
 			unit: hasAgentError && !agentData ? "" : "tok",
 			badge: agentData?.evalSummary?.hasCompletedEval
 				? `Eval ${Math.round(agentData.evalSummary.latestPassRate * 100)}%`
@@ -119,8 +131,10 @@ export function LeftMetricsPanel({
 		{
 			key: "latency",
 			label: t("dashboard.relief.kpiAvgLatency"),
-			value: avgDurationMs > 0 ? formatCompactCount(avgDurationMs) : dbLatency > 0 ? String(dbLatency) : "—",
-			unit: avgDurationMs > 0 || dbLatency > 0 ? t("dashboard.relief.unitMs") : "",
+			numericValue: latencyNum,
+			fallbackText: "—",
+			format: latencyNum !== null && latencyNum >= 1000 ? compactFormat : undefined,
+			unit: latencyNum !== null ? t("dashboard.relief.unitMs") : "",
 			badge:
 				avgDurationMs <= 0
 					? dbLatency > 0
@@ -134,7 +148,9 @@ export function LeftMetricsPanel({
 		{
 			key: "providers",
 			label: t("dashboard.relief.kpiGatewayHealth"),
-			value: availabilityRate,
+			numericValue: Number.isFinite(parsedAvailability) ? parsedAvailability : null,
+			fallbackText: availabilityRate,
+			format: { minimumFractionDigits: 1, maximumFractionDigits: 1 },
 			unit: "%",
 			badge: `${providerTotal} GW`,
 			tone: "plum",
@@ -225,7 +241,11 @@ export function LeftMetricsPanel({
 										<span className="h-6 w-14 rounded bg-muted animate-pulse" />
 									) : (
 										<div className="font-[family-name:var(--font-data)] text-[21px] font-semibold tracking-[-0.02em] leading-[1.1] text-foreground tabular-nums whitespace-nowrap">
-											{item.value}
+											{item.numericValue !== null ? (
+												<AnimatedNumber value={item.numericValue} format={item.format} />
+											) : (
+												item.fallbackText
+											)}
 											{item.unit ? (
 												<span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">
 													{item.unit}

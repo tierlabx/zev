@@ -37,4 +37,6 @@ export interface ZevTableProps<TData, TValue> {
 	containerHeight?: string | number;
 	showToolbar?: boolean;
 	onRowClick?: (row: TData) => void;
+	/** 传入后启用 @dnd-kit 行拖拽排序，回调返回被拖行与目标行的主键 ID */
+	onRowReorder?: (activeId: string | number, overId: string | number) => void;
 }

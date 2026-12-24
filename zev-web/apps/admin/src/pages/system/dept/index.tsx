@@ -1,3 +1,4 @@
+import { arrayMove } from "@dnd-kit/sortable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@zev/ui/components/badge";
@@ -20,9 +21,9 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
-import { type Dept, type DeptTreeNode, deleteDept, getDeptTree } from "@/api/system/dept";
+import { type Dept, type DeptTreeNode, deleteDept, getDeptTree, updateDept } from "@/api/system/dept";
 import { Auth } from "@/components/auth";
-import { TableFacetedFilter, TreeTableCell, ZevTable } from "@/components/zev-table";
+import { RowDragHandle, TableFacetedFilter, TreeTableCell, ZevTable } from "@/components/zev-table";
 import { useConfirm } from "@/hooks/use-confirm";
 import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
@@ -35,7 +36,7 @@ export default function DeptManagement() {
 	const { locale, t } = useI18n();
 	const queryClient = useQueryClient();
 	const { confirm, ConfirmDialog } = useConfirm();
-	const { hasAnyPermission } = usePermission();
+	const { hasPermission, hasAnyPermission } = usePermission();
 	const canDoRowActions = hasAnyPermission(["system:dept:create", "system:dept:update", "system:dept:delete"]);
 
 	const [search, setSearch] = useState("");
@@ -126,10 +127,63 @@ export default function DeptManagement() {
 	}, [deptTree, statusFilter]);
 
 	const hasActiveFilter = debouncedSearch !== "" || statusFilter !== "all";
+	const canReorder = hasPermission("system:dept:update") && !hasActiveFilter;
 
 	const flattenedDepts = useMemo(
 		() => flattenTreeWithLevel(filteredDeptTree, hasActiveFilter ? undefined : expandedIds),
 		[filteredDeptTree, hasActiveFilter, expandedIds],
+	);
+
+	const reorderMutation = useMutation({
+		mutationFn: async (updates: FlattenedDept[]) => {
+			await Promise.all(
+				updates.map((d) =>
+					updateDept({
+						ID: d.ID,
+						parent_id: d.parent_id,
+						name: d.name,
+						code: d.code,
+						leader: d.leader,
+						phone: d.phone,
+						email: d.email,
+						sort: d.sort,
+						status: d.status,
+					}),
+				),
+			);
+		},
+		onSuccess: () => {
+			toast.success(t("dept.updateSuccess"));
+			queryClient.invalidateQueries({ queryKey: ["depts"] });
+			queryClient.invalidateQueries({ queryKey: ["deptOptions"] });
+		},
+		onError: (error: Error) => {
+			toast.error(error.message || t("dept.updateFailed"));
+		},
+	});
+
+	const handleRowReorder = useCallback(
+		(activeId: string | number, overId: string | number) => {
+			const activeItem = flattenedDepts.find((d) => d.ID === Number(activeId));
+			const overItem = flattenedDepts.find((d) => d.ID === Number(overId));
+			if (!activeItem || !overItem) return;
+			if (activeItem.parent_id !== overItem.parent_id) {
+				toast.info("仅支持同级部门拖拽排序");
+				return;
+			}
+			const siblings = flattenedDepts.filter((d) => d.parent_id === activeItem.parent_id);
+			const oldIndex = siblings.findIndex((d) => d.ID === activeItem.ID);
+			const newIndex = siblings.findIndex((d) => d.ID === overItem.ID);
+			if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
+			const reordered = arrayMove(siblings, oldIndex, newIndex);
+			const updates = reordered
+				.map((item, idx) => ({ ...item, sort: idx + 1 }))
+				.filter((item, idx) => siblings[idx]?.sort !== item.sort || siblings[idx]?.ID !== item.ID);
+			if (updates.length > 0) {
+				reorderMutation.mutate(updates);
+			}
+		},
+		[flattenedDepts, reorderMutation],
 	);
 
 	const statusFilterOptions = useMemo(
@@ -142,6 +196,18 @@ export default function DeptManagement() {
 
 	const columns = useMemo<ColumnDef<FlattenedDept>[]>(
 		() => [
+			...(canReorder
+				? [
+						{
+							id: "drag",
+							header: "",
+							size: 40,
+							enableSorting: false,
+							enableHiding: false,
+							cell: () => <RowDragHandle disabled={reorderMutation.isPending} />,
+						} as ColumnDef<FlattenedDept>,
+					]
+				: []),
 			{
 				accessorKey: "name",
 				header: t("dept.name"),
@@ -280,7 +346,19 @@ export default function DeptManagement() {
 					]
 				: []),
 		],
-		[t, locale, hasActiveFilter, expandedIds, toggleExpand, handleAdd, handleEdit, handleDelete, canDoRowActions],
+		[
+			canReorder,
+			reorderMutation.isPending,
+			t,
+			locale,
+			hasActiveFilter,
+			expandedIds,
+			toggleExpand,
+			handleAdd,
+			handleEdit,
+			handleDelete,
+			canDoRowActions,
+		],
 	);
 
 	return (
@@ -291,6 +369,7 @@ export default function DeptManagement() {
 				isLoading={isLoading}
 				className="flex-1 min-h-0"
 				pagination={false}
+				onRowReorder={canReorder ? handleRowReorder : undefined}
 				toolbarLeft={
 					<div className="flex flex-wrap items-center gap-2">
 						<div className="relative w-[220px]">
