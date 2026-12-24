@@ -25,7 +25,8 @@ import { getAgentDashboardSummary } from "@/api/agent";
 import { queryClient } from "@/api/queryClient";
 import { getUserInfoApi, useCaptchaQuery, useLoginMutation, useRegisterMutation } from "@/api/system/auth";
 import { getDashboardStats } from "@/api/system/dashboard";
-import ShaderKoiBackground, { type ShaderKoiBackgroundHandle } from "@/components/ShaderKoiBackground";
+import { LoginThemeBackground } from "@/components/LoginThemeBackground";
+import type { ShaderKoiBackgroundHandle } from "@/components/ShaderKoiBackground";
 import { getPaletteCardMeta, ThemeColorDeckDialog } from "@/components/theme-deck";
 import { ZevLogo } from "@/components/ZevLogo";
 import { useI18n } from "@/i18n";
@@ -397,7 +398,7 @@ export default function Login() {
 
 	return (
 		<div className="flex min-h-screen items-center justify-center md:justify-end md:px-[10vw] relative overflow-hidden bg-[#111317]">
-			<ShaderKoiBackground ref={koiBgRef} onCanvasReadyChange={setIs3DReady} />
+			<LoginThemeBackground ref={koiBgRef} onCanvasReadyChange={setIs3DReady} />
 
 			{/* 登录页右上角轻巧主题色卡切换入口，切换后实时同步配色、圆角、材质与登录卡造型 */}
 			<button
