@@ -126,6 +126,13 @@ export async function loadAllLucideIconNames(): Promise<string[]> {
 	return Object.keys(mod.dynamicIconImports).sort();
 }
 
+function toKebabCase(value: string): string {
+	return value
+		.replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+		.replace(/([a-zA-Z])([0-9])/g, "$1-$2")
+		.toLowerCase();
+}
+
 function renderIconFallback() {
 	return createElement("span", { className: "inline-block size-4 rounded-sm bg-muted/60 shrink-0" });
 }
@@ -146,11 +153,18 @@ function LazyLucideMenuIcon({ iconName, className }: { iconName: string; classNa
 		};
 	}, [mod]);
 
-	if (!mod || !(iconName in mod.dynamicIconImports)) {
+	const resolvedName =
+		mod && iconName in mod.dynamicIconImports
+			? iconName
+			: mod && toKebabCase(iconName) in mod.dynamicIconImports
+				? toKebabCase(iconName)
+				: null;
+
+	if (!resolvedName) {
 		return renderIconFallback();
 	}
 	return createElement(mod.DynamicIcon, {
-		name: iconName as LucideIconName,
+		name: resolvedName as LucideIconName,
 		className,
 		fallback: renderIconFallback,
 	});
@@ -162,19 +176,21 @@ function renderBoundLazyIcon(iconName: string, props: { className?: string }) {
 
 /**
  * 根据后端菜单 icon 字段名获取对应的图标组件：
- * 1. 优先命中内置精选/动画图标表（零额外分包开销）
+ * 1. 优先命中内置精选/动画图标表（兼容大小写与 PascalCase/kebab-case，零额外分包开销）
  * 2. 否则返回按需异步加载全量 lucide-react/dynamic 的缓存图标组件
  */
 export function getMenuIcon(iconName: string): MenuIcon {
 	const key = iconName?.trim();
 	if (!key) return Settings;
-	const builtin = iconMap[key];
+	const lowerKey = key.toLowerCase();
+	const kebabKey = toKebabCase(key);
+	const builtin = iconMap[key] ?? iconMap[lowerKey] ?? iconMap[kebabKey];
 	if (builtin) return builtin;
 
-	const cached = dynamicComponentCache.get(key);
+	const cached = dynamicComponentCache.get(kebabKey);
 	if (cached) return cached;
 
-	const bound = renderBoundLazyIcon.bind(null, key) as MenuIcon;
-	dynamicComponentCache.set(key, bound);
+	const bound = renderBoundLazyIcon.bind(null, kebabKey) as MenuIcon;
+	dynamicComponentCache.set(kebabKey, bound);
 	return bound;
 }

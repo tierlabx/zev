@@ -215,7 +215,7 @@ const STYLE =
 	`:root[data-page-transition]{view-transition-name:none}` +
 	`:root[data-page-transition]::view-transition,:root[data-page-transition]::view-transition-group(*),:root[data-page-transition]::view-transition-image-pair(*),:root[data-page-transition]::view-transition-old(*),:root[data-page-transition]::view-transition-new(*){pointer-events:none}` +
 	`:root[data-page-transition]::view-transition-old(root){display:none}:root[data-page-transition]::view-transition-new(root){animation:none}` +
-	`::view-transition-old(${NAME}),::view-transition-new(${NAME}){animation:none;mix-blend-mode:normal;background-color:var(--page-transition-background,canvas)}` +
+	`::view-transition-old(${NAME}),::view-transition-new(${NAME}){animation:none;mix-blend-mode:normal;background-color:transparent}` +
 	`::view-transition-image-pair(${NAME}){overflow:clip;border-radius:var(--page-transition-radius,0)}` +
 	`::view-transition-group(*.page-transition-shared){z-index:1;overflow:clip}` +
 	`::view-transition-old(*.page-transition-shared),::view-transition-new(*.page-transition-shared){height:100%;object-fit:cover}`;
