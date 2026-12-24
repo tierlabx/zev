@@ -12,6 +12,14 @@ export interface ColorPaletteCardMeta {
 	cardInk: string;
 	accent: string;
 	hasVideo?: boolean;
+	/** 是否已提供原生 1920×1080（16:9）raea 宽屏高清底图 */
+	hasWidescreenAsset?: boolean;
+	/** 是否已提供原生 1920×1080（16:9）raea 无缝循环视频 */
+	hasWidescreenVideo?: boolean;
+	/** 宽屏素材在窄屏/异比例裁剪时的主体锚点（CSS object-position） */
+	widescreenFocalPoint?: string;
+	/** 竖版原图底部是否含有 PSYPHM 水印栏，用于登录页竖版舞台优雅裁去 */
+	hasPortraitWatermark?: boolean;
 }
 
 const BASE = import.meta.env.BASE_URL ?? "/";
@@ -22,6 +30,14 @@ export function getThemePosterUrl(id: ColorThemePreset): string {
 
 export function getThemeVideoUrl(id: ColorThemePreset): string {
 	return `${BASE}themes/${id}.mp4`;
+}
+
+export function getThemeWidescreenPosterUrl(id: ColorThemePreset): string {
+	return `${BASE}themes/widescreen/${id}.webp`;
+}
+
+export function getThemeWidescreenVideoUrl(id: ColorThemePreset): string {
+	return `${BASE}themes/widescreen/${id}.mp4`;
 }
 
 /** 15 套全出血插画与动态艺术主题色卡 */
@@ -37,6 +53,8 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#1F2A36",
 		cardInk: "#F3F6FA",
 		accent: "#88A8C8",
+		hasWidescreenAsset: true,
+		widescreenFocalPoint: "50% 50%",
 	},
 	{
 		id: "dune-terracotta",
@@ -49,6 +67,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#332216",
 		cardInk: "#FAF1E4",
 		accent: "#E88351",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "34% 50%",
 	},
 	{
 		id: "midnight-tide",
@@ -61,6 +82,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#07132A",
 		cardInk: "#E8EEFB",
 		accent: "#F2AB84",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "36% 50%",
 	},
 	{
 		id: "ember-matrix",
@@ -73,6 +97,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#140907",
 		cardInk: "#FAE9DC",
 		accent: "#F7B538",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "38% 50%",
 	},
 	{
 		id: "sakura-halftone",
@@ -85,6 +112,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#2E2226",
 		cardInk: "#FDF4F7",
 		accent: "#F28BB4",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "28% 50%",
 	},
 	{
 		id: "abyss-wave",
@@ -97,6 +127,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#031924",
 		cardInk: "#DFF7FB",
 		accent: "#2FD6E8",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "32% 50%",
 	},
 	{
 		id: "crane-ink",
@@ -109,6 +142,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#031514",
 		cardInk: "#EEF4F1",
 		accent: "#EF5A42",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "30% 50%",
 	},
 	{
 		id: "matrix-fern",
@@ -121,6 +157,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#041209",
 		cardInk: "#E2F5E7",
 		accent: "#45C774",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "36% 50%",
 	},
 	{
 		id: "acid-flora",
@@ -133,6 +172,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#3D0A20",
 		cardInk: "#FFF6FA",
 		accent: "#C9F23A",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "30% 50%",
 	},
 	{
 		id: "blossom-giant",
@@ -145,6 +187,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#0A2B26",
 		cardInk: "#EEFCF4",
 		accent: "#63BA46",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "34% 50%",
 	},
 	{
 		id: "forest-fireflies",
@@ -157,6 +202,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#040D0B",
 		cardInk: "#E7FAEE",
 		accent: "#D4F857",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "30% 50%",
 	},
 	{
 		id: "crystal-valley",
@@ -170,6 +218,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardInk: "#E8F8FC",
 		accent: "#5EC5DC",
 		hasVideo: true,
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "34% 50%",
 	},
 	{
 		id: "monster-pop",
@@ -182,6 +233,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardBg: "#211610",
 		cardInk: "#FFF9EC",
 		accent: "#FFB800",
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "30% 50%",
 	},
 	{
 		id: "summer-alley",
@@ -195,6 +249,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardInk: "#F2FBFF",
 		accent: "#F0AD24",
 		hasVideo: true,
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "32% 50%",
 	},
 	{
 		id: "sky-whale",
@@ -208,6 +265,9 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		cardInk: "#EDF5FF",
 		accent: "#6DA9EB",
 		hasVideo: true,
+		hasWidescreenAsset: true,
+		hasWidescreenVideo: true,
+		widescreenFocalPoint: "32% 50%",
 	},
 ] as const;
 

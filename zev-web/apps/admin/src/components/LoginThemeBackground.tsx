@@ -1,17 +1,26 @@
 import { useShouldReduceMotion } from "@animate-ui/react/utils/motion";
+import { cn } from "@zev/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { forwardRef, useEffect } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import ShaderKoiBackground, { type ShaderKoiBackgroundHandle } from "@/components/ShaderKoiBackground";
-import { getPaletteCardMeta, getThemePosterUrl, getThemeVideoUrl } from "@/components/theme-deck/palettes";
+import {
+	getPaletteCardMeta,
+	getThemePosterUrl,
+	getThemeVideoUrl,
+	getThemeWidescreenPosterUrl,
+	getThemeWidescreenVideoUrl,
+} from "@/components/theme-deck/palettes";
 import { type ColorThemePreset, useThemeSettingsStore } from "@/store/theme-settings";
 
 interface LoginThemeBackgroundProps {
 	onCanvasReadyChange?: (ready: boolean) => void;
 }
 
-const KOI_THEMES = new Set<ColorThemePreset>(["morandi-ink", "crane-ink", "dune-terracotta"]);
+const KOI_THEMES = new Set<ColorThemePreset>(["morandi-ink"]);
 
-const LOGIN_PARTICLE_COLORS: Partial<Record<ColorThemePreset, { color: string; mode: "petals" | "fireflies" | "embers" | "stars" }>> = {
+const LOGIN_PARTICLE_COLORS: Partial<
+	Record<ColorThemePreset, { color: string; mode: "petals" | "fireflies" | "embers" | "stars" }>
+> = {
 	"blossom-giant": { color: "#F7B8D6", mode: "petals" },
 	"sakura-halftone": { color: "#E870A2", mode: "petals" },
 	"summer-alley": { color: "#FF6B5A", mode: "petals" },
@@ -26,11 +35,11 @@ const LOGIN_PARTICLE_COLORS: Partial<Record<ColorThemePreset, { color: string; m
 	"monster-pop": { color: "#FFB800", mode: "stars" },
 };
 
-const PARTICLES = Array.from({ length: 16 }, (_, i) => ({
+const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
 	id: i,
-	left: `${(i * 6.3 + 4) % 94}%`,
+	left: `${(i * 7.1 + 4) % 92}%`,
 	top: `${(i * 17.3 + 8) % 88}%`,
-	size: 4 + (i % 4) * 2.4,
+	size: 4 + (i % 4) * 2.2,
 	duration: 5.5 + (i % 5) * 1.4,
 	delay: (i * 0.55) % 4.2,
 }));
@@ -115,10 +124,10 @@ function LoginAmbientParticles({ themeId, reduce }: { themeId: ColorThemePreset;
 }
 
 /**
- * 全主题定制登录背景舞台：
- * - 墨韵月雾 / 朱砂玄鹤 / 大漠赤陶：保留并升级 3D 霁蓝金箔 × 朱红珍珠纱斗鱼锦鲤池（支持 ink-surge / camera-dive 过场）
- * - 晶穹花谷 / 夏巷贩卖机 / 云海苍鲸：全屏高清动态循环视频 + 呼吸运镜 + 主题粒子
- * - 其余 9 套主题：全屏高清插画 + 柔和 Ken Burns 运镜 + 专属花瓣 / 萤火虫 / 熔岩火星 / 星尘动效
+ * 全主题定制登录背景舞台（三轨自适应，消除模糊、裁切与水印）：
+ * - 轨道 A（仅墨韵月雾 morandi-ink）：保留实时 3D WebGL 锦鲤池 ShaderKoiBackground
+ * - 轨道 B（其余 14 套已升级 raea 16:9 高清宽屏主题）：原生 1920×1080 像素 1:1 锐利呈现 + GPU 无缝循环视频（无重复 DOM 粒子）
+ * - 轨道 C（兜底兼容未生成宽屏原画的竖版主题）：桌面端采用「沉浸柔焦宽屏环境 + 左侧原比例完整画廊舞台」
  */
 export const LoginThemeBackground = forwardRef<ShaderKoiBackgroundHandle, LoginThemeBackgroundProps>(
 	function LoginThemeBackground({ onCanvasReadyChange }, ref) {
@@ -126,6 +135,7 @@ export const LoginThemeBackground = forwardRef<ShaderKoiBackgroundHandle, LoginT
 		const reduce = useShouldReduceMotion();
 		const isKoiTheme = KOI_THEMES.has(colorTheme);
 		const meta = getPaletteCardMeta(colorTheme);
+		const [readyVideoKey, setReadyVideoKey] = useState<string | null>(null);
 
 		useEffect(() => {
 			if (!isKoiTheme) {
@@ -137,61 +147,172 @@ export const LoginThemeBackground = forwardRef<ShaderKoiBackgroundHandle, LoginT
 			return <ShaderKoiBackground ref={ref} onCanvasReadyChange={onCanvasReadyChange} />;
 		}
 
-		const posterUrl = getThemePosterUrl(colorTheme);
-		const useLiveVideo = Boolean(meta.hasVideo && !reduce);
+		// 轨道 B：raea 1920×1080 原生宽屏高清动画背景
+		if (meta.hasWidescreenAsset) {
+			const posterUrl = getThemeWidescreenPosterUrl(colorTheme);
+			const videoUrl = getThemeWidescreenVideoUrl(colorTheme);
+			const useLiveVideo = Boolean(meta.hasWidescreenVideo && !reduce);
+			const isVideoReady = readyVideoKey === colorTheme;
+			const focalPoint = meta.widescreenFocalPoint ?? "32% 50%";
+
+			return (
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+					style={{ backgroundColor: meta.cardBg }}
+				>
+					<AnimatePresence mode="sync">
+						<motion.div
+							key={colorTheme}
+							initial={{ opacity: 0 }}
+							animate={{ opacity: 1 }}
+							exit={{ opacity: 0 }}
+							transition={{ duration: reduce ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+							className="absolute inset-0"
+						>
+							<img
+								src={posterUrl}
+								alt=""
+								decoding="async"
+								draggable={false}
+								style={{ objectPosition: focalPoint }}
+								className="h-full w-full object-cover"
+							/>
+							{useLiveVideo ? (
+								<video
+									key={videoUrl}
+									src={videoUrl}
+									poster={posterUrl}
+									autoPlay
+									loop
+									muted
+									playsInline
+									preload="auto"
+									onCanPlay={() => setReadyVideoKey(colorTheme)}
+									style={{ objectPosition: focalPoint }}
+									className={cn(
+										"absolute inset-0 h-full w-full object-cover transition-opacity duration-500",
+										isVideoReady ? "opacity-100" : "opacity-0",
+									)}
+								/>
+							) : null}
+						</motion.div>
+					</AnimatePresence>
+
+					{/* 左侧保持清澈通透，仅右侧轻柔暗角提升登录卡片对比度 */}
+					<div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/8 to-black/40" />
+				</div>
+			);
+		}
+
+		// 轨道 C：其余尚未补齐宽屏原画的竖版主题
+		const portraitPoster = getThemePosterUrl(colorTheme);
+		const portraitVideo = getThemeVideoUrl(colorTheme);
+		const usePortraitVideo = Boolean(meta.hasVideo && !reduce);
+		const isPortraitVideoReady = readyVideoKey === colorTheme;
+		const cropWatermark = Boolean(meta.hasPortraitWatermark);
 
 		return (
-			<div aria-hidden="true" className="absolute inset-0 overflow-hidden select-none pointer-events-none bg-[#0b1017]">
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+				style={{ backgroundColor: meta.cardBg }}
+			>
 				<AnimatePresence mode="sync">
 					<motion.div
 						key={colorTheme}
-						initial={{ opacity: 0, scale: 1.08 }}
-						animate={
-							reduce
-								? { opacity: 1, scale: 1 }
-								: {
-										opacity: 1,
-										scale: [1.02, 1.07, 1.02],
-										x: [0, -10, 0],
-									}
-						}
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
-						transition={
-							reduce
-								? { duration: 0.2 }
-								: {
-										opacity: { duration: 0.5 },
-										scale: { duration: 22, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" },
-										x: { duration: 26, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" },
-									}
-						}
+						transition={{ duration: reduce ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
 						className="absolute inset-0"
 					>
+						{/* 桌面宽屏底层沉浸柔焦环境，消除黑边并延展主题色调至登录卡片后方 */}
 						<img
-							src={posterUrl}
+							src={portraitPoster}
 							alt=""
 							decoding="async"
-							className="h-full w-full object-cover object-center"
+							draggable={false}
+							className="hidden h-full w-full scale-110 object-cover object-center blur-3xl saturate-125 brightness-[0.68] md:block"
 						/>
-						{useLiveVideo ? (
-							<video
-								src={getThemeVideoUrl(colorTheme)}
-								poster={posterUrl}
-								autoPlay
-								loop
-								muted
-								playsInline
-								preload="metadata"
-								className="absolute inset-0 h-full w-full object-cover object-center"
+
+						{/* 移动端 / 窄竖屏：满屏原比例铺展（有水印主题向上偏移裁去底部文字带） */}
+						<div className="absolute inset-0 overflow-hidden md:hidden">
+							<img
+								src={portraitPoster}
+								alt=""
+								decoding="async"
+								draggable={false}
+								className={cn(
+									"w-full object-cover",
+									cropWatermark ? "absolute inset-x-0 top-0 h-[121%] object-top" : "h-full object-center",
+								)}
 							/>
-						) : null}
+							{usePortraitVideo ? (
+								<video
+									key={`mobile-${portraitVideo}`}
+									src={portraitVideo}
+									poster={portraitPoster}
+									autoPlay
+									loop
+									muted
+									playsInline
+									preload="metadata"
+									onCanPlay={() => setReadyVideoKey(colorTheme)}
+									className={cn(
+										"absolute inset-x-0 top-0 w-full object-cover transition-opacity duration-500",
+										cropWatermark ? "h-[121%] object-top" : "h-full object-center",
+										isPortraitVideoReady ? "opacity-100" : "opacity-0",
+									)}
+								/>
+							) : null}
+						</div>
+
+						{/* 桌面宽屏左侧主画幅画廊舞台：原比例完整展示，避免横向放大模糊与主体裁切 */}
+						<div className="absolute inset-y-[5vh] left-[4vw] right-[calc(420px+12vw)] hidden items-center justify-center md:flex">
+							<div
+								className={cn(
+									"relative h-full max-h-full max-w-full overflow-hidden rounded-2xl ring-1 ring-white/15 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.65)]",
+									cropWatermark ? "aspect-[10/19]" : "aspect-[3/4]",
+								)}
+							>
+								<img
+									src={portraitPoster}
+									alt=""
+									decoding="async"
+									draggable={false}
+									className={cn(
+										"w-full object-cover",
+										cropWatermark ? "absolute inset-x-0 top-0 h-[121%] object-top" : "h-full object-center",
+									)}
+								/>
+								{usePortraitVideo ? (
+									<video
+										key={`desktop-${portraitVideo}`}
+										src={portraitVideo}
+										poster={portraitPoster}
+										autoPlay
+										loop
+										muted
+										playsInline
+										preload="metadata"
+										onCanPlay={() => setReadyVideoKey(colorTheme)}
+										className={cn(
+											"absolute inset-x-0 top-0 w-full object-cover transition-opacity duration-500",
+											cropWatermark ? "h-[121%] object-top" : "h-full object-center",
+											isPortraitVideoReady ? "opacity-100" : "opacity-0",
+										)}
+									/>
+								) : null}
+							</div>
+						</div>
 					</motion.div>
 				</AnimatePresence>
 
-				{/* 右侧轻柔暗角压层，让左侧插画完全清晰、右侧登录卡片对比度极佳 */}
-				<div className="absolute inset-0 bg-gradient-to-r from-black/10 via-black/18 to-black/48" />
+				{/* 右侧轻柔暗角压层，保证登录卡片高对比清晰 */}
+				<div className="absolute inset-0 bg-gradient-to-r from-black/5 via-black/14 to-black/44" />
 
-				{/* 主题专属动态前景粒子 / 飘落花瓣 / 萤火虫 / 火星 */}
+				{/* 主题专属动态前景粒子（仅竖版过渡主题启用） */}
 				<LoginAmbientParticles themeId={colorTheme} reduce={reduce} />
 			</div>
 		);

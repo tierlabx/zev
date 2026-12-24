@@ -29,3 +29,5 @@ storybook-static/
 .env.local
 storage_data/
 zev-go/storage_data/
+scripts/raea-themes/out/
+scripts/raea-themes/assets/
