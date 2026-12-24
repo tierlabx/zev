@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MenuItem } from "@/api/interface/system/user";
 import { getUserInfoApi } from "@/api/system/auth";
 import { UploadFloatingTray } from "@/components/storage";
+import { ThemeArtDecorations, ThemeSceneBackdrop } from "@/components/theme-deck";
 import { useI18n } from "@/i18n";
 import { scheduleIdleRoutePreload } from "@/router/components";
 import { clearSessionAndRedirectToLogin, invalidateRouter, syncRouterRoutes } from "@/router/session";
@@ -123,12 +124,19 @@ export default function DashboardLayout() {
 	const isFloatingShell = !immersive && sidebarStyle === "floating";
 
 	return (
-		<div className={cn("flex h-screen w-full overflow-hidden bg-background", isFloatingShell && "md:p-2.5 md:gap-2.5")}>
+		<div
+			className={cn(
+				"relative flex h-screen w-full overflow-hidden bg-transparent",
+				isFloatingShell && "md:p-2.5 md:gap-2.5",
+			)}
+		>
+			<ThemeSceneBackdrop />
+			{!immersive ? <ThemeArtDecorations /> : null}
 			{!immersive ? <Sidebar /> : null}
 			<div
 				data-zev-surface={isFloatingShell ? "shell" : undefined}
 				className={cn(
-					"flex-1 flex flex-col min-w-0 min-h-0 bg-background",
+					"relative z-10 flex-1 flex flex-col min-w-0 min-h-0 bg-transparent",
 					isFloatingShell &&
 						"zev-squircle md:rounded-[var(--ui-radius-card)] md:border-[length:var(--ui-border-width)] md:border-border md:shadow-[var(--ui-surface-shadow)] md:overflow-hidden",
 				)}

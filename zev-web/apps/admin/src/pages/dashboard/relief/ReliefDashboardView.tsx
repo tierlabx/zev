@@ -137,10 +137,7 @@ export function ReliefDashboardView({ isImmersive, onToggleImmersive }: ReliefDa
 	const pendingApprovalCount = agentQuery.data?.pendingApprovals ?? 0;
 
 	return (
-		<div
-			className="relative flex-1 flex flex-col min-h-0 overflow-hidden"
-			style={{ background: "var(--zev-stage-bg)" }}
-		>
+		<div className="relative flex-1 flex flex-col min-h-0 overflow-hidden bg-transparent">
 			{/* 全画幅 3D 莫兰迪丝绸沙盘舞台（直接融入 Main） + 左右对称悬浮面板 + 工具轨 + 底部悬浮 AI 对话 */}
 			<div className="relative flex-1 min-h-[440px] xl:min-h-0">
 				<div className="absolute inset-0">

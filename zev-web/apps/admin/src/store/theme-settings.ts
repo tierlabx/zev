@@ -12,7 +12,13 @@ export type ColorThemePreset =
 	| "abyss-wave"
 	| "crane-ink"
 	| "matrix-fern"
-	| "acid-flora";
+	| "acid-flora"
+	| "blossom-giant"
+	| "forest-fireflies"
+	| "crystal-valley"
+	| "monster-pop"
+	| "summer-alley"
+	| "sky-whale";
 
 export type SidebarStylePreset = "classic" | "floating" | "dual" | "header-dark";
 export type RadiusStylePreset = "sharp" | "soft" | "squircle" | "brutal";
@@ -40,6 +46,12 @@ export const COLOR_THEME_PRESETS: readonly ColorThemePreset[] = [
 	"crane-ink",
 	"matrix-fern",
 	"acid-flora",
+	"blossom-giant",
+	"forest-fireflies",
+	"crystal-valley",
+	"monster-pop",
+	"summer-alley",
+	"sky-whale",
 ] as const;
 
 export const SIDEBAR_STYLE_PRESETS: readonly SidebarStylePreset[] = [
@@ -72,7 +84,7 @@ export interface ThemeSettingsValues {
 	loginStyle: LoginStylePreset;
 }
 
-/** 9 套色卡对应的完整主题设计包配方（配色 + 侧栏 + 圆角/零圆角 + 表面材质 + 标签栏 + 登录页风格 + 过场） */
+/** 15 套色卡对应的完整主题设计包配方（配色 + 侧栏 + 圆角/零圆角 + 表面材质 + 标签栏 + 登录页风格 + 过场） */
 export const THEME_PACK_PRESETS: Record<ColorThemePreset, Omit<ThemeSettingsValues, "colorTheme">> = {
 	"morandi-ink": {
 		sidebarStyle: "classic",
@@ -146,6 +158,54 @@ export const THEME_PACK_PRESETS: Record<ColorThemePreset, Omit<ThemeSettingsValu
 		loginStyle: "brutal-poster",
 		loginTransition: "camera-dive",
 	},
+	"blossom-giant": {
+		sidebarStyle: "floating",
+		radiusStyle: "soft",
+		surfaceStyle: "silk",
+		tagsStyle: "pill",
+		loginStyle: "split-ribbon",
+		loginTransition: "ink-surge",
+	},
+	"forest-fireflies": {
+		sidebarStyle: "dual",
+		radiusStyle: "soft",
+		surfaceStyle: "glass",
+		tagsStyle: "underline",
+		loginStyle: "glass-float",
+		loginTransition: "camera-dive",
+	},
+	"crystal-valley": {
+		sidebarStyle: "header-dark",
+		radiusStyle: "squircle",
+		surfaceStyle: "glass",
+		tagsStyle: "pill",
+		loginStyle: "glass-float",
+		loginTransition: "camera-dive",
+	},
+	"monster-pop": {
+		sidebarStyle: "classic",
+		radiusStyle: "brutal",
+		surfaceStyle: "brutal",
+		tagsStyle: "sharp",
+		loginStyle: "brutal-poster",
+		loginTransition: "camera-dive",
+	},
+	"summer-alley": {
+		sidebarStyle: "floating",
+		radiusStyle: "squircle",
+		surfaceStyle: "silk",
+		tagsStyle: "pill",
+		loginStyle: "split-ribbon",
+		loginTransition: "ink-surge",
+	},
+	"sky-whale": {
+		sidebarStyle: "dual",
+		radiusStyle: "soft",
+		surfaceStyle: "glass",
+		tagsStyle: "underline",
+		loginStyle: "glass-float",
+		loginTransition: "camera-dive",
+	},
 };
 
 const VALID_LOGIN_TRANSITIONS = new Set<string>(LOGIN_TRANSITION_PRESETS);
@@ -192,7 +252,28 @@ export function sanitizeLoginStyle(value: unknown): LoginStylePreset {
 	return typeof value === "string" && VALID_LOGIN_STYLES.has(value) ? (value as LoginStylePreset) : DEFAULT_LOGIN_STYLE;
 }
 
-/** 将全景主题设计包属性统一同步到 document.documentElement，驱动 CSS Token 与全局几何/材质形态 */
+export type ArtStylePreset = "ink-editorial" | "cel-storybook" | "luminous-glass" | "pop-comic" | "cyber-terminal";
+
+/** 15 套主题卡对应的 5 大视觉画风引擎映射 */
+export const THEME_ART_STYLE_MAP: Record<ColorThemePreset, ArtStylePreset> = {
+	"morandi-ink": "ink-editorial",
+	"dune-terracotta": "ink-editorial",
+	"sakura-halftone": "ink-editorial",
+	"crane-ink": "ink-editorial",
+	"blossom-giant": "cel-storybook",
+	"summer-alley": "cel-storybook",
+	"midnight-tide": "luminous-glass",
+	"abyss-wave": "luminous-glass",
+	"forest-fireflies": "luminous-glass",
+	"crystal-valley": "luminous-glass",
+	"sky-whale": "luminous-glass",
+	"acid-flora": "pop-comic",
+	"monster-pop": "pop-comic",
+	"ember-matrix": "cyber-terminal",
+	"matrix-fern": "cyber-terminal",
+};
+
+/** 将全景主题设计包属性统一同步到 document.documentElement，驱动 CSS Token 与全局几何/材质/画风形态 */
 export function applyThemeSettingsToDocument(
 	values: Pick<ThemeSettingsValues, "colorTheme" | "radiusStyle" | "surfaceStyle" | "tagsStyle" | "loginStyle">,
 ) {
@@ -203,6 +284,7 @@ export function applyThemeSettingsToDocument(
 	} else {
 		root.dataset.colorTheme = values.colorTheme;
 	}
+	root.dataset.artStyle = THEME_ART_STYLE_MAP[values.colorTheme] ?? "ink-editorial";
 	root.dataset.radiusStyle = values.radiusStyle;
 	root.dataset.surfaceStyle = values.surfaceStyle;
 	root.dataset.tagsStyle = values.tagsStyle;
@@ -217,6 +299,7 @@ export function applyColorThemeToDocument(preset: ColorThemePreset) {
 	} else {
 		document.documentElement.dataset.colorTheme = preset;
 	}
+	document.documentElement.dataset.artStyle = THEME_ART_STYLE_MAP[preset] ?? "ink-editorial";
 }
 
 export const DEFAULT_THEME_SETTINGS: ThemeSettingsValues = {

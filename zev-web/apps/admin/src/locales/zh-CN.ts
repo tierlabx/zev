@@ -227,7 +227,7 @@ export const zhCN = {
 		resetDefault: "恢复默认",
 		colorDeck: {
 			sectionTitle: "全景主题色卡",
-			sectionDesc: "点击展开 9 套主题设计包牌堆，滚动滚轮一键切换全站配色、布局、圆角与材质",
+			sectionDesc: "点击展开 15 套艺术主题设计包牌堆，滚动滚轮一键切换全站配色、布局、圆角与材质",
 			open: "打开色卡",
 			title: "艺术主题设计包",
 			description: "每张色卡包含专属配色、侧栏结构、圆角几何、表面材质与登录页造型，滚轮或方向键即时预览",

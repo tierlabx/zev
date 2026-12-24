@@ -1194,3 +1194,576 @@
 		#10040b 100%
 	);
 }
+
+/* 10. 花岛巨龟 · Blossom Giant */
+:root[data-color-theme="blossom-giant"] {
+	--color-canvas: #e9f5ee;
+	--color-surface: #f6fcf8;
+	--color-surface-raised: #fcfffd;
+	--color-surface-inset: #d9ecdf;
+	--color-ink: #0a2433;
+	--color-ink-secondary: #224d47;
+	--color-ink-muted: #4f7870;
+	--color-line: #c1dfd0;
+	--color-line-strong: #9fcbb5;
+	--color-primary: #1b6b46;
+	--color-primary-hover: #135335;
+	--color-primary-foreground: #f4fdf7;
+	--color-primary-light: #d7f0e2;
+	--color-accent-soft: #fae4f0;
+	--sidebar: #eff9f3;
+	--sidebar-foreground: #224d47;
+	--sidebar-accent: #dcf0e4;
+	--sidebar-border: #c1dfd0;
+	--sidebar-dark-cap: #041c5c;
+	--selection-bg: rgba(99, 186, 70, 0.24);
+	--border-glow-color: rgba(242, 181, 212, 0.45);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f6fcf8 0%,
+		#e3f3ea 58%,
+		#d2eadc 100%
+	);
+}
+.dark[data-color-theme="blossom-giant"] {
+	--color-canvas: #061724;
+	--color-surface: #0b2230;
+	--color-surface-raised: #112d3d;
+	--color-surface-inset: #081c29;
+	--color-ink: #e8faf0;
+	--color-ink-secondary: #9fd1bc;
+	--color-ink-muted: #669987;
+	--color-line: rgba(163, 230, 198, 0.13);
+	--color-line-strong: rgba(163, 230, 198, 0.24);
+	--color-primary: #63ba46;
+	--color-primary-hover: #7ad05e;
+	--color-primary-foreground: #061724;
+	--color-primary-light: rgba(99, 186, 70, 0.18);
+	--color-accent-soft: rgba(242, 181, 212, 0.16);
+	--sidebar: #081c2a;
+	--sidebar-foreground: #9fd1bc;
+	--sidebar-accent: #123142;
+	--sidebar-border: rgba(163, 230, 198, 0.12);
+	--sidebar-dark-cap: #041c5c;
+	--selection-bg: rgba(99, 186, 70, 0.3);
+	--border-glow-color: rgba(242, 181, 212, 0.3);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#0e2e3d 0%,
+		#071a28 58%,
+		#04101a 100%
+	);
+}
+
+/* 11. 萤火森语 · Forest of Fireflies */
+:root[data-color-theme="forest-fireflies"] {
+	--color-canvas: #eaf2eb;
+	--color-surface: #f6fbf6;
+	--color-surface-raised: #fdfffd;
+	--color-surface-inset: #dce8de;
+	--color-ink: #0b1f17;
+	--color-ink-secondary: #264a3b;
+	--color-ink-muted: #507564;
+	--color-line: #c4dacb;
+	--color-line-strong: #a3c4ae;
+	--color-primary: #146c44;
+	--color-primary-hover: #0e5434;
+	--color-primary-foreground: #f4fdf6;
+	--color-primary-light: #d7f0df;
+	--color-accent-soft: #edf7c8;
+	--sidebar: #f0f7f1;
+	--sidebar-foreground: #264a3b;
+	--sidebar-accent: #deede2;
+	--sidebar-border: #c4dacb;
+	--sidebar-dark-cap: #040d0b;
+	--selection-bg: rgba(164, 219, 54, 0.28);
+	--border-glow-color: rgba(212, 248, 87, 0.42);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f6fbf6 0%,
+		#e4efe6 58%,
+		#d5e5d8 100%
+	);
+}
+.dark[data-color-theme="forest-fireflies"] {
+	--color-canvas: #040d0b;
+	--color-surface: #081814;
+	--color-surface-raised: #0e241e;
+	--color-surface-inset: #061310;
+	--color-ink: #e7faee;
+	--color-ink-secondary: #98cbb4;
+	--color-ink-muted: #5b8f78;
+	--color-line: rgba(212, 248, 87, 0.13);
+	--color-line-strong: rgba(212, 248, 87, 0.25);
+	--color-primary: #d4f857;
+	--color-primary-hover: #e2ff7a;
+	--color-primary-foreground: #040d0b;
+	--color-primary-light: rgba(212, 248, 87, 0.17);
+	--color-accent-soft: rgba(28, 124, 78, 0.24);
+	--sidebar: #061410;
+	--sidebar-foreground: #98cbb4;
+	--sidebar-accent: #102a22;
+	--sidebar-border: rgba(212, 248, 87, 0.12);
+	--sidebar-dark-cap: #040d0b;
+	--selection-bg: rgba(212, 248, 87, 0.28);
+	--border-glow-color: rgba(212, 248, 87, 0.34);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#0d2a20 0%,
+		#061410 58%,
+		#020907 100%
+	);
+}
+
+/* 12. 晶穹花谷 · Crystal Valley */
+:root[data-color-theme="crystal-valley"] {
+	--color-canvas: #e6f2f5;
+	--color-surface: #f4fafc;
+	--color-surface-raised: #fbfeff;
+	--color-surface-inset: #d6e9ee;
+	--color-ink: #0f2530;
+	--color-ink-secondary: #2d5161;
+	--color-ink-muted: #567988;
+	--color-line: #c0dbe2;
+	--color-line-strong: #9cc4cf;
+	--color-primary: #1c7c94;
+	--color-primary-hover: #146276;
+	--color-primary-foreground: #f4fcfe;
+	--color-primary-light: #d5eef4;
+	--color-accent-soft: #e2f1e0;
+	--sidebar: #edf6f8;
+	--sidebar-foreground: #2d5161;
+	--sidebar-accent: #d9ecf1;
+	--sidebar-border: #c0dbe2;
+	--sidebar-dark-cap: #102b3a;
+	--selection-bg: rgba(79, 168, 189, 0.26);
+	--border-glow-color: rgba(79, 168, 189, 0.36);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f4fafc 0%,
+		#e0eff3 58%,
+		#cfe4ea 100%
+	);
+}
+.dark[data-color-theme="crystal-valley"] {
+	--color-canvas: #091a22;
+	--color-surface: #102631;
+	--color-surface-raised: #173342;
+	--color-surface-inset: #0c202a;
+	--color-ink: #e8f8fc;
+	--color-ink-secondary: #9ec8d4;
+	--color-ink-muted: #6594a3;
+	--color-line: rgba(110, 206, 228, 0.14);
+	--color-line-strong: rgba(110, 206, 228, 0.25);
+	--color-primary: #5ec5dc;
+	--color-primary-hover: #7fd4e8;
+	--color-primary-foreground: #091a22;
+	--color-primary-light: rgba(94, 197, 220, 0.18);
+	--color-accent-soft: rgba(232, 216, 120, 0.14);
+	--sidebar: #0d212b;
+	--sidebar-foreground: #9ec8d4;
+	--sidebar-accent: #183847;
+	--sidebar-border: rgba(110, 206, 228, 0.12);
+	--sidebar-dark-cap: #102b3a;
+	--selection-bg: rgba(94, 197, 220, 0.3);
+	--border-glow-color: rgba(94, 197, 220, 0.32);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#153746 0%,
+		#0b202a 58%,
+		#051117 100%
+	);
+}
+
+/* 13. 波普怪兽节 · Monster Pop */
+:root[data-color-theme="monster-pop"] {
+	--color-canvas: #fff6de;
+	--color-surface: #fffcf2;
+	--color-surface-raised: #ffffff;
+	--color-surface-inset: #faebc2;
+	--color-ink: #1b1410;
+	--color-ink-secondary: #523828;
+	--color-ink-muted: #7d5d47;
+	--color-line: #ebd29b;
+	--color-line-strong: #d9b25f;
+	--color-primary: #e63422;
+	--color-primary-hover: #c42717;
+	--color-primary-foreground: #fffaf5;
+	--color-primary-light: #fde0d8;
+	--color-accent-soft: #d9f5f2;
+	--sidebar: #fff8e6;
+	--sidebar-foreground: #523828;
+	--sidebar-accent: #fae9bd;
+	--sidebar-border: #ebd29b;
+	--sidebar-dark-cap: #1c1410;
+	--selection-bg: rgba(255, 184, 0, 0.34);
+	--border-glow-color: rgba(24, 194, 184, 0.42);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#fffcf2 0%,
+		#fff2cf 58%,
+		#fbe6b2 100%
+	);
+}
+.dark[data-color-theme="monster-pop"] {
+	--color-canvas: #17120e;
+	--color-surface: #221a14;
+	--color-surface-raised: #2d221a;
+	--color-surface-inset: #1c1510;
+	--color-ink: #fff8ea;
+	--color-ink-secondary: #dfc7a6;
+	--color-ink-muted: #a68b6b;
+	--color-line: rgba(255, 184, 0, 0.16);
+	--color-line-strong: rgba(255, 184, 0, 0.3);
+	--color-primary: #ffb800;
+	--color-primary-hover: #ffca3a;
+	--color-primary-foreground: #17120e;
+	--color-primary-light: rgba(255, 184, 0, 0.18);
+	--color-accent-soft: rgba(24, 194, 184, 0.18);
+	--sidebar: #1d1611;
+	--sidebar-foreground: #dfc7a6;
+	--sidebar-accent: #31251c;
+	--sidebar-border: rgba(255, 184, 0, 0.14);
+	--sidebar-dark-cap: #17120e;
+	--selection-bg: rgba(255, 184, 0, 0.32);
+	--border-glow-color: rgba(242, 56, 39, 0.34);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#302218 0%,
+		#1a140f 58%,
+		#100c09 100%
+	);
+}
+
+/* 14. 夏巷贩卖机 · Summer Alley */
+:root[data-color-theme="summer-alley"] {
+	--color-canvas: #e8f6f8;
+	--color-surface: #f6fcfd;
+	--color-surface-raised: #ffffff;
+	--color-surface-inset: #d7edf1;
+	--color-ink: #122830;
+	--color-ink-secondary: #31545f;
+	--color-ink-muted: #5a7e8a;
+	--color-line: #c2dfe5;
+	--color-line-strong: #9cc9d2;
+	--color-primary: #e04232;
+	--color-primary-hover: #c03324;
+	--color-primary-foreground: #fff9f7;
+	--color-primary-light: #fbe1dd;
+	--color-accent-soft: #dcf2f5;
+	--sidebar: #eff9fa;
+	--sidebar-foreground: #31545f;
+	--sidebar-accent: #dceff2;
+	--sidebar-border: #c2dfe5;
+	--sidebar-dark-cap: #14323d;
+	--selection-bg: rgba(56, 182, 232, 0.24);
+	--border-glow-color: rgba(240, 173, 36, 0.38);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f6fcfd 0%,
+		#e3f3f6 58%,
+		#d2eaef 100%
+	);
+}
+.dark[data-color-theme="summer-alley"] {
+	--color-canvas: #0b1e25;
+	--color-surface: #122a33;
+	--color-surface-raised: #193844;
+	--color-surface-inset: #0e242c;
+	--color-ink: #eefaff;
+	--color-ink-secondary: #9ecad4;
+	--color-ink-muted: #6695a1;
+	--color-line: rgba(91, 181, 176, 0.16);
+	--color-line-strong: rgba(91, 181, 176, 0.28);
+	--color-primary: #f0ad24;
+	--color-primary-hover: #f7bf4a;
+	--color-primary-foreground: #0b1e25;
+	--color-primary-light: rgba(240, 173, 36, 0.18);
+	--color-accent-soft: rgba(232, 66, 50, 0.18);
+	--sidebar: #0f242c;
+	--sidebar-foreground: #9ecad4;
+	--sidebar-accent: #1b3b47;
+	--sidebar-border: rgba(91, 181, 176, 0.14);
+	--sidebar-dark-cap: #0b1e25;
+	--selection-bg: rgba(56, 182, 232, 0.3);
+	--border-glow-color: rgba(240, 173, 36, 0.32);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#183a47 0%,
+		#0d232b 58%,
+		#071419 100%
+	);
+}
+
+/* 15. 云海苍鲸 · Sky Whale */
+:root[data-color-theme="sky-whale"] {
+	--color-canvas: #e7effa;
+	--color-surface: #f5f9ff;
+	--color-surface-raised: #fcfdff;
+	--color-surface-inset: #d8e5f7;
+	--color-ink: #0d1d3a;
+	--color-ink-secondary: #2c4673;
+	--color-ink-muted: #56709c;
+	--color-line: #c4d5ee;
+	--color-line-strong: #a1bce4;
+	--color-primary: #2563b8;
+	--color-primary-hover: #1b4e96;
+	--color-primary-foreground: #f4f8ff;
+	--color-primary-light: #dae8fc;
+	--color-accent-soft: #e2ecfb;
+	--sidebar: #eff5fd;
+	--sidebar-foreground: #2c4673;
+	--sidebar-accent: #dce8fa;
+	--sidebar-border: #c4d5ee;
+	--sidebar-dark-cap: #0b1528;
+	--selection-bg: rgba(74, 134, 200, 0.26);
+	--border-glow-color: rgba(109, 169, 235, 0.38);
+	--zev-stage-bg: radial-gradient(
+		ellipse 75% 65% at 50% 44%,
+		#f5f9ff 0%,
+		#e3edfa 58%,
+		#d2e2f7 100%
+	);
+}
+.dark[data-color-theme="sky-whale"] {
+	--color-canvas: #081122;
+	--color-surface: #0f1d36;
+	--color-surface-raised: #16294a;
+	--color-surface-inset: #0b172c;
+	--color-ink: #edf5ff;
+	--color-ink-secondary: #a2bee3;
+	--color-ink-muted: #6988b3;
+	--color-line: rgba(147, 181, 225, 0.14);
+	--color-line-strong: rgba(147, 181, 225, 0.26);
+	--color-primary: #6da9eb;
+	--color-primary-hover: #8cbdf2;
+	--color-primary-foreground: #081122;
+	--color-primary-light: rgba(109, 169, 235, 0.18);
+	--color-accent-soft: rgba(74, 134, 200, 0.18);
+	--sidebar: #0c172c;
+	--sidebar-foreground: #a2bee3;
+	--sidebar-accent: #182e54;
+	--sidebar-border: rgba(147, 181, 225, 0.12);
+	--sidebar-dark-cap: #081122;
+	--selection-bg: rgba(109, 169, 235, 0.3);
+	--border-glow-color: rgba(109, 169, 235, 0.34);
+	--zev-stage-bg: radial-gradient(
+		ellipse 72% 62% at 50% 42%,
+		#142c54 0%,
+		#0a162b 58%,
+		#050b17 100%
+	);
+}
+
+/* ============================================================
+   全域视觉画风引擎（data-art-style）：
+   高清无模糊实景底图 + 5 套组件级画风重塑（边框、投影、字体、按钮、表格、角标全面联动）
+   ============================================================ */
+.zev-scene-media {
+	opacity: 0.72;
+	filter: none;
+	transition: opacity 0.4s ease, filter 0.4s ease;
+}
+.dark .zev-scene-media {
+	opacity: 0.78;
+}
+.zev-scene-scrim {
+	background: radial-gradient(
+		ellipse 90% 80% at 50% 45%,
+		color-mix(in srgb, var(--color-canvas) 14%, transparent) 0%,
+		color-mix(in srgb, var(--color-canvas) 44%, transparent) 100%
+	);
+}
+
+/* 1. 东方水墨 · 杂志宣纸风（morandi-ink / dune-terracotta / sakura-halftone / crane-ink） */
+:root[data-art-style="ink-editorial"] .zev-scene-media {
+	opacity: 0.62;
+	filter: saturate(0.96);
+}
+:root[data-art-style="ink-editorial"] .zev-art-pattern {
+	background-image: radial-gradient(
+		color-mix(in srgb, var(--color-ink) 9%, transparent) 0.75px,
+		transparent 0.75px
+	);
+	background-size: 16px 16px;
+	opacity: 0.35;
+}
+:root[data-art-style="ink-editorial"] h1,
+:root[data-art-style="ink-editorial"] h2,
+:root[data-art-style="ink-editorial"] h3,
+:root[data-art-style="ink-editorial"] [data-slot="card-title"] {
+	font-family: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+	letter-spacing: 0.03em;
+}
+:root[data-art-style="ink-editorial"] [data-slot="card"],
+:root[data-art-style="ink-editorial"] .zev-header-chrome,
+:root[data-art-style="ink-editorial"] aside {
+	background-color: color-mix(in srgb, var(--color-surface) 86%, transparent);
+	backdrop-filter: blur(10px);
+	border-color: color-mix(in srgb, var(--color-ink) 18%, transparent);
+	box-shadow: none;
+}
+:root[data-art-style="ink-editorial"] [data-slot="card"] {
+	border-top: 2px solid color-mix(in srgb, var(--color-primary) 65%, transparent);
+}
+
+/* 2. 吉卜力 / 日系赛璐璐插画风（blossom-giant / summer-alley） */
+:root[data-art-style="cel-storybook"] .zev-scene-media {
+	opacity: 0.82;
+	filter: saturate(1.08);
+}
+:root[data-art-style="cel-storybook"] .zev-scene-scrim {
+	background: linear-gradient(
+		180deg,
+		color-mix(in srgb, var(--color-canvas) 18%, transparent) 0%,
+		color-mix(in srgb, var(--color-canvas) 28%, transparent) 100%
+	);
+}
+:root[data-art-style="cel-storybook"] [data-slot="card"],
+:root[data-art-style="cel-storybook"] .zev-header-chrome,
+:root[data-art-style="cel-storybook"] aside {
+	background-color: color-mix(in srgb, var(--color-surface) 84%, transparent);
+	backdrop-filter: blur(12px) saturate(1.12);
+	border: 2px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+}
+:root[data-art-style="cel-storybook"] [data-slot="card"] {
+	border-radius: 18px;
+	box-shadow: 0 4px 0 0 color-mix(in srgb, var(--color-primary) 26%, transparent), 0 12px 24px -10px rgba(0, 0, 0, 0.14);
+}
+:root[data-art-style="cel-storybook"] [data-slot="button"] {
+	border-radius: 9999px;
+	border-width: 1.5px;
+	box-shadow: 0 2.5px 0 0 color-mix(in srgb, var(--color-ink) 22%, transparent);
+	transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+:root[data-art-style="cel-storybook"] [data-slot="button"]:active {
+	transform: translateY(1.5px);
+	box-shadow: 0 1px 0 0 color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+:root[data-art-style="cel-storybook"] [data-slot="badge"] {
+	border-radius: 9999px;
+	border-width: 1.5px;
+}
+
+/* 3. 梦幻晶透 · 荧光星海液态玻璃风（crystal-valley / sky-whale / forest-fireflies / abyss-wave / midnight-tide） */
+:root[data-art-style="luminous-glass"] .zev-scene-media {
+	opacity: 0.86;
+	filter: saturate(1.12);
+}
+:root[data-art-style="luminous-glass"] .zev-scene-scrim {
+	background: radial-gradient(
+		ellipse 85% 75% at 50% 42%,
+		color-mix(in srgb, var(--color-canvas) 10%, transparent) 0%,
+		color-mix(in srgb, var(--color-canvas) 36%, transparent) 100%
+	);
+}
+:root[data-art-style="luminous-glass"] [data-slot="card"],
+:root[data-art-style="luminous-glass"] .zev-header-chrome,
+:root[data-art-style="luminous-glass"] aside {
+	background-color: color-mix(in srgb, var(--color-surface) 60%, transparent);
+	backdrop-filter: blur(22px) saturate(1.55);
+	border: 1px solid rgba(255, 255, 255, 0.28);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.34),
+		0 14px 36px -14px rgba(0, 0, 0, 0.28);
+}
+:root[data-art-style="luminous-glass"] [data-slot="button"] {
+	backdrop-filter: blur(12px);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* 4. 波普漫画 · 潮玩涂鸦粗野风（monster-pop / acid-flora） */
+:root[data-art-style="pop-comic"] .zev-scene-media {
+	opacity: 0.72;
+	filter: contrast(1.06) saturate(1.14);
+}
+:root[data-art-style="pop-comic"] .zev-art-pattern {
+	background-image: radial-gradient(
+		color-mix(in srgb, var(--color-ink) 22%, transparent) 1.5px,
+		transparent 1.5px
+	);
+	background-size: 11px 11px;
+	opacity: 0.42;
+}
+:root[data-art-style="pop-comic"] h1,
+:root[data-art-style="pop-comic"] h2,
+:root[data-art-style="pop-comic"] h3,
+:root[data-art-style="pop-comic"] [data-slot="card-title"] {
+	font-weight: 900;
+	letter-spacing: -0.03em;
+}
+:root[data-art-style="pop-comic"] [data-slot="card"],
+:root[data-art-style="pop-comic"] .zev-header-chrome,
+:root[data-art-style="pop-comic"] aside {
+	background-color: color-mix(in srgb, var(--color-surface) 92%, transparent);
+	border: 2.5px solid var(--color-ink) !important;
+	box-shadow: 5px 5px 0 0 var(--color-ink);
+	border-radius: 6px;
+}
+.dark[data-art-style="pop-comic"] [data-slot="card"],
+.dark[data-art-style="pop-comic"] .zev-header-chrome,
+.dark[data-art-style="pop-comic"] aside {
+	border: 2.5px solid var(--color-primary) !important;
+	box-shadow: 5px 5px 0 0 var(--color-primary);
+}
+:root[data-art-style="pop-comic"] [data-slot="button"],
+:root[data-art-style="pop-comic"] [data-slot="badge"],
+:root[data-art-style="pop-comic"] input {
+	border: 2px solid var(--color-ink) !important;
+	border-radius: 4px !important;
+	font-weight: 700;
+	box-shadow: 3px 3px 0 0 var(--color-ink);
+	transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+:root[data-art-style="pop-comic"] [data-slot="button"]:active {
+	transform: translate(2px, 2px);
+	box-shadow: 1px 1px 0 0 var(--color-ink);
+}
+.dark[data-art-style="pop-comic"] [data-slot="button"],
+.dark[data-art-style="pop-comic"] [data-slot="badge"],
+.dark[data-art-style="pop-comic"] input {
+	border-color: var(--color-primary) !important;
+	box-shadow: 3px 3px 0 0 var(--color-primary);
+}
+
+/* 5. 赛博终端 · 熔岩暗森矩阵风（ember-matrix / matrix-fern） */
+:root[data-art-style="cyber-terminal"] .zev-scene-media {
+	opacity: 0.74;
+	filter: contrast(1.08) saturate(1.1);
+}
+:root[data-art-style="cyber-terminal"] .zev-art-pattern {
+	background-image:
+		linear-gradient(to right, color-mix(in srgb, var(--color-primary) 16%, transparent) 1px, transparent 1px),
+		linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 16%, transparent) 1px, transparent 1px);
+	background-size: 26px 26px;
+	opacity: 0.65;
+}
+:root[data-art-style="cyber-terminal"] h1,
+:root[data-art-style="cyber-terminal"] h2,
+:root[data-art-style="cyber-terminal"] h3,
+:root[data-art-style="cyber-terminal"] [data-slot="card-title"],
+:root[data-art-style="cyber-terminal"] [data-slot="button"],
+:root[data-art-style="cyber-terminal"] [data-slot="badge"],
+:root[data-art-style="cyber-terminal"] th {
+	font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+:root[data-art-style="cyber-terminal"] [data-slot="card"],
+:root[data-art-style="cyber-terminal"] .zev-header-chrome,
+:root[data-art-style="cyber-terminal"] aside,
+:root[data-art-style="cyber-terminal"] [data-slot="button"],
+:root[data-art-style="cyber-terminal"] [data-slot="badge"],
+:root[data-art-style="cyber-terminal"] input {
+	border-radius: 2px !important;
+}
+:root[data-art-style="cyber-terminal"] [data-slot="card"],
+:root[data-art-style="cyber-terminal"] .zev-header-chrome,
+:root[data-art-style="cyber-terminal"] aside {
+	background-color: color-mix(in srgb, var(--color-surface) 78%, transparent);
+	backdrop-filter: blur(10px);
+	border: 1px solid color-mix(in srgb, var(--color-primary) 55%, var(--color-line));
+	box-shadow:
+		inset 0 2px 0 0 var(--color-primary),
+		0 0 22px -10px var(--border-glow-color);
+}

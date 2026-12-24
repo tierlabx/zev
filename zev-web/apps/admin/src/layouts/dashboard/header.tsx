@@ -12,7 +12,7 @@ export function Header() {
 	const toggleSidebar = useLayoutStore((state) => state.toggleSidebar);
 
 	return (
-		<header className="h-14 px-4 bg-card border-b border-border flex items-center justify-between z-10 relative shrink-0">
+		<header className="zev-header-chrome h-14 px-4 bg-card/78 backdrop-blur-md border-b border-border flex items-center justify-between z-10 relative shrink-0 transition-[background-color,border-color,box-shadow] duration-300">
 			<div className="flex items-center gap-2">
 				{/* 桌面端侧边栏折叠按钮 */}
 				<AnimateIcon animateOnHover asChild>

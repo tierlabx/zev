@@ -235,7 +235,7 @@ export const enUS: LocaleSchema<typeof zhCN> = {
 		resetDefault: "Reset to Default",
 		colorDeck: {
 			sectionTitle: "Theme Packs",
-			sectionDesc: "Open 9 curated design packs and scroll to switch colors, layout, corners, and surfaces live",
+			sectionDesc: "Open 15 curated design packs and scroll to switch colors, layout, corners, and surfaces live",
 			open: "Open Deck",
 			title: "Art Theme Packs",
 			description: "Each card bundles palette, sidebar layout, corner geometry, surface style, and login styling",

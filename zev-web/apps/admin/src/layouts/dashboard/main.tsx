@@ -12,7 +12,7 @@ export function Main() {
 	return (
 		<main id={LAYOUT_MAIN_PROGRESS_ID} className="flex-1 flex flex-col relative overflow-hidden bg-transparent">
 			{/* 使用固定视口容器承载 view-transition 快照，避免滚动内容溢出遮挡顶栏/侧边栏 */}
-			<PageTransition effect="iris" className="flex-1 flex flex-col min-h-0 overflow-hidden bg-background">
+			<PageTransition effect="iris" className="flex-1 flex flex-col min-h-0 overflow-hidden bg-transparent">
 				<div
 					className={cn(
 						"flex-1 flex flex-col min-h-0",
