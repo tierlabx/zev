@@ -20,6 +20,8 @@ export interface ColorPaletteCardMeta {
 	widescreenFocalPoint?: string;
 	/** 竖版原图底部是否含有 PSYPHM 水印栏，用于登录页竖版舞台优雅裁去 */
 	hasPortraitWatermark?: boolean;
+	/** 是否采用纯矢量程序化渲染（无需外部图片/视频资源，零 404） */
+	isProcedural?: boolean;
 }
 
 const BASE = import.meta.env.BASE_URL ?? "/";
@@ -268,6 +270,19 @@ export const COLOR_PALETTE_CARDS: readonly ColorPaletteCardMeta[] = [
 		hasWidescreenAsset: true,
 		hasWidescreenVideo: true,
 		widescreenFocalPoint: "32% 50%",
+	},
+	{
+		id: "aether-industrial",
+		code: "16",
+		nameZh: "深空工业",
+		nameEn: "Aether Industrial",
+		moodZh: "切角校准 · 极光青蓝全息工业总控",
+		moodEn: "Chamfered HUD · Holographic cyan industrial deck",
+		swatches: ["#040B16", "#0D2440", "#00F0FF", "#F59E0B"],
+		cardBg: "#040B16",
+		cardInk: "#E6FAFF",
+		accent: "#00F0FF",
+		isProcedural: true,
 	},
 ] as const;
 

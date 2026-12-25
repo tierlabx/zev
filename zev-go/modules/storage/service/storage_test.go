@@ -9,6 +9,7 @@ import (
 	"zev-go/config"
 	"zev-go/modules/storage/entity"
 	"zev-go/pkg/datascope"
+	"zev-go/pkg/secret"
 )
 
 func TestDetectCategoryAndBuildObjectKey(t *testing.T) {
@@ -148,5 +149,68 @@ func TestBuildInitialConfigsByProvider(t *testing.T) {
 	})
 	if err != nil || len(s3Rows) != 2 || !s3Rows[1].IsDefault || s3Rows[1].Preset != "oss" {
 		t.Fatalf("unexpected s3 initial configs: %+v err=%v", s3Rows, err)
+	}
+}
+
+func TestToDriverConfigDecryptErrorMessageAndRecovery(t *testing.T) {
+	// 1. 先用旧的默认开发密钥加密，再切换 APP_SECRET_KEY
+	legacyAK, err := secret.Encrypt("rustfsadmin", secret.DevFallbackSecret)
+	if err != nil {
+		t.Fatalf("encrypt legacy ak failed: %v", err)
+	}
+	legacySK, err := secret.Encrypt("rustfsadmin", secret.DevFallbackSecret)
+	if err != nil {
+		t.Fatalf("encrypt legacy sk failed: %v", err)
+	}
+	t.Setenv("APP_SECRET_KEY", "rotated-app-secret-key-2026")
+	t.Setenv("AGENT_SECRET_KEY", "")
+	t.Setenv("JWT_SECRET", "rotated-jwt-secret-key-2026")
+
+	svc := &ConfigService{}
+	row := &entity.StorageConfig{
+		Name:               "RustFS 对象存储",
+		Driver:             "s3",
+		Preset:             "rustfs",
+		AccessKeyEncrypted: legacyAK,
+		SecretKeyEncrypted: legacySK,
+	}
+
+	// toDriverConfig 应返回清晰的中文提示而非裸 cipher 错误
+	if _, err := svc.toDriverConfig(row); err == nil || !strings.Contains(err.Error(), "凭据解密失败") || strings.Contains(err.Error(), "cipher:") {
+		t.Fatalf("expected friendly Chinese decrypt error, got %v", err)
+	}
+
+	// recoverEncryptedCredential 应通过回退密钥找回明文并用新主密钥重加密
+	updates, repaired, err := recoverEncryptedCredential(row, config.Config{})
+	if err != nil || !repaired {
+		t.Fatalf("expected credential recovery success, repaired=%v err=%v", repaired, err)
+	}
+	row.AccessKeyEncrypted = updates["access_key_encrypted"].(string)
+	row.SecretKeyEncrypted = updates["secret_key_encrypted"].(string)
+	drvCfg, err := svc.toDriverConfig(row)
+	if err != nil || drvCfg.AccessKey != "rustfsadmin" || drvCfg.SecretKey != "rustfsadmin" {
+		t.Fatalf("expected recovered config usable with new key, cfg=%+v err=%v", drvCfg, err)
+	}
+
+	// 2. 若密文完全损坏但匹配环境引导的 RustFS 渠道，应使用环境变量明文兜底重加密
+	brokenRow := &entity.StorageConfig{
+		Name:               "RustFS 对象存储",
+		Driver:             "s3",
+		Preset:             "rustfs",
+		AccessKeyEncrypted: "invalid-base64!!!",
+		SecretKeyEncrypted: "invalid-base64!!!",
+	}
+	updatesEnv, repairedEnv, err := recoverEncryptedCredential(brokenRow, config.Config{
+		RustFSAccessKey: "env-ak",
+		RustFSSecretKey: "env-sk",
+	})
+	if err != nil || !repairedEnv {
+		t.Fatalf("expected env bootstrap recovery success, repaired=%v err=%v", repairedEnv, err)
+	}
+	brokenRow.AccessKeyEncrypted = updatesEnv["access_key_encrypted"].(string)
+	brokenRow.SecretKeyEncrypted = updatesEnv["secret_key_encrypted"].(string)
+	drvEnvCfg, err := svc.toDriverConfig(brokenRow)
+	if err != nil || drvEnvCfg.AccessKey != "env-ak" || drvEnvCfg.SecretKey != "env-sk" {
+		t.Fatalf("expected env recovered credentials, cfg=%+v err=%v", drvEnvCfg, err)
 	}
 }

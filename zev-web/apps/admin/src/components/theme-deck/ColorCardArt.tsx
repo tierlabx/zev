@@ -1,6 +1,7 @@
 import { cn } from "@zev/ui/lib/utils";
 import { useEffect, useRef } from "react";
 import type { ColorThemePreset } from "@/store/theme-settings";
+import { IndustrialCardPoster } from "./IndustrialThemeArt";
 import { getPaletteCardMeta, getThemePosterUrl, getThemeVideoUrl } from "./palettes";
 
 interface ColorCardArtProps {
@@ -17,7 +18,7 @@ export function ColorCardArt({ themeId, className, playVideo = false }: ColorCar
 	const meta = getPaletteCardMeta(themeId);
 	const posterUrl = getThemePosterUrl(themeId);
 	const videoRef = useRef<HTMLVideoElement | null>(null);
-	const shouldPlayVideo = Boolean(meta.hasVideo && playVideo);
+	const shouldPlayVideo = Boolean(meta.hasVideo && !meta.isProcedural && playVideo);
 
 	useEffect(() => {
 		const el = videoRef.current;
@@ -31,6 +32,10 @@ export function ColorCardArt({ themeId, className, playVideo = false }: ColorCar
 			el.pause();
 		}
 	}, [shouldPlayVideo]);
+
+	if (meta.isProcedural && themeId === "aether-industrial") {
+		return <IndustrialCardPoster className={className} />;
+	}
 
 	return (
 		<div

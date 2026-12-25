@@ -18,7 +18,8 @@ export type ColorThemePreset =
 	| "crystal-valley"
 	| "monster-pop"
 	| "summer-alley"
-	| "sky-whale";
+	| "sky-whale"
+	| "aether-industrial";
 
 export type SidebarStylePreset = "classic" | "floating" | "dual" | "header-dark";
 export type RadiusStylePreset = "sharp" | "soft" | "squircle" | "brutal";
@@ -52,6 +53,7 @@ export const COLOR_THEME_PRESETS: readonly ColorThemePreset[] = [
 	"monster-pop",
 	"summer-alley",
 	"sky-whale",
+	"aether-industrial",
 ] as const;
 
 export const SIDEBAR_STYLE_PRESETS: readonly SidebarStylePreset[] = [
@@ -206,6 +208,14 @@ export const THEME_PACK_PRESETS: Record<ColorThemePreset, Omit<ThemeSettingsValu
 		loginStyle: "glass-float",
 		loginTransition: "camera-dive",
 	},
+	"aether-industrial": {
+		sidebarStyle: "dual",
+		radiusStyle: "sharp",
+		surfaceStyle: "wireframe",
+		tagsStyle: "sharp",
+		loginStyle: "editorial-sharp",
+		loginTransition: "camera-dive",
+	},
 };
 
 const VALID_LOGIN_TRANSITIONS = new Set<string>(LOGIN_TRANSITION_PRESETS);
@@ -271,6 +281,7 @@ export const THEME_ART_STYLE_MAP: Record<ColorThemePreset, ArtStylePreset> = {
 	"monster-pop": "pop-comic",
 	"ember-matrix": "cyber-terminal",
 	"matrix-fern": "cyber-terminal",
+	"aether-industrial": "cyber-terminal",
 };
 
 /** 将全景主题设计包属性统一同步到 document.documentElement，驱动 CSS Token 与全局几何/材质/画风形态 */

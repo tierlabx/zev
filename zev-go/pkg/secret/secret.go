@@ -86,6 +86,20 @@ func Encrypt(plaintext, secret string) (string, error) {
 	return base64.StdEncoding.EncodeToString(sealed), nil
 }
 
+// resolvePrimarySecret 按优先级解析当前主加密种子，与 deriveKey("") 保持一致
+func resolvePrimarySecret() string {
+	if s := strings.TrimSpace(os.Getenv("APP_SECRET_KEY")); s != "" {
+		return s
+	}
+	if s := strings.TrimSpace(os.Getenv("AGENT_SECRET_KEY")); s != "" {
+		return s
+	}
+	if s := strings.TrimSpace(os.Getenv("JWT_SECRET")); s != "" {
+		return s
+	}
+	return DevFallbackSecret
+}
+
 // Decrypt 解密 AES-256-GCM 加密的凭据
 func Decrypt(ciphertext, secret string) (string, error) {
 	if ciphertext == "" {
@@ -112,6 +126,40 @@ func Decrypt(ciphertext, secret string) (string, error) {
 		return "", err
 	}
 	return string(plain), nil
+}
+
+// DecryptWithFallback 优先使用当前主密钥解密；失败时按优先级尝试历史默认/回退密钥，用于密钥迁移自愈
+func DecryptWithFallback(ciphertext string) (plaintext string, usedFallback bool, err error) {
+	if ciphertext == "" {
+		return "", false, nil
+	}
+	plain, primaryErr := Decrypt(ciphertext, "")
+	if primaryErr == nil {
+		return plain, false, nil
+	}
+
+	primary := resolvePrimarySecret()
+	rawCandidates := []string{
+		os.Getenv("AGENT_SECRET_KEY"),
+		os.Getenv("JWT_SECRET"),
+		DefaultJWTDevSecret,
+		DevFallbackSecret,
+	}
+	seen := map[string]struct{}{primary: {}}
+	for _, raw := range rawCandidates {
+		candidate := strings.TrimSpace(raw)
+		if candidate == "" {
+			continue
+		}
+		if _, exists := seen[candidate]; exists {
+			continue
+		}
+		seen[candidate] = struct{}{}
+		if dec, decErr := Decrypt(ciphertext, candidate); decErr == nil {
+			return dec, true, nil
+		}
+	}
+	return "", false, primaryErr
 }
 
 // MaskSecret 对敏感密钥做安全脱敏展示，仅保留少量首尾字符便于核对

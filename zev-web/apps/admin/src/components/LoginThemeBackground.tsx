@@ -3,6 +3,7 @@ import { cn } from "@zev/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
 import { forwardRef, useEffect, useState } from "react";
 import ShaderKoiBackground, { type ShaderKoiBackgroundHandle } from "@/components/ShaderKoiBackground";
+import { IndustrialBackdropStage } from "@/components/theme-deck/IndustrialThemeArt";
 import {
 	getPaletteCardMeta,
 	getThemePosterUrl,
@@ -33,6 +34,7 @@ const LOGIN_PARTICLE_COLORS: Partial<
 	"sky-whale": { color: "#C6E3FF", mode: "stars" },
 	"acid-flora": { color: "#C9F23A", mode: "stars" },
 	"monster-pop": { color: "#FFB800", mode: "stars" },
+	"aether-industrial": { color: "#00F0FF", mode: "stars" },
 };
 
 const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
@@ -145,6 +147,11 @@ export const LoginThemeBackground = forwardRef<ShaderKoiBackgroundHandle, LoginT
 
 		if (isKoiTheme) {
 			return <ShaderKoiBackground ref={ref} onCanvasReadyChange={onCanvasReadyChange} />;
+		}
+
+		// 程序化工业主题（深空工业 aether-industrial）：纯矢量数字孪生沙盘舞台
+		if (meta.isProcedural && colorTheme === "aether-industrial") {
+			return <IndustrialBackdropStage variant="login" />;
 		}
 
 		// 轨道 B：raea 1920×1080 原生宽屏高清动画背景

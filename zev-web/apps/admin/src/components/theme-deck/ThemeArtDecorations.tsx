@@ -426,5 +426,28 @@ export function ThemeArtDecorations() {
 	if (colorTheme === "acid-flora") {
 		return <AcidFloraStage reduce={reduce} />;
 	}
+	if (colorTheme === "aether-industrial") {
+		return (
+			<>
+				<span
+					aria-hidden="true"
+					className="pointer-events-none fixed left-2 top-2 z-20 hidden h-4 w-4 border-l border-t border-[var(--color-primary)]/45 sm:block"
+				/>
+				<span
+					aria-hidden="true"
+					className="pointer-events-none fixed right-2 top-2 z-20 hidden h-4 w-4 border-r border-t border-[var(--color-primary)]/45 sm:block"
+				/>
+				<span
+					aria-hidden="true"
+					className="pointer-events-none fixed bottom-2 left-2 z-20 hidden h-4 w-4 border-b border-l border-[var(--color-primary)]/45 sm:block"
+				/>
+				<span
+					aria-hidden="true"
+					className="pointer-events-none fixed bottom-2 right-2 z-20 hidden h-4 w-4 border-b border-r border-[var(--color-primary)]/45 sm:block"
+				/>
+				<LuminousParticlesStage color="#00F0FF" mode="stardust" reduce={reduce} />
+			</>
+		);
+	}
 	return null;
 }

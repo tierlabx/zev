@@ -6,6 +6,7 @@
 	--dv-line: rgba(198, 209, 168, 0.2);
 	--dv-line-strong: rgba(198, 209, 168, 0.48);
 	--dv-accent: #c6d1a8;
+	--dv-accent-2: #8ca878;
 	--dv-accent-rgb: 198, 209, 168;
 	--dv-text: #e6ecd4;
 	--dv-muted: rgba(198, 209, 168, 0.56);
@@ -111,10 +112,51 @@
 	background: rgba(var(--dv-accent-rgb), 0.45);
 }
 
+/* 顶栏切角导航舱（aether-dv-ui 双翼对称大屏页头） */
+.dv-header-deck {
+	clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+}
+
+/* 工业背景极光微网格 */
+.dv-blueprint-grid {
+	background-image:
+		linear-gradient(
+			to right,
+			rgba(var(--dv-accent-rgb), 0.055) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			rgba(var(--dv-accent-rgb), 0.055) 1px,
+			transparent 1px
+		);
+	background-size: 40px 40px;
+}
+
+/* 工业双环轨道加载器旋转动画 */
+@keyframes dvSpin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.dv-spin {
+	animation: dvSpin 2.4s linear infinite;
+}
+
+.dv-spin-reverse {
+	animation: dvSpin 3.4s linear infinite reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.dv-circuit-pulse,
 	.dv-circuit-pulse-fast,
-	.dv-checking-pulse {
+	.dv-checking-pulse,
+	.dv-spin,
+	.dv-spin-reverse {
 		animation: none;
 	}
 }

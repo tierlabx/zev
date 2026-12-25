@@ -1555,6 +1555,66 @@
 	);
 }
 
+/* 16. 深空工业 · Aether Industrial（aether-dv-ui 切角校准极光工业总控） */
+:root[data-color-theme="aether-industrial"] {
+	--color-canvas: #ebf2f9;
+	--color-surface: #f5f9fe;
+	--color-surface-raised: #fcfeff;
+	--color-surface-inset: #dbe8f5;
+	--color-ink: #0a1b30;
+	--color-ink-secondary: #224268;
+	--color-ink-muted: #527399;
+	--color-line: rgba(2, 132, 199, 0.22);
+	--color-line-strong: rgba(2, 132, 199, 0.44);
+	--color-primary: #0284c7;
+	--color-primary-hover: #0369a1;
+	--color-primary-foreground: #f4fbff;
+	--color-primary-light: rgba(2, 132, 199, 0.14);
+	--color-accent-soft: #e0f2fe;
+	--sidebar: #eef5fc;
+	--sidebar-foreground: #224268;
+	--sidebar-accent: #dbeefe;
+	--sidebar-border: rgba(2, 132, 199, 0.2);
+	--sidebar-dark-cap: #071426;
+	--selection-bg: rgba(2, 132, 199, 0.24);
+	--border-glow-color: rgba(2, 132, 199, 0.34);
+	--zev-stage-bg: radial-gradient(
+		ellipse 78% 68% at 50% 38%,
+		#f5faff 0%,
+		#e5f0fb 56%,
+		#d4e5f7 100%
+	);
+}
+.dark[data-color-theme="aether-industrial"] {
+	--color-canvas: #040b16;
+	--color-surface: #071426;
+	--color-surface-raised: #0c1f38;
+	--color-surface-inset: #051020;
+	--color-ink: #e6faff;
+	--color-ink-secondary: #98d8ec;
+	--color-ink-muted: #5e9ab3;
+	--color-line: rgba(0, 240, 255, 0.16);
+	--color-line-strong: rgba(0, 240, 255, 0.36);
+	--color-primary: #00f0ff;
+	--color-primary-hover: #5ff6ff;
+	--color-primary-foreground: #03131f;
+	--color-primary-light: rgba(0, 240, 255, 0.14);
+	--color-accent-soft: rgba(59, 130, 246, 0.18);
+	--sidebar: #051021;
+	--sidebar-foreground: #98d8ec;
+	--sidebar-accent: #0d2744;
+	--sidebar-border: rgba(0, 240, 255, 0.16);
+	--sidebar-dark-cap: #020812;
+	--selection-bg: rgba(0, 240, 255, 0.28);
+	--border-glow-color: rgba(0, 240, 255, 0.34);
+	--zev-stage-bg: radial-gradient(
+		ellipse 76% 64% at 50% 38%,
+		#0c2647 0%,
+		#051123 58%,
+		#020711 100%
+	);
+}
+
 /* ============================================================
    全域视觉画风引擎（data-art-style）：
    高清无模糊实景底图 + 5 套组件级画风重塑（边框、投影、字体、按钮、表格、角标全面联动）
@@ -1841,4 +1901,18 @@
 	.zev-orbit-spin {
 		animation: none;
 	}
+}
+
+/* 深空工业主题（aether-industrial）卡片顶部发光校准线，置于末尾避免 Specificity 倒挂 */
+:root:root[data-color-theme="aether-industrial"] [data-slot="card"] {
+	box-shadow:
+		inset 0 1px 0 0 color-mix(in srgb, var(--color-primary) 55%, transparent),
+		0 0 24px -12px var(--border-glow-color);
+}
+.dark.dark[data-color-theme="aether-industrial"] [data-slot="card"] {
+	background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
+	border-color: color-mix(in srgb, var(--color-primary) 34%, transparent);
+	box-shadow:
+		inset 0 1px 0 0 rgba(0, 240, 255, 0.52),
+		0 0 28px -12px rgba(0, 240, 255, 0.36);
 }

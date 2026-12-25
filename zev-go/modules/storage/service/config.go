@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -38,7 +39,7 @@ func (s *ConfigService) EnsureDefaultConfig(appCfg config.Config) error {
 		return err
 	}
 	if count > 0 {
-		return nil
+		return s.reconcileEncryptedCredentials(appCfg)
 	}
 
 	rows, err := BuildInitialConfigs(appCfg)
@@ -46,6 +47,130 @@ func (s *ConfigService) EnsureDefaultConfig(appCfg config.Config) error {
 		return err
 	}
 	return s.db.Create(&rows).Error
+}
+
+// reconcileEncryptedCredentials 启动时自动检查存量 S3/RustFS 渠道密文：
+// 当 APP_SECRET_KEY / JWT_SECRET 变更导致历史密文无法直接解密时，尝试用历史回退密钥或环境引导明文重加密自愈
+func (s *ConfigService) reconcileEncryptedCredentials(appCfg config.Config) error {
+	var rows []entity.StorageConfig
+	if err := s.db.Where("driver = ?", storage.DriverS3).Find(&rows).Error; err != nil {
+		return err
+	}
+	for i := range rows {
+		row := &rows[i]
+		updates, repaired, err := recoverEncryptedCredential(row, appCfg)
+		if err != nil {
+			slog.Warn("存储渠道凭据解密校验失败，请前往后台「文件存储 -> 存储配置」重新保存密钥",
+				"config_id", row.ID,
+				"config_name", row.Name,
+				"err", err,
+			)
+			continue
+		}
+		if !repaired || len(updates) == 0 {
+			continue
+		}
+		if err := s.db.Model(&entity.StorageConfig{}).Where("id = ?", row.ID).Updates(updates).Error; err != nil {
+			slog.Warn("存储渠道凭据自动重加密写回失败", "config_id", row.ID, "err", err)
+			continue
+		}
+		s.manager.Invalidate(row.ID)
+		slog.Warn("检测到存储渠道凭据由历史密钥加密，已自动使用当前主密钥重加密完成自愈",
+			"config_id", row.ID,
+			"config_name", row.Name,
+		)
+	}
+	return nil
+}
+
+// recoverEncryptedCredential 对单条 S3/RustFS 配置校验并在需要时恢复加密凭据
+func recoverEncryptedCredential(row *entity.StorageConfig, appCfg config.Config) (map[string]any, bool, error) {
+	if row.Driver != storage.DriverS3 {
+		return nil, false, nil
+	}
+	if row.AccessKeyEncrypted == "" && row.SecretKeyEncrypted == "" {
+		return nil, false, nil
+	}
+
+	akPlain, akErr := secret.Decrypt(row.AccessKeyEncrypted, "")
+	skPlain, skErr := secret.Decrypt(row.SecretKeyEncrypted, "")
+	if akErr == nil && skErr == nil {
+		return nil, false, nil
+	}
+
+	// 第一级：尝试历史默认/回退密钥解密
+	if akErr != nil {
+		if plain, _, err := secret.DecryptWithFallback(row.AccessKeyEncrypted); err == nil {
+			akPlain = plain
+			akErr = nil
+		}
+	}
+	if skErr != nil {
+		if plain, _, err := secret.DecryptWithFallback(row.SecretKeyEncrypted); err == nil {
+			skPlain = plain
+			skErr = nil
+		}
+	}
+
+	// 第二级：匹配当前环境变量引导的 RustFS / S3 渠道时，使用环境明文补齐
+	if akErr != nil || skErr != nil {
+		envAK, envSK, matched := matchEnvBootstrapCredentials(row, appCfg)
+		if matched {
+			if akErr != nil {
+				akPlain = envAK
+				akErr = nil
+			}
+			if skErr != nil {
+				skPlain = envSK
+				skErr = nil
+			}
+		}
+	}
+
+	if akErr != nil {
+		return nil, false, akErr
+	}
+	if skErr != nil {
+		return nil, false, skErr
+	}
+
+	akEnc, err := secret.Encrypt(akPlain, "")
+	if err != nil {
+		return nil, false, err
+	}
+	skEnc, err := secret.Encrypt(skPlain, "")
+	if err != nil {
+		return nil, false, err
+	}
+
+	return map[string]any{
+		"access_key_encrypted": akEnc,
+		"access_key_masked":    secret.MaskSecret(akPlain),
+		"secret_key_encrypted": skEnc,
+		"secret_key_masked":    secret.MaskSecret(skPlain),
+	}, true, nil
+}
+
+func matchEnvBootstrapCredentials(row *entity.StorageConfig, appCfg config.Config) (string, string, bool) {
+	if row.Preset == storage.PresetRustFS {
+		ak := strings.TrimSpace(appCfg.RustFSAccessKey)
+		sk := strings.TrimSpace(appCfg.RustFSSecretKey)
+		if ak != "" && sk != "" {
+			return ak, sk, true
+		}
+	}
+	if row.Driver == storage.DriverS3 {
+		envEp := strings.TrimRight(strings.TrimSpace(appCfg.S3Endpoint), "/")
+		rowEp := strings.TrimRight(strings.TrimSpace(row.Endpoint), "/")
+		envBucket := strings.TrimSpace(appCfg.S3Bucket)
+		rowBucket := strings.TrimSpace(row.Bucket)
+		ak := strings.TrimSpace(appCfg.S3AccessKey)
+		sk := strings.TrimSpace(appCfg.S3SecretKey)
+		if envEp != "" && envBucket != "" && rowEp == envEp && rowBucket == envBucket && ak != "" && sk != "" {
+			return ak, sk, true
+		}
+	}
+	return "", "", false
 }
 
 // BuildInitialConfigs 根据运行配置构造首次初始化所需的存储渠道记录（Local 始终兜底存在，RustFS / S3 按需设为默认）
@@ -505,11 +630,11 @@ func (s *ConfigService) buildAndCacheDriver(row *entity.StorageConfig) (storage.
 func (s *ConfigService) toDriverConfig(row *entity.StorageConfig) (storage.Config, error) {
 	ak, err := secret.Decrypt(row.AccessKeyEncrypted, "")
 	if err != nil {
-		return storage.Config{}, err
+		return storage.Config{}, fmt.Errorf("存储渠道「%s」凭据解密失败（可能因 APP_SECRET_KEY / JWT_SECRET 变更），请在「文件存储 -> 存储配置」中重新保存密钥后重试", row.Name)
 	}
 	sk, err := secret.Decrypt(row.SecretKeyEncrypted, "")
 	if err != nil {
-		return storage.Config{}, err
+		return storage.Config{}, fmt.Errorf("存储渠道「%s」凭据解密失败（可能因 APP_SECRET_KEY / JWT_SECRET 变更），请在「文件存储 -> 存储配置」中重新保存密钥后重试", row.Name)
 	}
 	return storage.Config{
 		ID:             row.ID,
