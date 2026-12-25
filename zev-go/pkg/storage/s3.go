@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -23,6 +25,8 @@ type S3Driver struct {
 	client        *s3.Client
 	presignClient *s3.PresignClient
 	httpClient    *http.Client
+	bucketReady   atomic.Bool
+	bucketMu      sync.Mutex
 }
 
 // NewS3Driver 创建通用 S3 驱动；支持内网 Endpoint 与外网 PublicEndpoint 双客户端隔离，避免预签名 Host 不匹配
@@ -96,7 +100,7 @@ func isS3NotFound(err error) bool {
 	var apiErr smithy.APIError
 	if errors.As(err, &apiErr) {
 		code := apiErr.ErrorCode()
-		if code == "NotFound" || code == "NoSuchKey" || code == "404" {
+		if code == "NotFound" || code == "NoSuchKey" || code == "NoSuchBucket" || code == "404" {
 			return true
 		}
 	}
@@ -107,9 +111,58 @@ func isS3NotFound(err error) bool {
 	return false
 }
 
+func isS3BucketAlreadyExists(err error) bool {
+	if err == nil {
+		return false
+	}
+	var apiErr smithy.APIError
+	if errors.As(err, &apiErr) {
+		code := apiErr.ErrorCode()
+		if code == "BucketAlreadyOwnedByYou" || code == "BucketAlreadyExists" {
+			return true
+		}
+	}
+	return false
+}
+
+// ensureBucket 确保目标存储桶存在；首次写操作前校验并按需自动建桶，成功后通过 atomic.Bool 缓存免除额外 RTT
+func (d *S3Driver) ensureBucket(ctx context.Context) error {
+	if d.bucketReady.Load() {
+		return nil
+	}
+	d.bucketMu.Lock()
+	defer d.bucketMu.Unlock()
+	if d.bucketReady.Load() {
+		return nil
+	}
+
+	_, err := d.client.HeadBucket(ctx, &s3.HeadBucketInput{
+		Bucket: aws.String(d.bucket),
+	})
+	if err == nil {
+		d.bucketReady.Store(true)
+		return nil
+	}
+	if !isS3NotFound(err) {
+		return fmt.Errorf("检查存储桶 %q 状态失败: %w", d.bucket, err)
+	}
+
+	if _, createErr := d.client.CreateBucket(ctx, &s3.CreateBucketInput{
+		Bucket: aws.String(d.bucket),
+	}); createErr != nil && !isS3BucketAlreadyExists(createErr) {
+		return fmt.Errorf("自动创建存储桶 %q 失败: %w", d.bucket, createErr)
+	}
+	d.bucketReady.Store(true)
+	return nil
+}
+
 func (d *S3Driver) Put(ctx context.Context, key string, r io.Reader, size int64, opts PutOptions) (*ObjectInfo, error) {
 	cleanKey, err := normalizeS3Key(key)
 	if err != nil {
+		return nil, err
+	}
+	// 必须在消费 io.Reader 前确认存储桶就绪
+	if err := d.ensureBucket(ctx); err != nil {
 		return nil, err
 	}
 	input := &s3.PutObjectInput{
@@ -216,13 +269,15 @@ func (d *S3Driver) Ping(ctx context.Context) error {
 		Bucket: aws.String(d.bucket),
 	})
 	if err == nil {
+		d.bucketReady.Store(true)
 		return nil
 	}
 	// 若存储桶不存在，尝试自动创建，便于 RustFS 首次接入零手动操作
 	if isS3NotFound(err) {
 		if _, createErr := d.client.CreateBucket(ctx, &s3.CreateBucketInput{
 			Bucket: aws.String(d.bucket),
-		}); createErr == nil {
+		}); createErr == nil || isS3BucketAlreadyExists(createErr) {
+			d.bucketReady.Store(true)
 			return nil
 		}
 	}
@@ -232,6 +287,9 @@ func (d *S3Driver) Ping(ctx context.Context) error {
 func (d *S3Driver) PresignPut(ctx context.Context, key string, opts PresignOptions) (string, error) {
 	cleanKey, err := normalizeS3Key(key)
 	if err != nil {
+		return "", err
+	}
+	if err := d.ensureBucket(ctx); err != nil {
 		return "", err
 	}
 	expire := opts.Expire
@@ -281,6 +339,9 @@ func (d *S3Driver) PresignGet(ctx context.Context, key string, opts PresignOptio
 func (d *S3Driver) InitMultipart(ctx context.Context, key string, contentType string) (string, error) {
 	cleanKey, err := normalizeS3Key(key)
 	if err != nil {
+		return "", err
+	}
+	if err := d.ensureBucket(ctx); err != nil {
 		return "", err
 	}
 	input := &s3.CreateMultipartUploadInput{
@@ -417,6 +478,9 @@ func (d *S3Driver) ConfigureCORS(ctx context.Context, allowedOrigins []string) e
 	}
 	if len(origins) == 0 {
 		origins = []string{"*"}
+	}
+	if err := d.ensureBucket(ctx); err != nil {
+		return err
 	}
 
 	_, err := d.client.PutBucketCors(ctx, &s3.PutBucketCorsInput{

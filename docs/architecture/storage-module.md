@@ -37,7 +37,8 @@ flowchart LR
 2. **多渠道零重启热切换与存量不断链**：
    - `pkg/storage.Manager` 按 `config_id + updated_at` 缓存驱动实例，后台修改渠道配置时立即调用 `Invalidate(id)` 重建。
    - 每条文件记录持久化上传时的 `config_id`、`bucket`、`object_key`。切换默认写入渠道后，**新上传走新渠道，历史文件仍按原 `config_id` 路由读取、签名与删除**。
-3. **凭据加密统一底座**：渠道 `AccessKey` / `SecretKey` 与本地签名 URL 的 HMAC 密钥统一走 [pkg/secret](../../zev-go/pkg/secret/secret.go)（AES-256-GCM + `APP_SECRET_KEY` / `AGENT_SECRET_KEY` / `JWT_SECRET` 兼容派生），且 [sanitize.go](../../zev-go/pkg/logger/sanitize.go) 已屏蔽 `access_key`、`secret_key` 进入审计日志。
+3. **凭据加密统一底座与密钥变更自愈**：渠道 `AccessKey` / `SecretKey` 与本地签名 URL 的 HMAC 密钥统一走 [pkg/secret](../../zev-go/pkg/secret/secret.go)（AES-256-GCM + `APP_SECRET_KEY` / `AGENT_SECRET_KEY` / `JWT_SECRET` 兼容派生），且 [sanitize.go](../../zev-go/pkg/logger/sanitize.go) 已屏蔽 `access_key`、`secret_key` 进入审计日志。当环境变量密钥轮换导致存量密文解密失败时，启动期 `reconcileEncryptedCredentials` 会尝试通过 `secret.DecryptWithFallback`（历史回退密钥）或环境引导明文自动重加密自愈。
+4. **S3 / RustFS 自动建桶与启动预热**：`S3Driver` 在 `Put`、`InitMultipart`、`PresignPut`、`ConfigureCORS` 写入口前调用 `ensureBucket(ctx)`（`atomic.Bool` 缓存免重复 RTT），并在服务启动时通过 `warmDefaultS3Bucket()` 非阻塞预热默认桶，杜绝首次接入报 `NoSuchBucket`。
 
 ---
 
@@ -47,11 +48,11 @@ flowchart LR
 
 | 运行模式（`COMPOSE_FILE`） | `STORAGE_PROVIDER` | 实际启用的容器 | 说明 |
 | :--- | :--- | :--- | :--- |
-| 开发（`docker-compose.yml:docker-compose.override.yml`） | `local` | `db`, `backend`, `frontend`, `storybook` | 开发默认模式，使用本地卷 `storage-data` 开箱即用 |
-| 开发（`docker-compose.yml:docker-compose.override.yml`） | `rustfs` | `db`, `backend`, `frontend`, `storybook`, `rustfs` | 开发模式 + 自建 RustFS（暴露 API `9000` 与控制台 `9001`） |
-| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `local` | `db`, `backend`, `frontend` | 生产轻量模式，Nginx 统一入口 `WEB_PORT`（默认 `80`） |
-| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `rustfs` | `db`, `backend`, `frontend`, `rustfs` | 生产模式 + 自建 RustFS（`9000` 默认绑定 `RUSTFS_BIND_HOST=127.0.0.1` 供反代） |
-| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `s3` | `db`, `backend`, `frontend` | 生产模式 + 外部公有云对象存储（阿里云 OSS / COS / R2 / AWS S3） |
+| 开发（`docker-compose.yml:docker-compose.override.yml`） | `local` | `db`, `backend`, `frontend`, `screen`, `storybook` | 开发默认模式，使用本地卷 `storage-data` 开箱即用 |
+| 开发（`docker-compose.yml:docker-compose.override.yml`） | `rustfs` | `db`, `backend`, `frontend`, `screen`, `storybook`, `rustfs` | 开发模式 + 自建 RustFS（暴露 API `9000` 与控制台 `9001`） |
+| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `local` | `db`, `backend`, `frontend`, `screen` | 生产轻量模式，Nginx 统一入口 `WEB_PORT`（默认 `80`），大屏 `SCREEN_PORT` / `/screen/` |
+| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `rustfs` | `db`, `backend`, `frontend`, `screen`, `rustfs` | 生产模式 + 自建 RustFS（`9000` 默认绑定 `RUSTFS_BIND_HOST=127.0.0.1` 供反代） |
+| 生产（`docker-compose.yml:docker-compose.prod.yml`） | `s3` | `db`, `backend`, `frontend`, `screen` | 生产模式 + 外部公有云对象存储（阿里云 OSS / COS / R2 / AWS S3） |
 
 ### 首次启动自动引导（不覆盖后续人工切换）
 当数据库 `storage_configs` 表为空时，后端 `ConfigService.EnsureDefaultConfig` 会自动读取 `.env` 初始化初始渠道：

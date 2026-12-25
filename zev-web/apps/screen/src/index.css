@@ -1,17 +1,20 @@
 @import "tailwindcss";
 
 :root {
-	--dv-bg: #050705;
-	--dv-panel: rgba(9, 12, 9, 0.78);
-	--dv-line: rgba(198, 209, 168, 0.2);
-	--dv-line-strong: rgba(198, 209, 168, 0.48);
-	--dv-accent: #c6d1a8;
-	--dv-accent-2: #8ca878;
-	--dv-accent-rgb: 198, 209, 168;
-	--dv-text: #e6ecd4;
-	--dv-muted: rgba(198, 209, 168, 0.56);
-	--dv-warn: #d8c878;
-	--dv-danger: #d87a6b;
+	--dv-bg: #020b1c;
+	--dv-bg-grad: linear-gradient(180deg, #020b1c 0%, #051633 52%, #071f43 100%);
+	--dv-panel: rgba(4, 20, 46, 0.72);
+	--dv-panel-soft: rgba(7, 29, 64, 0.48);
+	--dv-accent: #00d8ff;
+	--dv-accent-2: #38bdf8;
+	--dv-accent-rgb: 0, 216, 255;
+	--dv-green: #10e5a0;
+	--dv-warn: #f5b731;
+	--dv-danger: #ff4d6d;
+	--dv-text: #eff6ff;
+	--dv-muted: #8ebce8;
+	--dv-line: rgba(56, 178, 255, 0.2);
+	--dv-line-strong: rgba(0, 216, 255, 0.56);
 }
 
 @layer base {
@@ -24,8 +27,8 @@
 		background-color: var(--dv-bg);
 		color: var(--dv-text);
 		font-family:
-			"JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo,
-			Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+			"PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Inter", system-ui,
+			sans-serif;
 		-webkit-font-smoothing: antialiased;
 	}
 
@@ -35,7 +38,40 @@
 	}
 }
 
-/* 细微 CRT 磷光扫描纹理（极克制透明度，不干扰数据阅读） */
+.dv-mono {
+	font-family:
+		"JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo,
+		Consolas, monospace;
+	font-variant-numeric: tabular-nums;
+}
+
+.dv-num {
+	font-family:
+		"JetBrains Mono", "DIN Alternate", "IBM Plex Mono", ui-monospace, monospace;
+	font-variant-numeric: tabular-nums;
+}
+
+/* 工业驾驶舱背景：深海纵深渐变 + 极细科技点阵与微网格 */
+.dv-cockpit-bg {
+	background-image:
+		radial-gradient(
+			ellipse 70% 42% at 50% 0%,
+			rgba(var(--dv-accent-rgb), 0.14),
+			transparent 68%
+		),
+		radial-gradient(
+			circle at 1px 1px,
+			rgba(var(--dv-accent-rgb), 0.08) 1px,
+			transparent 0
+		),
+		var(--dv-bg-grad);
+	background-size:
+		100% 100%,
+		28px 28px,
+		100% 100%;
+}
+
+/* 机械之眼极克制 CRT 扫描纹理 */
 .dv-scanlines {
 	background-image: repeating-linear-gradient(
 		0deg,
@@ -46,18 +82,86 @@
 	);
 }
 
-/* 展厅切角外框（aether-dv-ui showroom 模式） */
-.dv-chamfer {
-	clip-path: polygon(
-		10px 0,
-		calc(100% - 10px) 0,
-		100% 10px,
-		100% calc(100% - 10px),
-		calc(100% - 10px) 100%,
-		10px 100%,
-		0 calc(100% - 10px),
-		0 10px
+/* 9-Slice HUD 切角工业玻璃面板 */
+.dv-hud-panel {
+	background: linear-gradient(
+		180deg,
+		rgba(var(--dv-accent-rgb), 0.065) 0%,
+		var(--dv-panel) 26%,
+		var(--dv-panel) 100%
 	);
+	backdrop-filter: blur(10px);
+	box-shadow:
+		inset 0 1px 0 rgba(var(--dv-accent-rgb), 0.24),
+		inset 0 0 28px rgba(var(--dv-accent-rgb), 0.04),
+		0 10px 28px rgba(0, 4, 14, 0.45);
+}
+
+/* 标题 45° 斜切双翼护板 */
+.dv-title-wing {
+	clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%);
+}
+
+/* 底部 KPI/工序切角卡 */
+.dv-chamfer-sm {
+	clip-path: polygon(
+		8px 0,
+		100% 0,
+		100% calc(100% - 8px),
+		calc(100% - 8px) 100%,
+		0 100%,
+		0 8px
+	);
+}
+
+/* 主标题激光扫光动效 */
+@keyframes dvLaserSweep {
+	0% {
+		background-position: -140% 50%;
+	}
+	100% {
+		background-position: 240% 50%;
+	}
+}
+
+.dv-laser-title {
+	background-image: linear-gradient(
+		108deg,
+		#e8f7ff 0%,
+		#c9e8ff 36%,
+		#ffffff 48%,
+		var(--dv-accent) 54%,
+		#c9e8ff 64%,
+		#e8f7ff 100%
+	);
+	background-size: 220% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	animation: dvLaserSweep 6.2s ease-in-out infinite;
+	filter: drop-shadow(0 0 16px rgba(var(--dv-accent-rgb), 0.42));
+}
+
+/* 面板顶部巡航流光束动画 */
+@keyframes dvRidgeCruise {
+	0% {
+		transform: translateX(-120%);
+		opacity: 0;
+	}
+	16% {
+		opacity: 0.95;
+	}
+	84% {
+		opacity: 0.95;
+	}
+	100% {
+		transform: translateX(460%);
+		opacity: 0;
+	}
+}
+
+.dv-ridge-cruise {
+	animation: dvRidgeCruise 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 /* 电路脉冲能量光包流动动画 */
@@ -93,46 +197,6 @@
 	animation: dvBlinkSoft 1.5s ease-in-out infinite;
 }
 
-/* 细滚动条 */
-.dv-scroll::-webkit-scrollbar {
-	width: 4px;
-	height: 4px;
-}
-
-.dv-scroll::-webkit-scrollbar-track {
-	background: transparent;
-}
-
-.dv-scroll::-webkit-scrollbar-thumb {
-	background: rgba(var(--dv-accent-rgb), 0.25);
-	border-radius: 999px;
-}
-
-.dv-scroll::-webkit-scrollbar-thumb:hover {
-	background: rgba(var(--dv-accent-rgb), 0.45);
-}
-
-/* 顶栏切角导航舱（aether-dv-ui 双翼对称大屏页头） */
-.dv-header-deck {
-	clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
-}
-
-/* 工业背景极光微网格 */
-.dv-blueprint-grid {
-	background-image:
-		linear-gradient(
-			to right,
-			rgba(var(--dv-accent-rgb), 0.055) 1px,
-			transparent 1px
-		),
-		linear-gradient(
-			to bottom,
-			rgba(var(--dv-accent-rgb), 0.055) 1px,
-			transparent 1px
-		);
-	background-size: 40px 40px;
-}
-
 /* 工业双环轨道加载器旋转动画 */
 @keyframes dvSpin {
 	from {
@@ -151,7 +215,28 @@
 	animation: dvSpin 3.4s linear infinite reverse;
 }
 
+/* 细滚动条 */
+.dv-scroll::-webkit-scrollbar {
+	width: 4px;
+	height: 4px;
+}
+
+.dv-scroll::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.dv-scroll::-webkit-scrollbar-thumb {
+	background: rgba(var(--dv-accent-rgb), 0.26);
+	border-radius: 999px;
+}
+
+.dv-scroll::-webkit-scrollbar-thumb:hover {
+	background: rgba(var(--dv-accent-rgb), 0.48);
+}
+
 @media (prefers-reduced-motion: reduce) {
+	.dv-laser-title,
+	.dv-ridge-cruise,
 	.dv-circuit-pulse,
 	.dv-circuit-pulse-fast,
 	.dv-checking-pulse,

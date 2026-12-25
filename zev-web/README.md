@@ -16,13 +16,17 @@ Zev 项目的现代前端工程，采用 **pnpm workspace** 搭建的 Monorepo �
 ```text
 zev-web/
 ├── apps/
-│   └── admin/              # 管理后台子应用 (Vite SPA)
-│       ├── .storybook/     # Storybook 10 配置（支持明暗主题切换）
+│   ├── admin/              # 管理后台子应用 (Vite SPA)
+│   │   ├── .storybook/     # Storybook 10 配置（支持明暗主题切换）
+│   │   └── src/
+│   │       ├── api/        # Axios 封装（GET 并发去重、4xx 禁重试、Toast 去重）与模块接口
+│   │       ├── components/ # ZevTable、TreeTableCell、BulkActionsBar、DangerConfirmDialog、UI Moments 等
+│   │       ├── layouts/    # 侧边栏（含在线成员 Avatar Group）、顶栏（5 层水彩语言切换等）
+│   │       └── pages/      # 3D 沙盘仪表盘、系统管理、AI Agent、文件存储、消息与个人中心
+│   └── screen/             # 工业数字孪生与实时监控大屏子应用 (Three.js + Vite SPA)
 │       └── src/
-│           ├── api/        # Axios 封装（GET 并发去重、4xx 禁重试、Toast 去重）与模块接口
-│           ├── components/ # ZevTable、TreeTableCell、BulkActionsBar、DangerConfirmDialog、DeptSelect 等
-│           ├── layouts/    # 侧边栏（含在线成员 Avatar Group）、顶栏（5 层水彩语言切换等）
-│           └── pages/      # 3D 沙盘仪表盘、系统管理、AI Agent、文件存储、消息与个人中心
+│           ├── components/ # 双翼通栏顶栏、9-Slice HUD 容器、Three.js 数字孪生沙盘、3D 环图/放射刻度环
+│           └── screens/    # 工业能碳总控、智算中枢、机械之眼三大专属配色屏幕
 ├── packages/
 │   ├── ui/                 # 共享组件库 (@zev/ui)：shadcn/ui、Animate UI、Chart、Tracker、BarList、NumberStepper、Chat 原语等
 │   └── bot-avatar/         # 动态形象引擎 (@zev/bot-avatar)：扁平/毛绒双风格、8 表情、15 状态动效、3 种过渡风格
@@ -44,11 +48,15 @@ zev-web/
 # 安装依赖
 pnpm install
 
-# 启动开发服务器（API 默认代理至 http://localhost:8080）
+# 启动管理后台开发服务器（API 默认代理至 http://localhost:8080）
 pnpm run dev
 
-# 构建生产静态产物（输出至 apps/admin/dist）
+# 启动工业数字孪生大屏开发服务器（默认端口 5174）
+pnpm run dev:screen
+
+# 构建管理后台与工业大屏生产静态产物
 pnpm run build
+pnpm run build:screen
 
 # 启动 Storybook 本地开发
 pnpm run storybook

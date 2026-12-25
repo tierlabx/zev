@@ -22,6 +22,7 @@ docker compose up -d
 
 ### 开发模式（默认 `docker-compose.yml:docker-compose.override.yml`）
 - **管理后台（Vite HMR）**: `http://localhost:5173`
+- **工业监控大屏（Vite HMR）**: `http://localhost:5174`（支持 `Alt+1/2/3` 切换工业能碳 / 智算中枢 / 机械之眼）
 - **Storybook 组件库（静态打包 Nginx）**: `http://localhost:6006`
 - **Go 后端（Air 热重载）**: `http://localhost:8080`
 - **Swagger 文档**: `http://localhost:8080/swagger/index.html`
@@ -37,6 +38,7 @@ docker compose up -d --build
 ```
 
 - 统一入口：`http://localhost:80`（可通过 `WEB_PORT` 修改）
+- 工业监控大屏：主站同源入口 `http://localhost:80/screen/`，或独立 Nginx 容器端口 `http://localhost:5174`（可通过 `SCREEN_PORT` 修改）
 - PostgreSQL 与后端 `8080` 仅在容器内网互通，不启 Storybook，默认关闭 Swagger（可按需设置 `ENABLE_SWAGGER=true`）
 
 ---
@@ -61,7 +63,7 @@ bash scripts/build-release.sh
 
 构建完成后会在根目录生成 `dist-release/`，包含：
 - `zev-server`（或 `zev-server.exe`）
-- `web-dist/`（前端编译产物）
+- `web-dist/`（管理后台编译产物）与 `web-dist/screen/`（工业大屏编译产物）
 - `modules/{system,agent,storage}/seed/seed.json`（空库初始化种子数据）
 - `deploy/`（systemd / Nginx / Caddy 配置模板）
 - `.env.example`
@@ -90,7 +92,7 @@ $env:WEB_DIST_DIR = "./web-dist"
 .\zev-server.exe
 ```
 
-访问 `http://<服务器IP>:8080` 即可直接进入管理后台，无需额外反向代理。
+访问 `http://<服务器IP>:8080` 进入管理后台，访问 `http://<服务器IP>:8080/screen/` 进入工业监控大屏，无需额外反向代理。
 
 ---
 
@@ -120,12 +122,13 @@ sudo systemctl status zev-backend
 > **反向代理关键注意事项**：
 > 1. 三个 SSE 接口（`/api/system/notice/stream`、`/api/agent/dashboard/stream`、`/api/agent/run/stream`）必须关闭代理缓冲（Nginx `proxy_buffering off;` / Caddy `flush_interval -1`），否则实时通知与 AI 流式回复会卡顿或超时。
 > 2. `/api/storage/` 需放宽上传体积（如 `client_max_body_size 128m;`）并关闭请求/响应缓冲，以支持大文件分片上传与音视频 Range 拖动播放。
+> 3. 模板已内置 `/screen/` 工业大屏同源子路径托管（`/screen` 自动 301 至 `/screen/`，`/screen/assets/*` 强缓存）。
 
 ---
 
 ## 方式四：All-in-One 单容器镜像
 
-项目根目录提供 [Dockerfile.allinone](../Dockerfile.allinone)，在单个 Alpine 镜像内同时打包 Go 后端与前端 SPA（默认启用 `WEB_DIST_DIR=/app/web-dist`），适合对接外部已有 PostgreSQL 的 NAS（fnOS / 群晖）、1Panel 或云 PaaS 平台。
+项目根目录提供 [Dockerfile.allinone](../Dockerfile.allinone)，在单个 Alpine 镜像内同时打包 Go 后端、管理后台与工业大屏（默认启用 `WEB_DIST_DIR=/app/web-dist`，启动后可通过 `:8080` 与 `:8080/screen/` 同源访问），适合对接外部已有 PostgreSQL 的 NAS（fnOS / 群晖）、1Panel 或云 PaaS 平台。
 
 ### 构建镜像
 ```bash
@@ -160,6 +163,7 @@ docker run -d --name zev --restart unless-stopped \
 | 变量 | 默认值 | 说明 |
 | :--- | :--- | :--- |
 | `APP_PORT` | `8080` | Go 后端监听端口 |
+| `SCREEN_PORT` | `5174` | 工业监控大屏独立端口（同时支持主站 `/screen/` 同源访问） |
 | `GIN_MODE` | `debug` | 生产环境务必设为 `release` |
 | `WEB_DIST_DIR` | 空 | 指向前端 `dist` 目录时由 Go 同端口直接托管 SPA |
 | `DB_HOST` / `DB_PORT` | `localhost` / `5432` | PostgreSQL 地址与端口 |

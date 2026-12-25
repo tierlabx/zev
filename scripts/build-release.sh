@@ -11,8 +11,8 @@ if [ "${GOOS_TARGET}" = "windows" ]; then
   BIN_NAME="zev-server.exe"
 fi
 
-echo "==> [1/3] 构建前端静态产物 (zev-web)..."
-(cd "${ROOT_DIR}/zev-web" && if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi && pnpm build)
+echo "==> [1/3] 构建前端静态产物 (zev-web: admin + screen)..."
+(cd "${ROOT_DIR}/zev-web" && if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi && pnpm build && pnpm run build:screen)
 
 echo "==> [2/3] 编译 Go 后端 (${GOOS_TARGET}/${GOARCH_TARGET})..."
 rm -rf "${OUT_DIR}"
@@ -21,6 +21,7 @@ mkdir -p "${OUT_DIR}/modules/system/seed" "${OUT_DIR}/modules/agent/seed" "${OUT
 
 echo "==> [3/3] 打包静态资源、种子数据与部署模板..."
 cp -R "${ROOT_DIR}/zev-web/apps/admin/dist" "${OUT_DIR}/web-dist"
+cp -R "${ROOT_DIR}/zev-web/apps/screen/dist" "${OUT_DIR}/web-dist/screen"
 cp "${ROOT_DIR}/zev-go/modules/system/seed/seed.json" "${OUT_DIR}/modules/system/seed/seed.json"
 cp "${ROOT_DIR}/zev-go/modules/agent/seed/seed.json" "${OUT_DIR}/modules/agent/seed/seed.json"
 cp "${ROOT_DIR}/zev-go/modules/storage/seed/seed.json" "${OUT_DIR}/modules/storage/seed/seed.json"

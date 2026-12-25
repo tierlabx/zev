@@ -25,6 +25,23 @@
         reverse_proxy 127.0.0.1:8080
     }
 
+    # 工业大屏子路径同源入口（/screen/）
+    @screenBare path /screen
+    redir @screenBare /screen/ 301
+
+    handle /screen/* {
+        root * /opt/zev/web-dist
+
+        @screenAssets path /screen/assets/*
+        header @screenAssets Cache-Control "public, max-age=31536000, immutable"
+
+        @screenIndex path /screen/ /screen/index.html
+        header @screenIndex Cache-Control "no-cache, no-store, must-revalidate"
+
+        try_files {path} /screen/index.html
+        file_server
+    }
+
     # 前端 SPA 静态资源与 History 回退
     handle {
         root * /opt/zev/web-dist

@@ -1,27 +1,26 @@
 import type { ReactNode } from "react";
-import type { ScreenFrameMode } from "../themes";
 
 interface DvFrameProps {
 	title: string;
-	subtitle?: string;
+	code?: string;
 	rightMeta?: string;
 	shortcutIndex?: number;
 	liveBadge?: boolean;
 	stateMode?: "data" | "loading" | "empty";
 	headerExtra?: ReactNode;
 	focused?: boolean;
-	frameMode: ScreenFrameMode;
 	onHoverChange?: (hovering: boolean) => void;
 	onClick?: () => void;
 	className?: string;
+	bodyClassName?: string;
 	children: ReactNode;
 }
 
-/** 工业双环轨道加载态（呼应 aether-dv-ui 圆形加载组件） */
+/** 工业双环轨道加载态 */
 function DvOrbitLoader() {
 	return (
-		<div className="my-auto flex flex-col items-center justify-center gap-2.5 py-4 text-[10px] text-[var(--dv-muted)]">
-			<div className="relative h-11 w-11">
+		<div className="my-auto flex flex-col items-center justify-center gap-2 py-3 text-[10px] text-[var(--dv-muted)]">
+			<div className="relative h-10 w-10">
 				<svg viewBox="0 0 48 48" className="dv-spin h-full w-full" fill="none" aria-hidden="true">
 					<circle cx="24" cy="24" r="20" stroke="rgba(var(--dv-accent-rgb), 0.16)" strokeWidth="2" />
 					<path d="M24 4 A20 20 0 0 1 44 24" stroke="var(--dv-accent)" strokeWidth="2.4" strokeLinecap="round" />
@@ -34,41 +33,35 @@ function DvOrbitLoader() {
 				>
 					<path d="M24 38 A14 14 0 0 1 10 24" stroke="var(--dv-accent-2)" strokeWidth="1.8" strokeLinecap="round" />
 				</svg>
-				<span
-					className="dv-checking-pulse absolute top-1/2 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-					style={{ backgroundColor: "var(--dv-accent)" }}
-				/>
 			</div>
-			<span className="tracking-[0.12em] uppercase">等待接口返回…</span>
+			<span className="tracking-[0.12em]">等待接口返回…</span>
 		</div>
 	);
 }
 
-/** 全息线框空状态（呼应 aether-dv-ui 空图表插槽缺省态） */
+/** 全息线框空状态 */
 function DvEmptySlot() {
 	return (
-		<div className="my-auto flex flex-col items-center justify-center gap-2 py-4 text-[10px] text-[var(--dv-muted)]">
-			<svg viewBox="0 0 64 56" className="h-12 w-14 opacity-90" fill="none" aria-hidden="true">
+		<div className="my-auto flex flex-col items-center justify-center gap-1.5 py-3 text-[10px] text-[var(--dv-muted)]">
+			<svg viewBox="0 0 64 52" className="h-11 w-13 opacity-90" fill="none" aria-hidden="true">
 				<polygon
 					points="32,8 54,19 32,30 10,19"
-					fill="rgba(var(--dv-accent-rgb), 0.18)"
+					fill="rgba(var(--dv-accent-rgb), 0.16)"
 					stroke="var(--dv-accent)"
 					strokeWidth="1.2"
 				/>
 				<polygon
-					points="10,19 32,30 32,48 10,37"
-					fill="rgba(var(--dv-accent-rgb), 0.08)"
+					points="10,19 32,30 32,46 10,35"
+					fill="rgba(var(--dv-accent-rgb), 0.06)"
 					stroke="var(--dv-line-strong)"
-					strokeWidth="1.1"
+					strokeWidth="1"
 				/>
 				<polygon
-					points="54,19 32,30 32,48 54,37"
-					fill="rgba(var(--dv-accent-rgb), 0.14)"
+					points="54,19 32,30 32,46 54,35"
+					fill="rgba(var(--dv-accent-rgb), 0.12)"
 					stroke="var(--dv-accent-2)"
-					strokeWidth="1.1"
+					strokeWidth="1"
 				/>
-				<path d="M10 19 L4 12 L26 2 L32 8" stroke="var(--dv-accent)" strokeWidth="1" opacity="0.7" />
-				<path d="M54 19 L60 12 L38 2 L32 8" stroke="var(--dv-accent-2)" strokeWidth="1" opacity="0.7" />
 			</svg>
 			<span className="tracking-[0.1em]">暂无遥测数据</span>
 		</div>
@@ -76,27 +69,24 @@ function DvEmptySlot() {
 }
 
 /**
- * 外框与内容解耦的工业大屏容器（遵循 aether-dv-ui 规范）：
- * - duty（值班模式）：极细线条 + 四角 L 型精雕刻度，将亮度留给核心数据
- * - showroom（展厅模式）：切角几何外框 + 高亮强描边，远距离聚拢指标组
+ * 9-Slice 精雕工业 HUD 玻璃态容器：
+ * 汲取恒神智慧能碳驾驶舱（四角亮青加粗 L 角标 + 顶边巡航流光束 + 双环靶心标题 + MOD 编号）
  */
 export function DvFrame({
 	title,
-	subtitle,
+	code,
 	rightMeta,
 	shortcutIndex,
 	liveBadge = false,
 	stateMode = "data",
 	headerExtra,
 	focused = false,
-	frameMode,
 	onHoverChange,
 	onClick,
 	className = "",
+	bodyClassName = "",
 	children,
 }: DvFrameProps) {
-	const isShowroom = frameMode === "showroom";
-
 	return (
 		<section
 			role={onClick ? "button" : undefined}
@@ -111,72 +101,66 @@ export function DvFrame({
 					onClick();
 				}
 			}}
-			className={`group relative flex flex-col overflow-hidden transition-[border-color,box-shadow,background-color] duration-200 ${
-				isShowroom ? "dv-chamfer" : ""
-			} ${className}`}
+			className={`dv-hud-panel relative flex flex-col overflow-hidden border transition-[border-color,box-shadow] duration-200 ${className}`}
 			style={{
-				backgroundColor: "var(--dv-panel)",
-				border: isShowroom
-					? `1.5px solid ${focused ? "var(--dv-accent)" : "var(--dv-line-strong)"}`
-					: `1px solid ${focused ? "var(--dv-line-strong)" : "var(--dv-line)"}`,
+				borderColor: focused ? "var(--dv-accent)" : "var(--dv-line)",
 				boxShadow: focused
-					? "inset 0 0 18px rgba(var(--dv-accent-rgb), 0.1), 0 0 16px rgba(var(--dv-accent-rgb), 0.16)"
-					: isShowroom
-						? "inset 0 1px 0 rgba(var(--dv-accent-rgb), 0.35)"
-						: "none",
+					? "inset 0 0 22px rgba(var(--dv-accent-rgb), 0.12), 0 0 18px rgba(var(--dv-accent-rgb), 0.2)"
+					: undefined,
 				cursor: onClick ? "pointer" : "default",
 			}}
 		>
-			{/* 四角精密 L 型校准角标（duty 模式） */}
-			{!isShowroom ? (
-				<>
-					<span className="pointer-events-none absolute top-0 left-0 h-2 w-2 border-t border-l border-[var(--dv-line-strong)]" />
-					<span className="pointer-events-none absolute top-0 right-0 h-2 w-2 border-t border-r border-[var(--dv-line-strong)]" />
-					<span className="pointer-events-none absolute bottom-0 left-0 h-2 w-2 border-b border-l border-[var(--dv-line-strong)]" />
-					<span className="pointer-events-none absolute bottom-0 right-0 h-2 w-2 border-b border-r border-[var(--dv-line-strong)]" />
-				</>
-			) : null}
+			{/* 四角加粗亮青 L 型精密校准角标 */}
+			<span
+				aria-hidden="true"
+				className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 border-t-2 border-l-2 border-[var(--dv-accent)]"
+			/>
+			<span
+				aria-hidden="true"
+				className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 border-t-2 border-r-2 border-[var(--dv-accent)]"
+			/>
+			<span
+				aria-hidden="true"
+				className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 border-b-2 border-l-2 border-[var(--dv-accent)]/85"
+			/>
+			<span
+				aria-hidden="true"
+				className="pointer-events-none absolute right-0 bottom-0 h-2.5 w-2.5 border-r-2 border-b-2 border-[var(--dv-accent)]/85"
+			/>
 
-			{/* 展厅模式顶部发光能量细条 */}
-			{isShowroom ? (
+			{/* 顶部巡航流光光束 */}
+			<span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] overflow-hidden">
 				<span
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-x-4 top-0 h-[1.5px]"
+					className="dv-ridge-cruise block h-full w-20"
 					style={{
-						background:
-							"linear-gradient(90deg, transparent 0%, var(--dv-accent) 40%, var(--dv-accent-2) 65%, transparent 100%)",
+						background: "linear-gradient(90deg, transparent, var(--dv-accent), transparent)",
 					}}
 				/>
-			) : null}
+			</span>
 
-			{/* 顶部标题栏 */}
-			<header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--dv-line)] px-3 py-1.5">
-				<div className="flex min-w-0 items-center gap-1.5">
+			{/* 标题栏：双环靶心微光点 + 中文加粗标题 + 右侧汇总/MOD编码 */}
+			<header className="relative flex shrink-0 items-center justify-between gap-2 border-b border-[var(--dv-line)] bg-[rgba(var(--dv-accent-rgb),0.04)] px-3 py-1.5">
+				<div className="flex min-w-0 items-center gap-2">
 					{shortcutIndex !== undefined ? (
-						<span className="text-[9px] text-[var(--dv-muted)]">{shortcutIndex}</span>
-					) : null}
-					<div className="flex min-w-0 flex-col">
-						<h2 className="truncate text-[10.5px] font-semibold tracking-[0.14em] text-[var(--dv-text)] uppercase">
-							{title}
-						</h2>
-						{subtitle ? (
-							<span className="truncate text-[8.5px] tracking-[0.08em] text-[var(--dv-muted)] uppercase">
-								{subtitle}
-							</span>
-						) : null}
-					</div>
+						<span className="dv-mono text-[9.5px] text-[var(--dv-muted)]">{shortcutIndex}</span>
+					) : (
+						<span
+							aria-hidden="true"
+							className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full border border-[var(--dv-accent)]/70"
+						>
+							<span
+								className="h-1 w-1 rounded-full"
+								style={{ backgroundColor: "var(--dv-accent)", boxShadow: "0 0 6px var(--dv-accent)" }}
+							/>
+						</span>
+					)}
+					<h2 className="truncate text-[12.5px] font-semibold tracking-[0.06em] text-[var(--dv-text)]">{title}</h2>
 				</div>
+
 				<div className="flex shrink-0 items-center gap-2">
 					{headerExtra}
 					{liveBadge ? (
-						<span
-							className="inline-flex items-center gap-1 border px-1.5 py-0.5 text-[8.5px] font-semibold tracking-[0.1em]"
-							style={{
-								borderColor: "var(--dv-line-strong)",
-								color: "var(--dv-accent)",
-								backgroundColor: "rgba(var(--dv-accent-rgb), 0.1)",
-							}}
-						>
+						<span className="dv-mono inline-flex items-center gap-1 border border-[var(--dv-accent)]/40 bg-[rgba(var(--dv-accent-rgb),0.1)] px-1.5 py-0.5 text-[8.5px] font-semibold text-[var(--dv-accent)]">
 							<span
 								className="dv-checking-pulse h-1.5 w-1.5 rounded-full"
 								style={{ backgroundColor: "var(--dv-accent)" }}
@@ -184,16 +168,15 @@ export function DvFrame({
 							LIVE
 						</span>
 					) : null}
-					{rightMeta ? (
-						<span className="shrink-0 text-[9.5px] tracking-[0.04em] text-[var(--dv-muted)] tabular-nums">
-							{rightMeta}
-						</span>
+					{rightMeta ? <span className="dv-num text-[10px] text-[var(--dv-muted)]">{rightMeta}</span> : null}
+					{code ? (
+						<span className="dv-mono text-[9.5px] tracking-[0.08em] text-[var(--dv-accent)]/75">{code}</span>
 					) : null}
 				</div>
 			</header>
 
-			{/* 业务图表/内容插槽 */}
-			<div className="relative flex min-h-0 flex-1 flex-col p-3">
+			{/* 业务内容插槽 */}
+			<div className={`relative flex min-h-0 flex-1 flex-col p-2.5 ${bodyClassName}`}>
 				{stateMode === "loading" ? <DvOrbitLoader /> : stateMode === "empty" ? <DvEmptySlot /> : children}
 			</div>
 		</section>

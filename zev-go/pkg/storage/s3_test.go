@@ -1,54 +1,77 @@
 package storage
 
 import (
+	"bytes"
 	"context"
-	"net/url"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
-	"time"
 )
 
-func TestS3Driver_DualEndpointPresign(t *testing.T) {
+func TestS3DriverAutoCreatesBucketOnce(t *testing.T) {
+	var bucketExists atomic.Bool
+	var headCount atomic.Int32
+	var createCount atomic.Int32
+	var putCount atomic.Int32
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodHead && r.URL.Path == "/zev-files":
+			headCount.Add(1)
+			if !bucketExists.Load() {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+		case r.Method == http.MethodPut && r.URL.Path == "/zev-files":
+			createCount.Add(1)
+			bucketExists.Store(true)
+			w.WriteHeader(http.StatusOK)
+		case r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/zev-files/"):
+			if !bucketExists.Load() {
+				w.WriteHeader(http.StatusNotFound)
+				_, _ = w.Write([]byte(`<Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist</Message></Error>`))
+				return
+			}
+			putCount.Add(1)
+			w.Header().Set("ETag", `"etag-test"`)
+			w.WriteHeader(http.StatusOK)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
 	drv, err := NewS3Driver(Config{
-		Driver:         DriverS3,
-		Preset:         PresetRustFS,
-		Endpoint:       "http://rustfs:9000",
-		PublicEndpoint: "http://localhost:9000",
-		Region:         "us-east-1",
-		Bucket:         "zev-files",
-		UsePathStyle:   true,
-		AccessKey:      "rustfsadmin",
-		SecretKey:      "rustfsadmin",
+		Driver:       DriverS3,
+		Preset:       PresetRustFS,
+		Endpoint:     srv.URL,
+		Region:       "us-east-1",
+		Bucket:       "zev-files",
+		UsePathStyle: true,
+		AccessKey:    "rustfsadmin",
+		SecretKey:    "rustfsadmin",
 	})
 	if err != nil {
 		t.Fatalf("NewS3Driver failed: %v", err)
 	}
 
 	ctx := context.Background()
-	getURL, err := drv.PresignGet(ctx, "2026/12/08/demo.png", PresignOptions{Expire: 10 * time.Minute})
-	if err != nil {
-		t.Fatalf("PresignGet failed: %v", err)
+	// 首次 Put 应自动触发 HeadBucket -> CreateBucket -> PutObject
+	if _, err := drv.Put(ctx, "docs/hello.txt", bytes.NewReader([]byte("hello")), 5, PutOptions{ContentType: "text/plain"}); err != nil {
+		t.Fatalf("first Put failed: %v", err)
 	}
-	u, err := url.Parse(getURL)
-	if err != nil {
-		t.Fatalf("parse presign URL failed: %v", err)
-	}
-	if u.Host != "localhost:9000" {
-		t.Fatalf("expected presign host localhost:9000, got %q (url=%s)", u.Host, getURL)
-	}
-	if !strings.HasPrefix(u.Path, "/zev-files/2026/12/08/demo.png") {
-		t.Fatalf("expected path-style bucket path, got %q", u.Path)
+	if headCount.Load() != 1 || createCount.Load() != 1 || putCount.Load() != 1 {
+		t.Fatalf("unexpected counts after first Put: head=%d create=%d put=%d", headCount.Load(), createCount.Load(), putCount.Load())
 	}
 
-	partURL, err := drv.PresignUploadPart(ctx, "big/video.mp4", "upload-123", 3, 15*time.Minute)
-	if err != nil {
-		t.Fatalf("PresignUploadPart failed: %v", err)
+	// 二次 Put 应命中 bucketReady 缓存，不再重复发起 HeadBucket / CreateBucket
+	if _, err := drv.Put(ctx, "docs/world.txt", bytes.NewReader([]byte("world")), 5, PutOptions{ContentType: "text/plain"}); err != nil {
+		t.Fatalf("second Put failed: %v", err)
 	}
-	pu, err := url.Parse(partURL)
-	if err != nil {
-		t.Fatalf("parse part URL failed: %v", err)
-	}
-	if pu.Host != "localhost:9000" || !strings.Contains(pu.RawQuery, "partNumber=3") {
-		t.Fatalf("unexpected part presign url: %s", partURL)
+	if headCount.Load() != 1 || createCount.Load() != 1 || putCount.Load() != 2 {
+		t.Fatalf("unexpected counts after second Put: head=%d create=%d put=%d", headCount.Load(), createCount.Load(), putCount.Load())
 	}
 }

@@ -1,4 +1,4 @@
-# Zev Windows 一键构建发布包（生成 dist-release\，可直接用于单二进制一体部署或裸机部署）
+﻿# Zev Windows 一键构建发布包（生成 dist-release\，可直接用于单二进制一体部署或裸机部署）
 param(
     [string]$TargetOS = "windows",
     [string]$TargetArch = "amd64"
@@ -9,11 +9,12 @@ $RootDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $OutDir = Join-Path $RootDir "dist-release"
 $BinName = if ($TargetOS -eq "windows") { "zev-server.exe" } else { "zev-server" }
 
-Write-Host "==> [1/3] 构建前端静态产物 (zev-web)..." -ForegroundColor Cyan
+Write-Host "==> [1/3] 构建前端静态产物 (zev-web: admin + screen)..." -ForegroundColor Cyan
 Push-Location (Join-Path $RootDir "zev-web")
 try {
     if (Test-Path "pnpm-lock.yaml") { pnpm install --frozen-lockfile } else { pnpm install }
     pnpm build
+    pnpm run build:screen
 } finally {
     Pop-Location
 }
@@ -37,6 +38,7 @@ try {
 
 Write-Host "==> [3/3] 打包静态资源、种子数据与部署模板..." -ForegroundColor Cyan
 Copy-Item -Recurse -Force (Join-Path $RootDir "zev-web\apps\admin\dist") (Join-Path $OutDir "web-dist")
+Copy-Item -Recurse -Force (Join-Path $RootDir "zev-web\apps\screen\dist") (Join-Path $OutDir "web-dist\screen")
 Copy-Item -Force (Join-Path $RootDir "zev-go\modules\system\seed\seed.json") (Join-Path $OutDir "modules\system\seed\seed.json")
 Copy-Item -Force (Join-Path $RootDir "zev-go\modules\agent\seed\seed.json") (Join-Path $OutDir "modules\agent\seed\seed.json")
 Copy-Item -Force (Join-Path $RootDir "zev-go\modules\storage\seed\seed.json") (Join-Path $OutDir "modules\storage\seed\seed.json")

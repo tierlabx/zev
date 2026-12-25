@@ -39,14 +39,42 @@ func (s *ConfigService) EnsureDefaultConfig(appCfg config.Config) error {
 		return err
 	}
 	if count > 0 {
-		return s.reconcileEncryptedCredentials(appCfg)
+		if err := s.reconcileEncryptedCredentials(appCfg); err != nil {
+			return err
+		}
+		s.warmDefaultS3Bucket()
+		return nil
 	}
 
 	rows, err := BuildInitialConfigs(appCfg)
 	if err != nil {
 		return err
 	}
-	return s.db.Create(&rows).Error
+	if err := s.db.Create(&rows).Error; err != nil {
+		return err
+	}
+	s.warmDefaultS3Bucket()
+	return nil
+}
+
+// warmDefaultS3Bucket 启动时非阻塞预热默认 S3/RustFS 存储桶，确保首次上传无需等待或报 NoSuchBucket
+func (s *ConfigService) warmDefaultS3Bucket() {
+	var row entity.StorageConfig
+	if err := s.db.Where("driver = ? AND is_default = ? AND status = 0", storage.DriverS3, true).First(&row).Error; err != nil {
+		return
+	}
+	drv, err := s.buildAndCacheDriver(&row)
+	if err != nil {
+		slog.Warn("启动预热默认对象存储驱动失败", "config_id", row.ID, "config_name", row.Name, "err", err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := drv.Ping(ctx); err != nil {
+		slog.Warn("启动预热默认对象存储桶失败（首次上传将自动重试建桶）", "config_id", row.ID, "bucket", row.Bucket, "err", err)
+		return
+	}
+	slog.Info("默认对象存储桶预热就绪", "config_id", row.ID, "config_name", row.Name, "bucket", row.Bucket)
 }
 
 // reconcileEncryptedCredentials 启动时自动检查存量 S3/RustFS 渠道密文：
