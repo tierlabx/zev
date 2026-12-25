@@ -1,12 +1,6 @@
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupButton,
-	InputGroupText,
-	InputGroupTextarea,
-} from "@zev/ui/components/input-group";
-import { ArrowUp, Square } from "lucide-react";
+import { InputGroup, InputGroupAddon, InputGroupText, InputGroupTextarea } from "@zev/ui/components/input-group";
 import type { KeyboardEvent } from "react";
+import { AnticipationSendButton } from "@/components/ui-moments";
 import { useI18n } from "@/i18n";
 
 interface ChatPromptComposerProps {
@@ -55,32 +49,15 @@ export function ChatPromptComposer({
 						{modelLabel ? <span className="font-mono text-[11px]">{modelLabel}</span> : t("aiChat.inputHint")}
 					</InputGroupText>
 
-					{isStreaming ? (
-						<InputGroupButton
-							type="button"
-							variant="destructive"
-							size="sm"
-							onClick={onStop}
-							aria-label={t("aiChat.stop")}
-							className="h-8 px-2.5 text-xs"
-						>
-							<Square className="size-3.5" />
-							<span>{t("aiChat.stop")}</span>
-						</InputGroupButton>
-					) : (
-						<InputGroupButton
-							type="button"
-							variant="default"
-							size="icon-sm"
-							disabled={!canSend}
-							onClick={onSend}
-							aria-label={t("aiChat.send")}
-							title={t("aiChat.send")}
-							className="rounded-lg"
-						>
-							<ArrowUp className="size-4" />
-						</InputGroupButton>
-					)}
+					<AnticipationSendButton
+						variant="composer"
+						isStreaming={isStreaming}
+						disabled={!canSend}
+						onSend={onSend}
+						onStop={onStop}
+						sendLabel={t("aiChat.send")}
+						stopLabel={t("aiChat.stop")}
+					/>
 				</InputGroupAddon>
 			</InputGroup>
 		</div>

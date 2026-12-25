@@ -34,9 +34,7 @@ export function AvatarStateOverlay({ stateType, color, animTime, uid, material =
 			<g transform={`translate(60, ${58 + bounce * 0.6})`}>
 				<rect x="-7.5" y="-36" width="15" height="44" rx="7.5" fill={color} />
 				<circle cx="0" cy="24" r={8 * dotScale} fill={color} />
-				{isPlush ? (
-					<rect x="-4" y="-32" width="4" height="30" rx="2" fill="#FFFFFF" opacity="0.28" />
-				) : null}
+				{isPlush ? <rect x="-4" y="-32" width="4" height="30" rx="2" fill="#FFFFFF" opacity="0.28" /> : null}
 			</g>
 		);
 	}
@@ -54,16 +52,7 @@ export function AvatarStateOverlay({ stateType, color, animTime, uid, material =
 		}
 		return (
 			<g transform={`translate(90, 29) rotate(${14 + sway})`}>
-				<rect
-					x="-8.5"
-					y="-20"
-					width="17"
-					height="28"
-					rx="8.5"
-					fill="#E5534B"
-					stroke="#FFFFFF"
-					strokeWidth="3"
-				/>
+				<rect x="-8.5" y="-20" width="17" height="28" rx="8.5" fill="#E5534B" stroke="#FFFFFF" strokeWidth="3" />
 				<circle cx="0" cy="18" r="7.2" fill="#E5534B" stroke="#FFFFFF" strokeWidth="3" />
 			</g>
 		);
@@ -80,9 +69,7 @@ export function AvatarStateOverlay({ stateType, color, animTime, uid, material =
 						const dy = -Math.max(0, wave) * 6;
 						const scale = 0.86 + Math.max(0, wave) * 0.24;
 						const alpha = 0.55 + Math.max(0, wave) * 0.45;
-						return (
-							<circle key={dx} cx={60 + dx} cy={60 + dy} r={9.8 * scale} fill={color} opacity={alpha} />
-						);
+						return <circle key={dx} cx={60 + dx} cy={60 + dy} r={9.8 * scale} fill={color} opacity={alpha} />;
 					})}
 				</g>
 			);
@@ -391,13 +378,7 @@ export function BloubFlatRig({
 	const isWinkState = stateType === "wink";
 	const isNotify = stateType === "notify";
 
-	const effectiveShape: AvatarShape = isEgg
-		? "pebble"
-		: isHex
-			? "hexagon"
-			: isPlay || isOrbit
-				? "triangle"
-				: shape;
+	const effectiveShape: AvatarShape = isEgg ? "pebble" : isHex ? "hexagon" : isPlay || isOrbit ? "triangle" : shape;
 	const bodyPath = SHAPE_PATHS[effectiveShape] ?? SHAPE_PATHS.squircle;
 	const eyeColor = resolveEyeColor(color);
 	const exprPreset = EXPRESSION_PRESETS[expression];
@@ -445,13 +426,7 @@ export function BloubFlatRig({
 	// 胶囊眼尺寸（宽状态拉长放大为标志性大竖眼）
 	const eyeW = (isWide ? 14.5 : 9.4) * eyeScale;
 	const eyeH = Math.max(2.6, (isWide ? 37 : 20.5) * eyeScale * (isWide ? 1 : lid));
-	const eyeSpacing = isWide
-		? 15.2
-		: effectiveShape === "pill"
-			? 13.5
-			: effectiveShape === "triangle"
-				? 10.5
-				: 12.6;
+	const eyeSpacing = isWide ? 15.2 : effectiveShape === "pill" ? 13.5 : effectiveShape === "triangle" ? 10.5 : 12.6;
 	const eyeBaseY =
 		effectiveShape === "triangle" ? 66 : effectiveShape === "drop" ? 68 : effectiveShape === "ghost" ? 55 : 58;
 	const eyeTilt = isWide ? -10 : expression === "curious" ? -8 : expression === "focused" ? 0 : -11 + yawNorm * 6;

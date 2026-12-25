@@ -1,0 +1,27 @@
+{
+	"name": "screen",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite --port 5174",
+		"build": "tsc -b && vite build",
+		"lint": "biome check .",
+		"preview": "vite preview --port 5174"
+	},
+	"dependencies": {
+		"lucide-react": "^0.475.0",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "^24.19.5",
+		"@types/react": "^19.3.4",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.4.0",
+		"tailwindcss": "^4.3.5",
+		"typescript": "~5.9.3",
+		"vite": "^8.4.5"
+	}
+}

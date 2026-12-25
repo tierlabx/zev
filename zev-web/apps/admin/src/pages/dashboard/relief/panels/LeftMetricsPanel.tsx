@@ -1,7 +1,7 @@
+import type { Format } from "@number-flow/react";
 import { cn } from "@zev/ui/lib/utils";
 import { RotateCw } from "lucide-react";
 import { useState } from "react";
-import type { Format } from "@number-flow/react";
 import type { AgentDashboardSummaryRes } from "@/api/agent";
 import type { DashboardRes } from "@/api/system/dashboard";
 import { AnimatedNumber } from "@/components/animated-number";

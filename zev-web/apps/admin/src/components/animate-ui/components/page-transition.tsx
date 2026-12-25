@@ -12,17 +12,7 @@ import { type ComponentProps, useEffect, useImperativeHandle, useLayoutEffect, u
  * 同时以 `data-page-transition` 隔离作用域，避免与全局 ThemeToggler 的 View Transition 冲突。
  */
 type PageTransitionEffect =
-	| "fade"
-	| "slide"
-	| "push"
-	| "zoom"
-	| "iris"
-	| "wipe"
-	| "bands"
-	| "stack"
-	| "flow"
-	| "chop"
-	| "random";
+	"fade" | "slide" | "push" | "zoom" | "iris" | "wipe" | "bands" | "stack" | "flow" | "chop" | "random";
 
 type Effect = Exclude<PageTransitionEffect, "random">;
 

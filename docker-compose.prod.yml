@@ -47,6 +47,29 @@ services:
         max-file: "3"
     restart: unless-stopped
 
+  # 工业实时监控大屏（独立 Nginx 容器，默认端口 5174；同时主站 /screen/ 也可同源访问）
+  screen:
+    image: zev-screen:prod
+    build:
+      target: screen-prod
+    ports:
+      - "${SCREEN_PORT:-5174}:5174"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5174/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
   rustfs:
     ports:
       # 生产默认仅绑定本机供宿主机反向代理转发 HTTPS 域名；如需直连可设置 RUSTFS_BIND_HOST=0.0.0.0

@@ -64,6 +64,7 @@ pnpm run format
 ## 🎨 Storybook 组件预览
 
 Storybook 自动扫描 `apps/admin/src`、`packages/ui/src` 和 `packages/bot-avatar/src` 下的 `*.stories.tsx`，当前已覆盖 **21 个**组件示例，包括：
+
 - `@zev/bot-avatar`（扁平/毛绒、15 种状态与过渡风格）
 - `@zev/ui`（`Button`、`Chart`、`Tracker`、`AnimateUI`、`NumberStepper`、`DeltaBadge`、`ShinyButton`、`BarList`、`BlurFade`、`Empty`、`ChatPrimitives`）
 - 管理后台业务组件（`ZevTable`、`TreeTable`、`BulkActionsBar`、`DangerConfirmDialog`、`DeptTreeSelect`、`ApprovalActionCard`、`SidebarOnlineUsers`、`FileTypeIllustration`、`ZevLogo`）

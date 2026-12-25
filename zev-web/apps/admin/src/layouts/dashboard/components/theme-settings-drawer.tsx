@@ -10,9 +10,13 @@ import {
 } from "@zev/ui/components/sheet";
 import { cn } from "@zev/ui/lib/utils";
 import { Layers } from "lucide-react";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
-import { ColorCardArt, getPaletteCardMeta, ThemeColorDeckDialog } from "@/components/theme-deck";
+import { lazy, type ReactNode, Suspense, useId, useState } from "react";
+import { ColorCardArt, getPaletteCardMeta } from "@/components/theme-deck";
+
+const LazyThemeColorDeckDialog = lazy(() =>
+	import("@/components/theme-deck/ThemeColorDeckDialog").then((m) => ({ default: m.ThemeColorDeckDialog })),
+);
+
 import { type TranslationKey, useI18n } from "@/i18n";
 import {
 	DEFAULT_COLOR_THEME,
@@ -535,7 +539,11 @@ export function ThemeSettingsDrawer({ trigger }: ThemeSettingsDrawerProps) {
 				</SheetContent>
 			</Sheet>
 
-			<ThemeColorDeckDialog open={deckOpen} onOpenChange={setDeckOpen} />
+			{deckOpen ? (
+				<Suspense fallback={null}>
+					<LazyThemeColorDeckDialog open={deckOpen} onOpenChange={setDeckOpen} />
+				</Suspense>
+			) : null}
 		</>
 	);
 }

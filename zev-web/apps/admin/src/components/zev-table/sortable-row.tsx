@@ -4,7 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { TableRow } from "@zev/ui/components/table";
 import { cn } from "@zev/ui/lib/utils";
 import { GripVertical } from "lucide-react";
-import { createContext, type CSSProperties, type ReactNode, useCallback, useContext, useMemo } from "react";
+import { type CSSProperties, createContext, type ReactNode, useCallback, useContext, useMemo } from "react";
 
 type SortableListeners = ReturnType<typeof useSortable>["listeners"];
 

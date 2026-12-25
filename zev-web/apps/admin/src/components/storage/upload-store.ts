@@ -23,14 +23,7 @@ const MULTIPART_THRESHOLD_BYTES = 20 * 1024 * 1024;
 const PART_CONCURRENCY = 3;
 
 export type UploadTaskStatus =
-	| "queued"
-	| "hashing"
-	| "uploading"
-	| "merging"
-	| "paused"
-	| "completed"
-	| "failed"
-	| "canceled";
+	"queued" | "hashing" | "uploading" | "merging" | "paused" | "completed" | "failed" | "canceled";
 
 export interface UploadTaskItem {
 	id: string;

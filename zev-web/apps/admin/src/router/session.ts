@@ -8,9 +8,18 @@ export interface RouterBridge {
 	updateMenus: (menus: MenuItem[]) => void;
 	navigateToLogin: () => Promise<void>;
 	invalidate: () => Promise<void>;
+	getCurrentPathname?: () => string;
 }
 
 let routerBridge: RouterBridge | null = null;
+let isClearingSession = false;
+
+/**
+ * 供布局壳子判断是否正在执行退出跳转流程，避免并发挂载 <Navigate> 抢占导航
+ */
+export function isRedirectingToLogin(): boolean {
+	return isClearingSession;
+}
 
 /**
  * 由 router/index.tsx 在创建实例后注册运行时桥接能力，
@@ -40,24 +49,52 @@ export function invalidateRouter(): Promise<void> {
 	return routerBridge?.invalidate() ?? Promise.resolve();
 }
 
+function getCurrentPath(): string {
+	const bridgePath = routerBridge?.getCurrentPathname?.();
+	if (bridgePath) return bridgePath;
+	if (typeof window !== "undefined") return window.location.pathname;
+	return "";
+}
+
 /**
  * 清空当前登录会话（用户凭证、标签页缓存、Query 缓存、动态路由）并无刷新跳转至登录页。
- * 具备幂等保护，防止并发请求返回 401 时重复触发跳转。
+ * 具备幂等与防重入保护：先在当前路由树上关闭 ViewTransition 完成向 /login 的导航，
+ * 再收敛旧动态路由树，彻底避免卸载当前路由分支引发的空白卡死。
  */
 export function clearSessionAndRedirectToLogin(): void {
-	const alreadyAtLogin = typeof window !== "undefined" && window.location.pathname === "/login";
+	const alreadyAtLogin = getCurrentPath() === "/login";
 	if (!useUserStore.getState().token && alreadyAtLogin) {
 		return;
 	}
+	if (isClearingSession) {
+		return;
+	}
 
+	isClearingSession = true;
 	useUserStore.getState().logout();
 	useTagsStore.getState().resetViews();
 	queryClient.clear();
-	syncRouterRoutes([]);
 
 	if (routerBridge) {
-		void routerBridge.navigateToLogin();
+		const bridge = routerBridge;
+		void bridge
+			.navigateToLogin()
+			.catch(() => undefined)
+			.then(() => {
+				// 导航落地 /login 后再收敛动态路由树，防止退出瞬间卸载当前路由组件导致空白
+				bridge.updateMenus([]);
+				if (getCurrentPath() !== "/login") {
+					return bridge.invalidate().catch(() => undefined);
+				}
+				return undefined;
+			})
+			.finally(() => {
+				isClearingSession = false;
+			});
 	} else if (typeof window !== "undefined" && !alreadyAtLogin) {
+		isClearingSession = false;
 		window.location.replace("/login");
+	} else {
+		isClearingSession = false;
 	}
 }

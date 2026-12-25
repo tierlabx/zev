@@ -160,7 +160,7 @@ function LazyLucideMenuIcon({ iconName, className }: { iconName: string; classNa
 				? toKebabCase(iconName)
 				: null;
 
-	if (!resolvedName) {
+	if (!mod || !resolvedName) {
 		return renderIconFallback();
 	}
 	return createElement(mod.DynamicIcon, {

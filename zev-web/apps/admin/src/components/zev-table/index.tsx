@@ -199,144 +199,141 @@ export function ZevTable<TData, TValue>({
 									className="min-w-full caption-bottom text-sm relative"
 									style={{ tableLayout: "fixed", width: table.getTotalSize() }}
 								>
-							<TableHeader className="sticky top-0 z-20">
-								{table.getHeaderGroups().map((headerGroup) => (
-									<TableRow
-										key={headerGroup.id}
-										className="bg-card border-b border-border hover:bg-card"
-									>
-										{headerGroup.headers.map((header) => {
-											const canSort = header.column.getCanSort();
-											const sorted = header.column.getIsSorted();
-											return (
-												<TableHead
-													key={header.id}
-													colSpan={header.colSpan}
-													style={{ ...getPinningStyles(header.column) }}
+									<TableHeader className="sticky top-0 z-20">
+										{table.getHeaderGroups().map((headerGroup) => (
+											<TableRow key={headerGroup.id} className="bg-card border-b border-border hover:bg-card">
+												{headerGroup.headers.map((header) => {
+													const canSort = header.column.getCanSort();
+													const sorted = header.column.getIsSorted();
+													return (
+														<TableHead
+															key={header.id}
+															colSpan={header.colSpan}
+															style={{ ...getPinningStyles(header.column) }}
+															className={cn(
+																// 与数据行保持同色纯白/卡片底，滚动吸顶不透字
+																"h-11 px-3 text-xs font-semibold text-foreground/85 transition-colors group bg-card",
+															)}
+														>
+															{/* biome-ignore lint/a11y/useKeyWithClickEvents: Click is bound to column sorting */}
+															{/* biome-ignore lint/a11y/noStaticElementInteractions: Click is bound to column sorting */}
+															<div
+																className={cn(
+																	"flex items-center gap-1.5 h-full w-full",
+																	canSort ? "cursor-pointer select-none hover:text-foreground" : "",
+																)}
+																onClick={header.column.getToggleSortingHandler()}
+															>
+																{header.isPlaceholder ? null : (
+																	<>
+																		{flexRender(header.column.columnDef.header, header.getContext())}
+																		{canSort ? (
+																			sorted === "asc" ? (
+																				<ChevronUp className="h-3.5 w-3.5 text-foreground shrink-0" />
+																			) : sorted === "desc" ? (
+																				<ChevronDown className="h-3.5 w-3.5 text-foreground shrink-0" />
+																			) : (
+																				<ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+																			)
+																		) : null}
+																	</>
+																)}
+															</div>
+															{header.column.getCanResize() && (
+																// biome-ignore lint/a11y/noStaticElementInteractions: Resizer is handled by table library
+																<div
+																	onMouseDown={header.getResizeHandler()}
+																	onTouchStart={header.getResizeHandler()}
+																	className={cn(
+																		"absolute right-0 top-0 h-full w-1 cursor-col-resize select-none touch-none hover:bg-muted-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity",
+																		header.column.getIsResizing() ? "bg-primary opacity-100" : "",
+																	)}
+																/>
+															)}
+														</TableHead>
+													);
+												})}
+											</TableRow>
+										))}
+									</TableHeader>
+									<TableBody>
+										{paddingTop > 0 && (
+											<tr>
+												<td style={{ height: `${paddingTop}px` }} />
+											</tr>
+										)}
+
+										{virtualItems.map((virtualRow) => {
+											const row = rows[virtualRow.index];
+											// biome-ignore lint/suspicious/noExplicitAny: Generic row mapping fallback
+											const original = row.original as any;
+											const rowKey = original.ID || original.id || row.id;
+											const treeLevel = typeof original.level === "number" ? original.level : 0;
+											const rowClassName = cn(
+												onRowClick && "cursor-pointer",
+												"group/row bg-card transition-colors hover:bg-muted/50 border-border",
+												treeLevel > 0 && "animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out",
+												row.getIsSelected() && "bg-muted/70",
+											);
+											const cells = row.getVisibleCells().map((cell) => (
+												<TableCell
+													key={cell.id}
+													style={{ ...getPinningStyles(cell.column) }}
 													className={cn(
-														// 与数据行保持同色纯白/卡片底，滚动吸顶不透字
-														"h-11 px-3 text-xs font-semibold text-foreground/85 transition-colors group bg-card",
+														"px-3 py-2.5 text-card-foreground transition-colors",
+														// 固定列使用不透明背景，避免横向滚动时底层单元格穿透
+														cell.column.getIsPinned() &&
+															(row.getIsSelected() ? "bg-muted" : "bg-card group-hover/row:bg-muted"),
 													)}
 												>
-													{/* biome-ignore lint/a11y/useKeyWithClickEvents: Click is bound to column sorting */}
-													{/* biome-ignore lint/a11y/noStaticElementInteractions: Click is bound to column sorting */}
-													<div
-														className={cn(
-															"flex items-center gap-1.5 h-full w-full",
-															canSort ? "cursor-pointer select-none hover:text-foreground" : "",
-														)}
-														onClick={header.column.getToggleSortingHandler()}
+													{flexRender(cell.column.columnDef.cell, cell.getContext())}
+												</TableCell>
+											));
+
+											if (onRowReorder) {
+												return (
+													<SortableTableRow
+														key={rowKey}
+														id={rowKey}
+														dataIndex={virtualRow.index}
+														measureElement={rowVirtualizer.measureElement}
+														onClick={() => onRowClick?.(row.original)}
+														selected={row.getIsSelected()}
+														className={rowClassName}
 													>
-														{header.isPlaceholder ? null : (
-															<>
-																{flexRender(header.column.columnDef.header, header.getContext())}
-																{canSort ? (
-																	sorted === "asc" ? (
-																		<ChevronUp className="h-3.5 w-3.5 text-foreground shrink-0" />
-																	) : sorted === "desc" ? (
-																		<ChevronDown className="h-3.5 w-3.5 text-foreground shrink-0" />
-																	) : (
-																		<ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-																	)
-																) : null}
-															</>
-														)}
-													</div>
-													{header.column.getCanResize() && (
-														// biome-ignore lint/a11y/noStaticElementInteractions: Resizer is handled by table library
-														<div
-															onMouseDown={header.getResizeHandler()}
-															onTouchStart={header.getResizeHandler()}
-															className={cn(
-																"absolute right-0 top-0 h-full w-1 cursor-col-resize select-none touch-none hover:bg-muted-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity",
-																header.column.getIsResizing() ? "bg-primary opacity-100" : "",
-															)}
-														/>
-													)}
-												</TableHead>
+														{cells}
+													</SortableTableRow>
+												);
+											}
+
+											return (
+												<TableRow
+													key={rowKey}
+													data-index={virtualRow.index}
+													ref={rowVirtualizer.measureElement}
+													onClick={() => onRowClick?.(row.original)}
+													data-state={row.getIsSelected() && "selected"}
+													className={rowClassName}
+												>
+													{cells}
+												</TableRow>
 											);
 										})}
-									</TableRow>
-								))}
-							</TableHeader>
-							<TableBody>
-								{paddingTop > 0 && (
-									<tr>
-										<td style={{ height: `${paddingTop}px` }} />
-									</tr>
-								)}
 
-								{virtualItems.map((virtualRow) => {
-									const row = rows[virtualRow.index];
-									// biome-ignore lint/suspicious/noExplicitAny: Generic row mapping fallback
-									const original = row.original as any;
-									const rowKey = original.ID || original.id || row.id;
-									const treeLevel = typeof original.level === "number" ? original.level : 0;
-									const rowClassName = cn(
-										onRowClick && "cursor-pointer",
-										"group/row bg-card transition-colors hover:bg-muted/50 border-border",
-										treeLevel > 0 && "animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out",
-										row.getIsSelected() && "bg-muted/70",
-									);
-									const cells = row.getVisibleCells().map((cell) => (
-										<TableCell
-											key={cell.id}
-											style={{ ...getPinningStyles(cell.column) }}
-											className={cn(
-												"px-3 py-2.5 text-card-foreground transition-colors",
-												// 固定列使用不透明背景，避免横向滚动时底层单元格穿透
-												cell.column.getIsPinned() &&
-													(row.getIsSelected() ? "bg-muted" : "bg-card group-hover/row:bg-muted"),
-											)}
-										>
-											{flexRender(cell.column.columnDef.cell, cell.getContext())}
-										</TableCell>
-									));
+										{paddingBottom > 0 && (
+											<tr>
+												<td style={{ height: `${paddingBottom}px` }} />
+											</tr>
+										)}
 
-									if (onRowReorder) {
-										return (
-											<SortableTableRow
-												key={rowKey}
-												id={rowKey}
-												dataIndex={virtualRow.index}
-												measureElement={rowVirtualizer.measureElement}
-												onClick={() => onRowClick?.(row.original)}
-												selected={row.getIsSelected()}
-												className={rowClassName}
-											>
-												{cells}
-											</SortableTableRow>
-										);
-									}
-
-									return (
-										<TableRow
-											key={rowKey}
-											data-index={virtualRow.index}
-											ref={rowVirtualizer.measureElement}
-											onClick={() => onRowClick?.(row.original)}
-											data-state={row.getIsSelected() && "selected"}
-											className={rowClassName}
-										>
-											{cells}
-										</TableRow>
-									);
-								})}
-
-								{paddingBottom > 0 && (
-									<tr>
-										<td style={{ height: `${paddingBottom}px` }} />
-									</tr>
-								)}
-
-								{!isLoading && rows.length === 0 && (
-									<TableRow>
-										<TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
-											{t("table.noData")}
-										</TableCell>
-									</TableRow>
-								)}
-								</TableBody>
+										{!isLoading && rows.length === 0 && (
+											<TableRow>
+												<TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
+													{t("table.noData")}
+												</TableCell>
+											</TableRow>
+										)}
+									</TableBody>
 								</table>
 							</SortableContext>
 						</DndContext>

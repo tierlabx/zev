@@ -51,7 +51,9 @@ function SwapIcon({ iconKey, children }: { iconKey: string; children: React.Reac
 export function HeaderActions() {
 	const { theme, resolvedTheme, systemTheme, setTheme } = useTheme();
 	const { t } = useI18n();
+	const reduce = useShouldReduceMotion();
 	const [isFullscreen, setIsFullscreen] = useState(false);
+	const [rippleKey, setRippleKey] = useState(0);
 
 	useEffect(() => {
 		const handleFullscreenChange = () => {
@@ -95,23 +97,39 @@ export function HeaderActions() {
 					const isDark = resolved === "dark";
 					const handleToggle = () => {
 						const targetTheme: Resolved = isDark ? "light" : "dark";
+						if (!reduce) {
+							setRippleKey((n) => n + 1);
+						}
 						// 目标主题与系统偏好一致时恢复为跟随系统，避免隐性钉死主题
 						toggleTheme(targetTheme === systemTheme ? "system" : targetTheme);
 					};
 
 					return (
 						<AnimateIcon animateOnHover asChild>
-							<button
+							<motion.button
 								type="button"
 								onClick={handleToggle}
+								whileTap={reduce ? undefined : { scaleY: 0.84, scaleX: 1.08 }}
+								transition={{ type: "spring", stiffness: 520, damping: 24 }}
 								aria-label={isDark ? t("header.switchToLight") : t("header.switchToDark")}
 								title={isDark ? t("header.switchToLight") : t("header.switchToDark")}
-								className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors group cursor-pointer"
+								className="relative inline-flex size-8 shrink-0 items-center justify-center overflow-visible rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors group cursor-pointer"
 							>
+								{/* UI Moments · 墨滴扩散涟漪环 */}
+								{!reduce && rippleKey > 0 ? (
+									<motion.span
+										key={rippleKey}
+										aria-hidden="true"
+										initial={{ scale: 0.55, opacity: 0.6 }}
+										animate={{ scale: 2.1, opacity: 0 }}
+										transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+										className="pointer-events-none absolute inset-0 rounded-full border border-primary"
+									/>
+								) : null}
 								<SwapIcon iconKey={isDark ? "sun" : "moon"}>
 									{isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
 								</SwapIcon>
-							</button>
+							</motion.button>
 						</AnimateIcon>
 					);
 				}}

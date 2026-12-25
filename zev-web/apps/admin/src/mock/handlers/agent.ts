@@ -28,7 +28,12 @@ export function registerAgentHandlers(router: MockRouter) {
 
 	router.get("/agent/provider/presets", () => [
 		{ name: "OpenAI", provider_type: "openai", base_url: "https://api.openai.com/v1", default_model: "gpt-4o-mini" },
-		{ name: "DeepSeek", provider_type: "openai_compatible", base_url: "https://api.deepseek.com/v1", default_model: "deepseek-chat" },
+		{
+			name: "DeepSeek",
+			provider_type: "openai_compatible",
+			base_url: "https://api.deepseek.com/v1",
+			default_model: "deepseek-chat",
+		},
 	]);
 
 	router.post("/agent/provider/ping/:id", () => ({

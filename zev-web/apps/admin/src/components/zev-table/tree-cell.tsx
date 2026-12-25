@@ -48,14 +48,19 @@ export function TreeTableCell({
 	children,
 	className,
 }: TreeTableCellProps) {
+	const lineSlots = ancestorLines.map((showLine, depth) => ({
+		key: `lvl-${level}-d-${depth}`,
+		showLine,
+	}));
+
 	return (
 		<div className={cn("relative flex items-center min-w-0 h-full", className)}>
 			{/* 层级参考连接线 */}
 			{level > 0 ? (
 				<div aria-hidden="true" className="flex items-stretch self-stretch shrink-0 pointer-events-none select-none">
-					{ancestorLines.map((showLine, idx) => (
-						<span key={idx} style={{ width: INDENT_WIDTH }} className="relative flex self-stretch">
-							{showLine ? (
+					{lineSlots.map((slot) => (
+						<span key={slot.key} style={{ width: INDENT_WIDTH }} className="relative flex self-stretch">
+							{slot.showLine ? (
 								<span className="absolute left-1/2 -top-2.5 -bottom-2.5 w-px -translate-x-1/2 bg-border/80" />
 							) : null}
 						</span>

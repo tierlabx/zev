@@ -8,7 +8,7 @@ export default defineConfig({
 	plugins: [react(), tailwindcss()],
 	resolve: {
 		alias: {
-			"@": path.resolve(__dirname, "./src"),
+			"@": path.resolve(import.meta.dirname, "./src"),
 		},
 	},
 	// 预构建重型懒加载页面依赖，避免开发模式下首次切换菜单触发 Vite 二次依赖优化导致数秒卡顿
@@ -42,7 +42,22 @@ export default defineConfig({
 						{
 							name: "icons-lucide-lazy",
 							test: /[\\/]node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](icons|dynamic|DynamicIcon|dynamicIconImports)/,
+							priority: 25,
+						},
+						{
+							name: "vendor-react",
+							test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
 							priority: 20,
+						},
+						{
+							name: "vendor-motion",
+							test: /[\\/]node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/,
+							priority: 18,
+						},
+						{
+							name: "vendor-tanstack",
+							test: /[\\/]node_modules[\\/]@tanstack[\\/]/,
+							priority: 16,
 						},
 						{
 							name: "vendor-radix",

@@ -1,6 +1,5 @@
 import { Badge } from "@zev/ui/components/badge";
 import { Button } from "@zev/ui/components/button";
-import { Progress } from "@zev/ui/components/progress";
 import {
 	CheckCircle2,
 	ChevronDown,
@@ -13,6 +12,7 @@ import {
 	X,
 	Zap,
 } from "lucide-react";
+import { SemanticOrbitSpinner, TidalProgress } from "@/components/ui-moments";
 import { useI18n } from "@/i18n";
 import { formatBytes } from "./format";
 import { useUploadStore } from "./upload-store";
@@ -35,12 +35,19 @@ export function UploadFloatingTray() {
 			item.status === "queued" || item.status === "hashing" || item.status === "uploading" || item.status === "merging",
 	).length;
 	const completedCount = tasks.filter((item) => item.status === "completed").length;
+	const totalBytes = tasks.reduce((sum, item) => sum + item.fileSize, 0);
+	const uploadedBytes = tasks.reduce((sum, item) => sum + item.uploadedBytes, 0);
+	const overallProgress = totalBytes > 0 ? Math.min(100, (uploadedBytes / totalBytes) * 100) : 0;
 
 	return (
 		<div className="fixed bottom-4 right-4 z-40 w-[380px] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card/95 backdrop-blur-md shadow-2xl overflow-hidden">
 			<div className="flex items-center justify-between px-3.5 py-2.5 border-b border-border bg-muted/40">
 				<div className="flex items-center gap-2 min-w-0">
-					<UploadCloud className="h-4 w-4 text-foreground shrink-0" />
+					{activeCount > 0 ? (
+						<TidalProgress variant="orb" value={overallProgress} size={22} active />
+					) : (
+						<UploadCloud className="h-4 w-4 text-foreground shrink-0" />
+					)}
 					<span className="text-xs font-medium text-foreground truncate">{t("storage.upload.queueTitle")}</span>
 					<Badge variant="secondary" className="text-[11px] px-1.5 py-0 tabular-nums">
 						{activeCount > 0 ? `${activeCount}/${tasks.length}` : `${completedCount}/${tasks.length}`}
@@ -175,7 +182,19 @@ export function UploadFloatingTray() {
 									</div>
 								</div>
 
-								<Progress value={task.progress} className="h-1.5" />
+								{task.status === "hashing" || task.status === "merging" ? (
+									<div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+										<SemanticOrbitSpinner size={13} />
+										<span>{statusText}</span>
+									</div>
+								) : (
+									<TidalProgress
+										variant="bar"
+										value={task.progress}
+										active={task.status === "uploading"}
+										className="h-1.5"
+									/>
+								)}
 							</div>
 						);
 					})}

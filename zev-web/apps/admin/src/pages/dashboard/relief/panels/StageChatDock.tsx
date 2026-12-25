@@ -10,10 +10,8 @@ import {
 	ChevronDown,
 	ChevronUp,
 	ExternalLink,
-	Send,
 	ShieldAlert,
 	Sparkles,
-	Square,
 	Trash2,
 	Wrench,
 	X,
@@ -29,6 +27,7 @@ import {
 	streamAgentRun,
 } from "@/api/agent";
 import { ApprovalActionCard } from "@/components/agent/ApprovalActionCard";
+import { AnticipationSendButton } from "@/components/ui-moments";
 import { usePermission } from "@/hooks/use-permission";
 import { useI18n } from "@/i18n";
 import { ChatMarkdown } from "@/pages/ai-chat/components/ChatMarkdown";
@@ -588,29 +587,15 @@ export function StageChatDock({
 					)}
 				/>
 
-				{isStreaming ? (
-					<Button
-						type="button"
-						size="icon"
-						variant="destructive"
-						className="h-7 w-7 rounded-full shrink-0"
-						onClick={() => void handleStop()}
-						title={t("aiChat.stop")}
-					>
-						<Square className="h-3 w-3" />
-					</Button>
-				) : (
-					<Button
-						type="button"
-						size="icon"
-						className="h-7 w-7 rounded-full shrink-0"
-						disabled={!input.trim() || !currentAgent}
-						onClick={() => void handleSend()}
-						title={t("aiChat.send")}
-					>
-						<Send className="h-3 w-3" />
-					</Button>
-				)}
+				<AnticipationSendButton
+					variant="dock"
+					isStreaming={isStreaming}
+					disabled={!input.trim() || !currentAgent}
+					onSend={() => void handleSend()}
+					onStop={() => void handleStop()}
+					sendLabel={t("aiChat.send")}
+					stopLabel={t("aiChat.stop")}
+				/>
 
 				<Button
 					type="button"

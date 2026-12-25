@@ -555,7 +555,8 @@ class SharedWebGLPlushEngine {
 
 		const peekX = isEgg || isHex ? 0.34 : isNotify ? 0.52 : 0;
 		const peekY = isEgg || isHex ? 0.32 : isNotify ? 0.45 : isThinking ? 0.36 : 0;
-		const eyeOffX = clamp(params.state.eyeYaw / 24, -1, 1) + peekX + (isThinking ? Math.sin(params.animTime * 1.8) * 0.35 : 0);
+		const eyeOffX =
+			clamp(params.state.eyeYaw / 24, -1, 1) + peekX + (isThinking ? Math.sin(params.animTime * 1.8) * 0.35 : 0);
 		const eyeOffY = -clamp(params.state.eyePitch / 16, -1, 1) + peekY;
 
 		const stateRollDeg = isEgg
@@ -590,7 +591,9 @@ class SharedWebGLPlushEngine {
 		const bodyOffX = isAlert ? -0.1 : isSleep ? -0.06 : isComet ? -0.08 : 0;
 		const bodyOffY = isThinking ? -0.18 : isSleep ? -0.14 : isAlert ? -0.06 : isComet ? -0.04 : 0;
 
-		const squashY = params.state.squashY + (isSleep ? -0.14 + Math.sin(params.animTime * 1.6) * 0.035 : isEgg ? 0.14 : isWide ? -0.1 : 0);
+		const squashY =
+			params.state.squashY +
+			(isSleep ? -0.14 + Math.sin(params.animTime * 1.6) * 0.035 : isEgg ? 0.14 : isWide ? -0.1 : 0);
 		const wideX = isWide ? 1.24 : isEgg ? 0.82 : isSleep ? 1.12 : 1.0;
 		const hideEyes = isBurst || isComet || isOrbit;
 		const eyeScale = hideEyes ? 0.0 : (exprPreset.eyeScale ?? 1.0) * (isWide ? 1.28 : isNotify || isAlert ? 1.16 : 1.0);
@@ -608,7 +611,10 @@ class SharedWebGLPlushEngine {
 		gl.uniform2f(uniforms.uBodyOffset, bodyOffX, bodyOffY);
 		gl.uniform1f(uniforms.uLid, isSleep ? 0.1 : clamp(params.state.lid, 0, 1));
 		gl.uniform1f(uniforms.uBend, clamp(params.state.bend, 0, 1));
-		gl.uniform1f(uniforms.uCut, isAlert ? Math.max(clamp(params.state.cut, 0, 1), 0.35) : clamp(params.state.cut, 0, 1));
+		gl.uniform1f(
+			uniforms.uCut,
+			isAlert ? Math.max(clamp(params.state.cut, 0, 1), 0.35) : clamp(params.state.cut, 0, 1),
+		);
 		gl.uniform1f(uniforms.uEyeScale, eyeScale);
 		gl.uniform1f(uniforms.uEyeStretchY, eyeStretchY);
 		gl.uniform1f(uniforms.uRightWink, isWink ? 1.0 : 0.0);

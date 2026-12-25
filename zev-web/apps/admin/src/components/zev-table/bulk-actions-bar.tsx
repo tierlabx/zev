@@ -29,9 +29,7 @@ export function BulkActionsBar({ selectedCount, entityName, onClearSelection, ch
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [selectedCount, onClearSelection]);
 
-	const label = entityName
-		? t("table.bulkSelectedWithEntity", { entity: entityName })
-		: t("table.bulkSelected");
+	const label = entityName ? t("table.bulkSelectedWithEntity", { entity: entityName }) : t("table.bulkSelected");
 
 	return (
 		<AnimatePresence>

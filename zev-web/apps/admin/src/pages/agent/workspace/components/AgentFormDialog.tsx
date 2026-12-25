@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type FieldErrors, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { type AgentDefinition, createAgent, getAgentToolCatalog, getProviderOptions, updateAgent } from "@/api/agent";
+import { TactileDial } from "@/components/ui-moments";
 import { useI18n } from "@/i18n";
 import { AgentGuardrailTab } from "./AgentGuardrailTab";
 import { AgentToolsTab } from "./AgentToolsTab";
@@ -340,7 +341,7 @@ export function AgentFormDialog({ open, onOpenChange, editing, onSuccess }: Agen
 											/>
 										</div>
 
-										<div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+										<div className="space-y-3">
 											<FormField
 												control={form.control}
 												name="temperature"
@@ -348,57 +349,64 @@ export function AgentFormDialog({ open, onOpenChange, editing, onSuccess }: Agen
 													<FormItem>
 														<FormLabel>Temperature (0-2)</FormLabel>
 														<FormControl>
-															<Input
-																type="number"
-																step={0.1}
+															<TactileDial
+																value={field.value}
+																onChange={field.onChange}
 																min={0}
 																max={2}
-																value={field.value}
-																onChange={(e) => field.onChange(Number(e.target.value))}
+																step={0.1}
+																label="Temperature"
+																presets={[
+																	{ label: t("agent.workspace.tempPrecise"), value: 0.2 },
+																	{ label: t("agent.workspace.tempBalanced"), value: 0.7 },
+																	{ label: t("agent.workspace.tempCreative"), value: 1.2 },
+																]}
 															/>
 														</FormControl>
 														<FormMessage />
 													</FormItem>
 												)}
 											/>
-											<FormField
-												control={form.control}
-												name="max_steps"
-												render={({ field }) => (
-													<FormItem>
-														<FormLabel>{t("agent.workspace.maxSteps")}</FormLabel>
-														<FormControl>
-															<Input
-																type="number"
-																min={1}
-																max={24}
-																value={field.value}
-																onChange={(e) => field.onChange(Number(e.target.value) || 8)}
-															/>
-														</FormControl>
-														<FormMessage />
-													</FormItem>
-												)}
-											/>
-											<FormField
-												control={form.control}
-												name="max_tokens"
-												render={({ field }) => (
-													<FormItem>
-														<FormLabel>{t("agent.workspace.maxTokens")}</FormLabel>
-														<FormControl>
-															<Input
-																type="number"
-																min={512}
-																max={200000}
-																value={field.value}
-																onChange={(e) => field.onChange(Number(e.target.value) || 16384)}
-															/>
-														</FormControl>
-														<FormMessage />
-													</FormItem>
-												)}
-											/>
+											<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+												<FormField
+													control={form.control}
+													name="max_steps"
+													render={({ field }) => (
+														<FormItem>
+															<FormLabel>{t("agent.workspace.maxSteps")}</FormLabel>
+															<FormControl>
+																<Input
+																	type="number"
+																	min={1}
+																	max={24}
+																	value={field.value}
+																	onChange={(e) => field.onChange(Number(e.target.value) || 8)}
+																/>
+															</FormControl>
+															<FormMessage />
+														</FormItem>
+													)}
+												/>
+												<FormField
+													control={form.control}
+													name="max_tokens"
+													render={({ field }) => (
+														<FormItem>
+															<FormLabel>{t("agent.workspace.maxTokens")}</FormLabel>
+															<FormControl>
+																<Input
+																	type="number"
+																	min={512}
+																	max={200000}
+																	value={field.value}
+																	onChange={(e) => field.onChange(Number(e.target.value) || 16384)}
+																/>
+															</FormControl>
+															<FormMessage />
+														</FormItem>
+													)}
+												/>
+											</div>
 										</div>
 									</TabsContent>
 

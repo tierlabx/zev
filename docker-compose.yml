@@ -75,6 +75,15 @@ services:
     networks:
       - zev-net
 
+  screen:
+    build:
+      context: ./zev-web
+      args:
+        DOCKER_MIRROR: ${DOCKER_MIRROR:-}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+    networks:
+      - zev-net
+
   # 自建对象存储 RustFS（由 .env 中 STORAGE_PROVIDER=rustfs + COMPOSE_PROFILES=${STORAGE_PROVIDER} 自动启用）
   rustfs:
     image: ${RUSTFS_IMAGE:-${DOCKER_MIRROR:-}rustfs/rustfs:latest}

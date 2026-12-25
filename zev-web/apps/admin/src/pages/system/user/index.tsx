@@ -521,10 +521,7 @@ export default function UserManagement() {
 										aria-label={t("user.batchEnable")}
 										className="h-8 w-8 rounded-lg"
 										onClick={() => {
-											batchStatusMutation.mutate(
-												{ targets: selectedRows, status: 0 },
-												{ onSuccess: clearSelection },
-											);
+											batchStatusMutation.mutate({ targets: selectedRows, status: 0 }, { onSuccess: clearSelection });
 										}}
 									>
 										<UserCheck className="h-4 w-4" />
@@ -538,10 +535,7 @@ export default function UserManagement() {
 										aria-label={t("user.batchDisable")}
 										className="h-8 w-8 rounded-lg"
 										onClick={() => {
-											batchStatusMutation.mutate(
-												{ targets: mutableRows, status: 1 },
-												{ onSuccess: clearSelection },
-											);
+											batchStatusMutation.mutate({ targets: mutableRows, status: 1 }, { onSuccess: clearSelection });
 										}}
 									>
 										<UserX className="h-4 w-4" />

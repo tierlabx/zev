@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@zev/ui/components/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@zev/ui/components/sheet";
 import { getEvalRunDetail } from "@/api/agent";
+import { PebbleScore, SemanticOrbitSpinner, TidalProgress } from "@/components/ui-moments";
 import { useI18n } from "@/i18n";
 
 interface EvalReportSheetProps {
@@ -48,11 +49,21 @@ export function EvalReportSheet({ open, onOpenChange, evalRunId }: EvalReportShe
 
 				<div className="flex-1 overflow-y-auto px-6 py-5 space-y-3">
 					{data?.run.status === "running" ? (
-						<div className="rounded-md border border-dashed bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground">
-							{t("agent.evals.runningProgress", {
-								done: data.results.length,
-								total: data.run.total_cases,
-							})}
+						<div className="space-y-2 rounded-md border border-dashed bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground">
+							<div className="flex items-center gap-2">
+								<SemanticOrbitSpinner size={14} />
+								<span>
+									{t("agent.evals.runningProgress", {
+										done: data.results.length,
+										total: data.run.total_cases,
+									})}
+								</span>
+							</div>
+							<TidalProgress
+								variant="bar"
+								value={data.run.total_cases > 0 ? (data.results.length / data.run.total_cases) * 100 : 0}
+								className="h-1.5"
+							/>
 						</div>
 					) : null}
 					{isLoading || !data ? (
@@ -65,9 +76,12 @@ export function EvalReportSheet({ open, onOpenChange, evalRunId }: EvalReportShe
 										<Badge variant={item.passed ? "secondary" : "destructive"}>{item.passed ? "PASS" : "FAIL"}</Badge>
 										<span className="font-medium truncate">{item.case_name}</span>
 									</div>
-									<span className="font-mono tabular-nums text-muted-foreground shrink-0">
-										score {item.score.toFixed(2)} · {item.latency_ms}ms · {item.tokens} tok
-									</span>
+									<div className="flex items-center gap-2.5 shrink-0">
+										<PebbleScore score={item.score} />
+										<span className="font-mono tabular-nums text-muted-foreground">
+											{item.latency_ms}ms · {item.tokens} tok
+										</span>
+									</div>
 								</div>
 								{item.assertion_detail ? <div className="text-muted-foreground">{item.assertion_detail}</div> : null}
 								{item.judge_reason ? (

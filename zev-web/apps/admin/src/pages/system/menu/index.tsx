@@ -309,7 +309,10 @@ export default function MenuManagement() {
 								</Badge>
 							))}
 							{rest > 0 ? (
-								<Badge variant="outline" className="px-1.5 py-0 font-mono text-[11px] font-normal text-muted-foreground">
+								<Badge
+									variant="outline"
+									className="px-1.5 py-0 font-mono text-[11px] font-normal text-muted-foreground"
+								>
 									+{rest}
 								</Badge>
 							) : null}
@@ -321,7 +324,9 @@ export default function MenuManagement() {
 				accessorKey: "sort",
 				header: t("common.sort"),
 				size: 72,
-				cell: ({ row }) => <span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>,
+				cell: ({ row }) => (
+					<span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>
+				),
 			},
 			...(canDoRowActions
 				? [

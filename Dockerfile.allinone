@@ -24,12 +24,13 @@ RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi 
 WORKDIR /web
 COPY zev-web/package.json zev-web/pnpm-workspace.yaml zev-web/pnpm-lock.yaml* ./
 COPY zev-web/apps/admin/package.json ./apps/admin/
+COPY zev-web/apps/screen/package.json ./apps/screen/
 COPY zev-web/packages/ui/package.json ./packages/ui/
 COPY zev-web/packages/bot-avatar/package.json ./packages/bot-avatar/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
 COPY zev-web/ .
-RUN pnpm build
+RUN pnpm build && pnpm run build:screen
 
 # 阶段 2：编译 Go 后端单二进制
 FROM ${DOCKER_MIRROR}library/golang:1.25-alpine AS go-builder
@@ -56,6 +57,7 @@ COPY --from=go-builder /app/modules/system/seed/seed.json ./modules/system/seed/
 COPY --from=go-builder /app/modules/agent/seed/seed.json ./modules/agent/seed/seed.json
 COPY --from=go-builder /app/modules/storage/seed/seed.json ./modules/storage/seed/seed.json
 COPY --from=web-builder /web/apps/admin/dist ./web-dist
+COPY --from=web-builder /web/apps/screen/dist ./web-dist/screen
 
 RUN mkdir -p /app/logs /app/storage_data && chown -R zev:zev /app
 

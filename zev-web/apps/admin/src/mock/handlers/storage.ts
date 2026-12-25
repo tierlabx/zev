@@ -30,7 +30,13 @@ export function registerStorageHandlers(router: MockRouter) {
 		const kw = (query.keyword ?? "").trim().toLowerCase();
 		const filtered = mockDb.storageFiles.filter((f) => {
 			if (folderId > 0 && Number(f.folder_id) !== folderId) return false;
-			if (kw && !String(f.name ?? "").toLowerCase().includes(kw)) return false;
+			if (
+				kw &&
+				!String(f.name ?? "")
+					.toLowerCase()
+					.includes(kw)
+			)
+				return false;
 			return true;
 		});
 		return { list: filtered, total: filtered.length };

@@ -2,7 +2,7 @@ import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/h
 import { useShouldReduceMotion } from "@animate-ui/react/utils/motion";
 import { Button } from "@zev/ui/components/button";
 import { cn } from "@zev/ui/lib/utils";
-import { Check, ChevronLeft, ChevronRight, Columns3, Rows3, Sparkles, X } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, Columns3, Rows3, Sparkles, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -21,7 +21,7 @@ interface ThemeColorDeckDialogProps {
 	onOpenChange: (open: boolean) => void;
 }
 
-type DeckLayout = "horizontal" | "vertical";
+type DeckLayout = "horizontal" | "vertical" | "bookshelf";
 
 export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialogProps) {
 	const { locale, t } = useI18n();
@@ -90,7 +90,7 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 				applyThemePack(nextCard.id);
 			}
 		},
-		[activeIndex, applyThemePack, totalCards],
+		[activeIndex, applyThemePack],
 	);
 
 	// 滚轮阻尼切换：无论横向扇形还是纵向画廊，均一次顺滑切一张
@@ -112,7 +112,7 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 		if (!open || !isDealing) return;
 		const timer = window.setTimeout(() => setIsDealing(false), 820);
 		return () => window.clearTimeout(timer);
-	}, [open, isDealing, layout]);
+	}, [open, isDealing]);
 
 	// 锁定背景页面滚动，防止滚轮切卡时带动页面滚动
 	useEffect(() => {
@@ -209,6 +209,19 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 										{t("themeSettings.colorDeck.vertical")}
 									</button>
 								</HighlightItem>
+								<HighlightItem value="bookshelf">
+									<button
+										type="button"
+										onClick={() => switchLayout("bookshelf")}
+										className={cn(
+											"relative z-[1] inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
+											layout === "bookshelf" ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+										)}
+									>
+										<BookOpen className="h-3.5 w-3.5" />
+										{t("themeSettings.colorDeck.bookshelf")}
+									</button>
+								</HighlightItem>
 							</Highlight>
 						</div>
 
@@ -303,9 +316,7 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 												}}
 												className={cn(
 													"zev-squircle group absolute flex h-[314px] w-[216px] cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] border text-left text-white shadow-[0_28px_64px_-18px_rgba(0,0,0,0.55)] outline-none focus-visible:shadow-[var(--shadow-focus)]",
-													isActive
-														? "border-white/75 ring-2 ring-primary/60"
-														: "border-white/25 hover:border-white/50",
+													isActive ? "border-white/75 ring-2 ring-primary/60" : "border-white/25 hover:border-white/50",
 												)}
 											>
 												{/* 全出血插画 / 动态视频底层 */}
@@ -401,7 +412,7 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 										<ChevronRight className="h-4 w-4" />
 									</Button>
 								</motion.div>
-							) : (
+							) : layout === "vertical" ? (
 								<motion.div
 									key="deck-vertical"
 									initial={{ opacity: 1 }}
@@ -504,7 +515,121 @@ export function ThemeColorDeckDialog({ open, onOpenChange }: ThemeColorDeckDialo
 										);
 									})}
 								</motion.div>
-							)}
+							) : layout === "bookshelf" ? (
+								/* B2 · ThreeUI 风格纯 CSS 3D 立体精装主题书架（零额外 WebGL 开销） */
+								<motion.div
+									key="deck-bookshelf"
+									initial={reduce ? { opacity: 0 } : { opacity: 0, y: 28 }}
+									animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+									exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20 }}
+									transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+									onClick={(e) => e.stopPropagation()}
+									style={{ perspective: "1400px" }}
+									className="relative flex w-full max-w-[1040px] flex-col items-center justify-end px-4 py-6"
+								>
+									<div
+										className="flex h-[320px] w-full items-end justify-center gap-1.5 overflow-x-auto px-2 pb-2 sm:h-[360px] sm:gap-2"
+										style={{ transformStyle: "preserve-3d" }}
+									>
+										{COLOR_PALETTE_CARDS.map((card) => {
+											const isActive = card.id === colorTheme;
+											const isHovered = hoveredId === card.id;
+											return (
+												<motion.button
+													key={card.id}
+													type="button"
+													onClick={() => selectCard(card.id)}
+													onMouseEnter={() => setHoveredId(card.id)}
+													onMouseLeave={() => setHoveredId((prev) => (prev === card.id ? null : prev))}
+													animate={
+														reduce
+															? { width: isActive ? 220 : 42 }
+															: {
+																	width: isActive ? 236 : isHovered ? 52 : 42,
+																	y: isActive ? -14 : isHovered ? -10 : 0,
+																	rotateY: isActive ? 0 : -14,
+																}
+													}
+													transition={{ type: "spring", stiffness: 320, damping: 28 }}
+													style={{
+														backgroundColor: card.cardBg,
+														transformStyle: "preserve-3d",
+													}}
+													className={cn(
+														"group relative flex h-[288px] shrink-0 cursor-pointer overflow-hidden rounded-[6px] border text-left text-white shadow-[0_18px_36px_-12px_rgba(0,0,0,0.62)] outline-none sm:h-[324px]",
+														isActive ? "border-white/75 ring-2 ring-primary/65" : "border-white/20",
+													)}
+												>
+													{isActive ? (
+														<>
+															<ColorCardArt
+																themeId={card.id}
+																playVideo={!reduce}
+																className="absolute inset-0 h-full w-full"
+															/>
+															<div
+																aria-hidden="true"
+																className="pointer-events-none absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-black/88 via-black/38 to-transparent"
+															/>
+															{/* 左侧烫银装帧书脊高光线 */}
+															<div
+																aria-hidden="true"
+																className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-white/28 to-transparent"
+															/>
+															<div className="relative z-10 mt-auto w-full p-4">
+																<span className="block font-mono text-[10px] text-white/75 tabular-nums">
+																	VOL.{card.code}
+																</span>
+																<span className="mt-0.5 block text-[17px] font-semibold leading-tight text-white">
+																	{isEn ? card.nameEn : card.nameZh}
+																</span>
+																<div className="mt-2 flex items-center gap-1.5">
+																	{card.swatches.map((hex) => (
+																		<span
+																			key={hex}
+																			className="h-2.5 w-2.5 rounded-full border border-white/45"
+																			style={{ backgroundColor: hex }}
+																		/>
+																	))}
+																</div>
+															</div>
+														</>
+													) : (
+														/* 未展开书脊状态：编号 + 竖排书名 + 4 色装帧色环 */
+														<div className="relative flex h-full w-full flex-col items-center justify-between py-3">
+															<span className="font-mono text-[9.5px] text-white/70 tabular-nums">{card.code}</span>
+															<span
+																className="text-[11.5px] font-medium tracking-[0.14em] text-white/92"
+																style={{ writingMode: "vertical-rl" }}
+															>
+																{isEn ? card.nameEn : card.nameZh}
+															</span>
+															<div className="flex flex-col items-center gap-1">
+																{card.swatches.slice(0, 3).map((hex) => (
+																	<span
+																		key={hex}
+																		className="h-2 w-2 rounded-full border border-white/35"
+																		style={{ backgroundColor: hex }}
+																	/>
+																))}
+															</div>
+															<span
+																aria-hidden="true"
+																className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-white/18"
+															/>
+														</div>
+													)}
+												</motion.button>
+											);
+										})}
+									</div>
+									{/* 极简墨曜书架托板与底部阴影 */}
+									<div
+										aria-hidden="true"
+										className="h-2.5 w-full max-w-[980px] rounded-full border border-white/15 bg-gradient-to-b from-zinc-700/75 to-zinc-950/90 shadow-[0_18px_36px_rgba(0,0,0,0.55)]"
+									/>
+								</motion.div>
+							) : null}
 						</AnimatePresence>
 					</div>
 

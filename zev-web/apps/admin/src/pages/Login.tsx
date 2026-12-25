@@ -1,4 +1,5 @@
 import { AnimateIcon } from "@animate-ui/react/icons";
+import { Highlight, HighlightItem } from "@animate-ui/react/primitives/effects/highlight";
 import { useShouldReduceMotion, useTempoTransition } from "@animate-ui/react/utils/motion";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useRouter } from "@tanstack/react-router";
@@ -14,10 +15,10 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@zev/ui/com
 import { Input } from "@zev/ui/components/input";
 import { ShinyButton } from "@zev/ui/components/shiny-button";
 import { cn } from "@zev/ui/lib/utils";
-import { Dices, Palette } from "lucide-react";
+import { Dices, Eye, EyeOff, Palette } from "lucide-react";
 import { AnimatePresence, motion, type Transition, useMotionValue, useTransform } from "motion/react";
 import { useTheme } from "next-themes";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -27,13 +28,18 @@ import { getUserInfoApi, useCaptchaQuery, useLoginMutation, useRegisterMutation 
 import { getDashboardStats } from "@/api/system/dashboard";
 import { LoginThemeBackground } from "@/components/LoginThemeBackground";
 import type { ShaderKoiBackgroundHandle } from "@/components/ShaderKoiBackground";
-import { getPaletteCardMeta, ThemeColorDeckDialog } from "@/components/theme-deck";
+import { getPaletteCardMeta } from "@/components/theme-deck";
+
+const LazyThemeColorDeckDialog = lazy(() =>
+	import("@/components/theme-deck/ThemeColorDeckDialog").then((m) => ({ default: m.ThemeColorDeckDialog })),
+);
+
 import { ZevLogo } from "@/components/ZevLogo";
 import { useI18n } from "@/i18n";
 import { preloadDashboardLayout, preloadRouteComponent } from "@/router/components";
 import { syncRouterRoutes } from "@/router/session";
 import { useUserStore } from "@/store";
-import { type LoginTransitionPreset, useThemeSettingsStore } from "@/store/theme-settings";
+import { type LoginTransitionPreset, THEME_ART_STYLE_MAP, useThemeSettingsStore } from "@/store/theme-settings";
 import { findFirstPageMenu, findFirstPagePath } from "@/utils/menu-utils";
 
 type LoginFormValues = {
@@ -105,6 +111,8 @@ export default function Login() {
 	const [authStage, setAuthStage] = useState<AuthStage>("idle");
 	const [is3DReady, setIs3DReady] = useState(false);
 	const [deckOpen, setDeckOpen] = useState(false);
+	const [showPassword, setShowPassword] = useState(false);
+	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 	const authStageRef = useRef<AuthStage>("idle");
 	const koiBgRef = useRef<ShaderKoiBackgroundHandle | null>(null);
 	const isMountedRef = useRef(true);
@@ -203,13 +211,14 @@ export default function Login() {
 		},
 	});
 
-	const handleToggleMode = () => {
-		if (isLocked) return;
-		const nextMode: AuthMode = isRegister ? "login" : "register";
+	const switchAuthMode = (nextMode: AuthMode) => {
+		if (isLocked || nextMode === authMode) return;
 		setAuthMode(nextMode);
 		if (nextMode === "register") {
 			setRegisterAvatar(pickRandomPreset().uri);
 		}
+		setShowPassword(false);
+		setShowConfirmPassword(false);
 		form.clearErrors();
 		form.setValue("password", "");
 		form.setValue("confirmPassword", "");
@@ -392,9 +401,23 @@ export default function Login() {
 					? t("login.registerSubmit")
 					: t("login.submit");
 
-	const isEditorial = loginStyle === "editorial-sharp";
+	const artStyle = THEME_ART_STYLE_MAP[colorTheme] ?? "ink-editorial";
+	const isEditorial = loginStyle === "editorial-sharp" || artStyle === "cyber-terminal";
 	const isSplitRibbon = loginStyle === "split-ribbon";
-	const isBrutal = loginStyle === "brutal-poster";
+	const isBrutal = loginStyle === "brutal-poster" || artStyle === "pop-comic";
+	const isLuminous = artStyle === "luminous-glass" && !isBrutal && !isEditorial;
+	const isStorybook = artStyle === "cel-storybook" && !isBrutal && !isEditorial;
+	const isCyber = artStyle === "cyber-terminal";
+
+	const handleCardPointerMove = useCallback(
+		(event: React.PointerEvent<HTMLDivElement>) => {
+			if (reduce || event.pointerType === "touch") return;
+			const rect = event.currentTarget.getBoundingClientRect();
+			event.currentTarget.style.setProperty("--mx", `${(event.clientX - rect.left).toFixed(1)}px`);
+			event.currentTarget.style.setProperty("--my", `${(event.clientY - rect.top).toFixed(1)}px`);
+		},
+		[reduce],
+	);
 
 	return (
 		<div className="flex min-h-screen items-center justify-center md:justify-end md:px-[10vw] relative overflow-hidden bg-[#111317]">
@@ -443,22 +466,66 @@ export default function Login() {
 							data-login-card
 							data-login-style={loginStyle}
 							aria-busy={isLocked}
+							onPointerMove={handleCardPointerMove}
 							className={cn(
-								"w-full px-6 pt-8 pb-7 md:px-8 md:pt-10 md:pb-8 relative overflow-hidden backdrop-blur-xl",
+								"zev-glass-card w-full px-6 pt-8 pb-7 md:px-8 md:pt-10 md:pb-8 relative overflow-hidden backdrop-blur-xl",
 								isBrutal
 									? "rounded-[6px] border-2 border-foreground bg-card shadow-[6px_6px_0_0_var(--color-primary)]"
 									: isEditorial
 										? "rounded-none border border-[var(--color-line-strong)] bg-[var(--color-surface-glass-strong)] shadow-none pt-10"
-										: "rounded-[var(--ui-radius-popover)] border-[length:var(--ui-border-width)] border-[var(--color-line-strong)]/85 bg-[var(--color-surface-glass-strong)] shadow-[var(--shadow-panel)]",
+										: isLuminous
+											? "rounded-[var(--ui-radius-popover)] border border-white/20 ring-1 ring-white/15 bg-[var(--color-surface-glass-strong)] shadow-[0_24px_64px_-18px_rgba(0,0,0,0.58)]"
+											: isStorybook
+												? "rounded-[var(--ui-radius-popover)] border border-white/35 bg-[var(--color-surface-glass-strong)] shadow-[0_20px_52px_-18px_rgba(0,0,0,0.38)]"
+												: "rounded-[var(--ui-radius-popover)] border-[length:var(--ui-border-width)] border-[var(--color-line-strong)]/85 bg-[var(--color-surface-glass-strong)] shadow-[var(--shadow-panel)]",
 							)}
 						>
-							{/* 印刷锐角风格：顶部主题主色标尺 + 等宽色卡编号 */}
+							{/* 流光折射玻璃：顶缘渐变高光线 */}
+							{isLuminous ? (
+								<div
+									aria-hidden="true"
+									className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent"
+								/>
+							) : null}
+
+							{/* 绘本赛璐璐：顶部双色暖光饰带 */}
+							{isStorybook && !isSplitRibbon ? (
+								<div
+									aria-hidden="true"
+									className="pointer-events-none absolute inset-x-0 top-0 h-[5px]"
+									style={{
+										background: `linear-gradient(90deg, ${activePalette.swatches[1]}, ${activePalette.swatches[2]}, ${activePalette.swatches[3]})`,
+									}}
+								/>
+							) : null}
+
+							{/* 印刷锐角 / 赛博终端：顶部主题主色标尺 + 等宽色卡编号 + 四角精密校准角标 */}
 							{isEditorial ? (
 								<>
 									<div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-primary" />
 									<div className="absolute top-3.5 right-6 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground">
 										{activePalette.code} / {activePalette.nameEn}
 									</div>
+									{isCyber ? (
+										<>
+											<span
+												aria-hidden="true"
+												className="pointer-events-none absolute top-2 left-2 h-2.5 w-2.5 border-t-2 border-l-2 border-primary"
+											/>
+											<span
+												aria-hidden="true"
+												className="pointer-events-none absolute top-2 right-2 h-2.5 w-2.5 border-t-2 border-r-2 border-primary"
+											/>
+											<span
+												aria-hidden="true"
+												className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b-2 border-l-2 border-primary"
+											/>
+											<span
+												aria-hidden="true"
+												className="pointer-events-none absolute bottom-2 right-2 h-2.5 w-2.5 border-b-2 border-r-2 border-primary"
+											/>
+										</>
+									) : null}
 								</>
 							) : null}
 
@@ -483,7 +550,7 @@ export default function Login() {
 
 							<CardHeader
 								className={cn(
-									"p-0 mb-4 flex flex-col relative z-10",
+									"p-0 mb-5 flex flex-col relative z-10",
 									isEditorial ? "items-start mt-2" : "items-center",
 									isBrutal && "mt-3",
 								)}
@@ -493,12 +560,47 @@ export default function Login() {
 								</div>
 								<h2
 									className={cn(
-										"mt-5 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground",
+										"mt-4 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-foreground",
 										isEditorial ? "text-left" : "text-center",
 									)}
 								>
 									{isRegister ? t("login.registerWelcome") : t("login.welcome")}
 								</h2>
+
+								{/* 精致两段式登录 / 注册胶囊切换（带 Animate UI 滑块） */}
+								<div className="mt-4 grid w-full grid-cols-2 rounded-[var(--ui-radius-control)] border border-border/80 bg-[var(--color-surface-inset)]/75 p-1">
+									<Highlight
+										controlledItems
+										className="pointer-events-none inset-0 rounded-[var(--ui-radius-item)] bg-card shadow-xs"
+									>
+										<HighlightItem value="login">
+											<button
+												type="button"
+												disabled={isLocked}
+												onClick={() => switchAuthMode("login")}
+												className={cn(
+													"relative z-[1] w-full cursor-pointer rounded-[var(--ui-radius-item)] py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+													!isRegister ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
+												)}
+											>
+												{t("login.tabLogin")}
+											</button>
+										</HighlightItem>
+										<HighlightItem value="register">
+											<button
+												type="button"
+												disabled={isLocked}
+												onClick={() => switchAuthMode("register")}
+												className={cn(
+													"relative z-[1] w-full cursor-pointer rounded-[var(--ui-radius-item)] py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+													isRegister ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
+												)}
+											>
+												{t("login.tabRegister")}
+											</button>
+										</HighlightItem>
+									</Highlight>
+								</div>
 							</CardHeader>
 							<CardContent className="p-0 relative z-10">
 								<Form {...form}>
@@ -587,11 +689,20 @@ export default function Login() {
 																</div>
 																<Input
 																	{...field}
-																	type="password"
+																	type={showPassword ? "text" : "password"}
 																	disabled={isLocked}
 																	placeholder={t("login.passwordPlaceholder")}
-																	className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
+																	className="pl-11 pr-10 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
 																/>
+																<button
+																	type="button"
+																	disabled={isLocked}
+																	onClick={() => setShowPassword((prev) => !prev)}
+																	aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
+																	className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+																>
+																	{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+																</button>
 															</div>
 														</AnimateIcon>
 													</FormControl>
@@ -613,11 +724,20 @@ export default function Login() {
 																	</div>
 																	<Input
 																		{...field}
-																		type="password"
+																		type={showConfirmPassword ? "text" : "password"}
 																		disabled={isLocked}
 																		placeholder={t("login.confirmPasswordPlaceholder")}
-																		className="pl-11 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
+																		className="pl-11 pr-10 h-11 bg-muted/70 border-border hover:border-[var(--color-line-strong)] focus-visible:bg-popover focus-visible:border-primary focus-visible:ring-0 focus-visible:shadow-[var(--shadow-focus)] text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] rounded-[var(--ui-radius-control)] text-[14px]"
 																	/>
+																	<button
+																		type="button"
+																		disabled={isLocked}
+																		onClick={() => setShowConfirmPassword((prev) => !prev)}
+																		aria-label={showConfirmPassword ? t("login.hidePassword") : t("login.showPassword")}
+																		className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+																	>
+																		{showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+																	</button>
 																</div>
 															</AnimateIcon>
 														</FormControl>
@@ -732,7 +852,7 @@ export default function Login() {
 											<button
 												type="button"
 												disabled={isLocked}
-												onClick={handleToggleMode}
+												onClick={() => switchAuthMode(isRegister ? "login" : "register")}
 												className="cursor-pointer text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
 											>
 												{isRegister ? t("login.switchToLogin") : t("login.switchToRegister")}
@@ -762,7 +882,11 @@ export default function Login() {
 				) : null}
 			</AnimatePresence>
 
-			<ThemeColorDeckDialog open={deckOpen} onOpenChange={setDeckOpen} />
+			{deckOpen ? (
+				<Suspense fallback={null}>
+					<LazyThemeColorDeckDialog open={deckOpen} onOpenChange={setDeckOpen} />
+				</Suspense>
+			) : null}
 		</div>
 	);
 }

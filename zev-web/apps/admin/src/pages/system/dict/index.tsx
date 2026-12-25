@@ -173,9 +173,7 @@ export default function DictManagement() {
 							<span className={cn("truncate", isSelected ? "font-semibold text-foreground" : "font-medium")}>
 								{row.original.name}
 							</span>
-							<span className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground shrink-0">
-								{count}
-							</span>
+							<span className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground shrink-0">{count}</span>
 						</div>
 					);
 				},
@@ -241,16 +239,16 @@ export default function DictManagement() {
 				accessorKey: "value",
 				header: t("dict.value"),
 				cell: ({ row }) => (
-					<code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
-						{row.original.value}
-					</code>
+					<code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">{row.original.value}</code>
 				),
 			},
 			{
 				accessorKey: "sort",
 				header: t("common.sort"),
 				size: 80,
-				cell: ({ row }) => <span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>,
+				cell: ({ row }) => (
+					<span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>
+				),
 			},
 			{
 				accessorKey: "status",

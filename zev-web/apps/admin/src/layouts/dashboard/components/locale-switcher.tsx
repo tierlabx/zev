@@ -146,7 +146,9 @@ export function LocaleSwitcherPopover() {
 									</motion.p>
 								</AnimatePresence>
 							</div>
-							<p className={cn("text-[11px] transition-colors duration-500", isDark ? "text-white/70" : "text-black/60")}>
+							<p
+								className={cn("text-[11px] transition-colors duration-500", isDark ? "text-white/70" : "text-black/60")}
+							>
 								{isEn ? scene.subtitleEn : scene.subtitleZh}
 							</p>
 						</div>

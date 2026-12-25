@@ -106,7 +106,7 @@ export function registerSystemHandlers(router: MockRouter) {
 		const p = (body ?? {}) as { role_ids?: number[]; role_id?: number };
 		const user = mockDb.users.find((u) => u.ID === id);
 		if (user) {
-			const rids = p.role_ids?.length ? p.role_ids : p.role_id ? [p.role_id] : user.role_ids ?? [3];
+			const rids = p.role_ids?.length ? p.role_ids : p.role_id ? [p.role_id] : (user.role_ids ?? [3]);
 			user.role_ids = rids;
 			user.role_id = rids[0];
 		}

@@ -273,7 +273,9 @@ export default function DeptManagement() {
 				accessorKey: "sort",
 				header: t("common.sort"),
 				size: 72,
-				cell: ({ row }) => <span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>,
+				cell: ({ row }) => (
+					<span className="font-mono text-xs tabular-nums text-muted-foreground">{row.original.sort}</span>
+				),
 			},
 			{
 				accessorKey: "status",

@@ -22,7 +22,7 @@ import {
 } from "@zev/ui/components/message-scroller";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@zev/ui/components/sheet";
 import { Bot, ChevronDown, PanelLeft, Plus, ShieldAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	type AgentApproval,
@@ -43,6 +43,10 @@ import { getAvatarInitials } from "@/utils/avatar";
 import { ChatMessageRow } from "./components/ChatMessageRow";
 import { ChatPromptComposer } from "./components/ChatPromptComposer";
 import { ChatSessionSidebar } from "./components/ChatSessionSidebar";
+
+// 懒加载 ThreeUI 分层噪声能量球，避免将 WebGL 着色器逻辑打入首屏包
+const ThinkingCoreOrb = lazy(() => import("@/components/ui-moments/ThinkingCoreOrb"));
+
 import type { ChatSession, ChatTurn } from "./types";
 
 export default function AiChatPage() {
@@ -483,6 +487,11 @@ export default function AiChatPage() {
 					</div>
 
 					<div className="flex items-center gap-1.5">
+						{isStreaming ? (
+							<Suspense fallback={null}>
+								<ThinkingCoreOrb mode="thinking" size={24} />
+							</Suspense>
+						) : null}
 						<Button
 							type="button"
 							variant={(pendingApprovals?.total ?? 0) > 0 ? "outline" : "ghost"}
@@ -523,13 +532,21 @@ export default function AiChatPage() {
 										<Empty className="border-none p-4 max-w-lg">
 											<EmptyHeader>
 												<EmptyMedia>
-													<BotAvatar
-														size={56}
-														track="page"
-														expression="happy"
-														alt={currentAgent?.name || "Zev Assistant"}
-														className="ring-1 ring-border shadow-xs"
-													/>
+													<div className="relative flex size-[92px] items-center justify-center">
+														<Suspense fallback={<div className="size-[92px] rounded-full bg-muted/40" />}>
+															<ThinkingCoreOrb mode="idle" size={92} className="opacity-90" />
+														</Suspense>
+														{/* BotAvatar 内部带有内联 position: relative，需用独立绝对定位层确保居中叠映 */}
+														<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+															<BotAvatar
+																size={44}
+																track="page"
+																expression="happy"
+																alt={currentAgent?.name || "Zev Assistant"}
+																className="ring-2 ring-background/85 shadow-sm"
+															/>
+														</div>
+													</div>
 												</EmptyMedia>
 												<EmptyTitle>{t("aiChat.emptyTitle")}</EmptyTitle>
 												<EmptyDescription>

@@ -40,8 +40,9 @@ registerRouterBridge({
 	updateMenus: (nextMenus) => {
 		router.update({ routeTree: buildRouteTree(nextMenus) });
 	},
-	navigateToLogin: () => router.navigate({ to: "/login", replace: true }),
+	navigateToLogin: () => router.navigate({ to: "/login", replace: true, viewTransition: false }),
 	invalidate: () => router.invalidate(),
+	getCurrentPathname: () => router.state.location.pathname,
 });
 
 declare module "@tanstack/react-router" {

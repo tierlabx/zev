@@ -3,10 +3,12 @@
 	"private": true,
 	"scripts": {
 		"dev": "pnpm -F admin dev",
+		"dev:screen": "pnpm -F screen dev",
 		"build": "pnpm -F admin build",
+		"build:screen": "pnpm -F screen build",
 		"lint": "biome check --write . && pnpm run typecheck",
 		"format": "biome format --write .",
-		"typecheck": "pnpm -F admin exec tsc -b",
+		"typecheck": "pnpm -F admin exec tsc -b && pnpm -F screen exec tsc -b",
 		"storybook": "pnpm -F admin storybook",
 		"build-storybook": "pnpm -F admin build-storybook",
 		"shadcn:add": "pnpm dlx shadcn@latest add -c apps/admin",

@@ -41,7 +41,33 @@ services:
       - ./zev-web:/app
       - /app/node_modules
       - /app/apps/admin/node_modules
+      - /app/apps/screen/node_modules
       - /app/packages/ui/node_modules
+      - /app/packages/bot-avatar/node_modules
+    depends_on:
+      backend:
+        condition: service_started
+    stdin_open: true
+    restart: "no"
+
+  # 工业实时监控大屏（开发热重载，默认端口 5174）
+  screen:
+    image: zev-screen:dev
+    build:
+      target: screen-dev
+    ports:
+      - "${SCREEN_PORT:-5174}:5174"
+    environment:
+      API_URL: http://backend:8080
+      CHOKIDAR_USEPOLLING: "true"
+      CI: "true"
+    volumes:
+      - ./zev-web:/app
+      - /app/node_modules
+      - /app/apps/admin/node_modules
+      - /app/apps/screen/node_modules
+      - /app/packages/ui/node_modules
+      - /app/packages/bot-avatar/node_modules
     depends_on:
       backend:
         condition: service_started

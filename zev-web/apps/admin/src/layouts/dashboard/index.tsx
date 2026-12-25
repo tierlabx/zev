@@ -7,7 +7,12 @@ import { UploadFloatingTray } from "@/components/storage";
 import { ThemeArtDecorations, ThemeSceneBackdrop } from "@/components/theme-deck";
 import { useI18n } from "@/i18n";
 import { scheduleIdleRoutePreload } from "@/router/components";
-import { clearSessionAndRedirectToLogin, invalidateRouter, syncRouterRoutes } from "@/router/session";
+import {
+	clearSessionAndRedirectToLogin,
+	invalidateRouter,
+	isRedirectingToLogin,
+	syncRouterRoutes,
+} from "@/router/session";
 import { useUserStore } from "@/store";
 import { useLayoutStore } from "@/store/layout";
 import { useThemeSettingsStore } from "@/store/theme-settings";
@@ -106,7 +111,10 @@ export default function DashboardLayout() {
 	}, [token, setUserInfo]);
 
 	if (!token) {
-		return isNavigatingToLogin ? null : <Navigate to="/login" replace />;
+		if (isNavigatingToLogin || isRedirectingToLogin()) {
+			return <div className="min-h-screen w-full bg-background" />;
+		}
+		return <Navigate to="/login" replace viewTransition={false} />;
 	}
 
 	// 仅在本地无任何用户信息缓存且正在拉取时显示加载态

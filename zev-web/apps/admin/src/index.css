@@ -1562,7 +1562,9 @@
 .zev-scene-media {
 	opacity: 0.72;
 	filter: none;
-	transition: opacity 0.4s ease, filter 0.4s ease;
+	transition:
+		opacity 0.4s ease,
+		filter 0.4s ease;
 }
 .dark .zev-scene-media {
 	opacity: 0.78;
@@ -1604,7 +1606,8 @@
 	box-shadow: none;
 }
 :root[data-art-style="ink-editorial"] [data-slot="card"] {
-	border-top: 2px solid color-mix(in srgb, var(--color-primary) 65%, transparent);
+	border-top: 2px solid
+		color-mix(in srgb, var(--color-primary) 65%, transparent);
 }
 
 /* 2. 吉卜力 / 日系赛璐璐插画风（blossom-giant / summer-alley） */
@@ -1628,17 +1631,17 @@
 }
 :root[data-art-style="cel-storybook"] [data-slot="card"] {
 	border-radius: 18px;
-	box-shadow: 0 4px 0 0 color-mix(in srgb, var(--color-primary) 26%, transparent), 0 12px 24px -10px rgba(0, 0, 0, 0.14);
+	box-shadow:
+		0 4px 0 0 color-mix(in srgb, var(--color-primary) 26%, transparent),
+		0 12px 24px -10px rgba(0, 0, 0, 0.14);
 }
 :root[data-art-style="cel-storybook"] [data-slot="button"] {
 	border-radius: 9999px;
 	border-width: 1.5px;
 	box-shadow: 0 2.5px 0 0 color-mix(in srgb, var(--color-ink) 22%, transparent);
-	transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-:root[data-art-style="cel-storybook"] [data-slot="button"]:active {
-	transform: translateY(1.5px);
-	box-shadow: 0 1px 0 0 color-mix(in srgb, var(--color-ink) 22%, transparent);
+	transition:
+		transform 0.12s ease,
+		box-shadow 0.12s ease;
 }
 :root[data-art-style="cel-storybook"] [data-slot="badge"] {
 	border-radius: 9999px;
@@ -1692,37 +1695,35 @@
 	font-weight: 900;
 	letter-spacing: -0.03em;
 }
-:root[data-art-style="pop-comic"] [data-slot="card"],
-:root[data-art-style="pop-comic"] .zev-header-chrome,
-:root[data-art-style="pop-comic"] aside {
+:root:root[data-art-style="pop-comic"] [data-slot="card"],
+:root:root[data-art-style="pop-comic"] .zev-header-chrome,
+:root:root[data-art-style="pop-comic"] aside {
 	background-color: color-mix(in srgb, var(--color-surface) 92%, transparent);
-	border: 2.5px solid var(--color-ink) !important;
+	border: 2.5px solid var(--color-ink);
 	box-shadow: 5px 5px 0 0 var(--color-ink);
 	border-radius: 6px;
 }
-.dark[data-art-style="pop-comic"] [data-slot="card"],
-.dark[data-art-style="pop-comic"] .zev-header-chrome,
-.dark[data-art-style="pop-comic"] aside {
-	border: 2.5px solid var(--color-primary) !important;
+.dark.dark[data-art-style="pop-comic"] [data-slot="card"],
+.dark.dark[data-art-style="pop-comic"] .zev-header-chrome,
+.dark.dark[data-art-style="pop-comic"] aside {
+	border: 2.5px solid var(--color-primary);
 	box-shadow: 5px 5px 0 0 var(--color-primary);
 }
-:root[data-art-style="pop-comic"] [data-slot="button"],
-:root[data-art-style="pop-comic"] [data-slot="badge"],
-:root[data-art-style="pop-comic"] input {
-	border: 2px solid var(--color-ink) !important;
-	border-radius: 4px !important;
+:root:root[data-art-style="pop-comic"] [data-slot="button"],
+:root:root[data-art-style="pop-comic"] [data-slot="badge"],
+:root:root[data-art-style="pop-comic"] input {
+	border: 2px solid var(--color-ink);
+	border-radius: 4px;
 	font-weight: 700;
 	box-shadow: 3px 3px 0 0 var(--color-ink);
-	transition: transform 0.1s ease, box-shadow 0.1s ease;
+	transition:
+		transform 0.1s ease,
+		box-shadow 0.1s ease;
 }
-:root[data-art-style="pop-comic"] [data-slot="button"]:active {
-	transform: translate(2px, 2px);
-	box-shadow: 1px 1px 0 0 var(--color-ink);
-}
-.dark[data-art-style="pop-comic"] [data-slot="button"],
-.dark[data-art-style="pop-comic"] [data-slot="badge"],
-.dark[data-art-style="pop-comic"] input {
-	border-color: var(--color-primary) !important;
+.dark.dark[data-art-style="pop-comic"] [data-slot="button"],
+.dark.dark[data-art-style="pop-comic"] [data-slot="badge"],
+.dark.dark[data-art-style="pop-comic"] input {
+	border-color: var(--color-primary);
 	box-shadow: 3px 3px 0 0 var(--color-primary);
 }
 
@@ -1733,37 +1734,111 @@
 }
 :root[data-art-style="cyber-terminal"] .zev-art-pattern {
 	background-image:
-		linear-gradient(to right, color-mix(in srgb, var(--color-primary) 16%, transparent) 1px, transparent 1px),
-		linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 16%, transparent) 1px, transparent 1px);
+		linear-gradient(
+			to right,
+			color-mix(in srgb, var(--color-primary) 16%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in srgb, var(--color-primary) 16%, transparent) 1px,
+			transparent 1px
+		);
 	background-size: 26px 26px;
 	opacity: 0.65;
 }
-:root[data-art-style="cyber-terminal"] h1,
-:root[data-art-style="cyber-terminal"] h2,
-:root[data-art-style="cyber-terminal"] h3,
-:root[data-art-style="cyber-terminal"] [data-slot="card-title"],
-:root[data-art-style="cyber-terminal"] [data-slot="button"],
-:root[data-art-style="cyber-terminal"] [data-slot="badge"],
-:root[data-art-style="cyber-terminal"] th {
+:root:root[data-art-style="cyber-terminal"] h1,
+:root:root[data-art-style="cyber-terminal"] h2,
+:root:root[data-art-style="cyber-terminal"] h3,
+:root:root[data-art-style="cyber-terminal"] [data-slot="card-title"],
+:root:root[data-art-style="cyber-terminal"] [data-slot="button"],
+:root:root[data-art-style="cyber-terminal"] [data-slot="badge"],
+:root:root[data-art-style="cyber-terminal"] th {
 	font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 }
-:root[data-art-style="cyber-terminal"] [data-slot="card"],
-:root[data-art-style="cyber-terminal"] .zev-header-chrome,
-:root[data-art-style="cyber-terminal"] aside,
-:root[data-art-style="cyber-terminal"] [data-slot="button"],
-:root[data-art-style="cyber-terminal"] [data-slot="badge"],
-:root[data-art-style="cyber-terminal"] input {
-	border-radius: 2px !important;
+:root:root[data-art-style="cyber-terminal"] [data-slot="card"],
+:root:root[data-art-style="cyber-terminal"] .zev-header-chrome,
+:root:root[data-art-style="cyber-terminal"] aside,
+:root:root[data-art-style="cyber-terminal"] [data-slot="button"],
+:root:root[data-art-style="cyber-terminal"] [data-slot="badge"],
+:root:root[data-art-style="cyber-terminal"] input {
+	border-radius: 2px;
 }
-:root[data-art-style="cyber-terminal"] [data-slot="card"],
-:root[data-art-style="cyber-terminal"] .zev-header-chrome,
-:root[data-art-style="cyber-terminal"] aside {
+:root:root[data-art-style="cyber-terminal"] [data-slot="card"],
+:root:root[data-art-style="cyber-terminal"] .zev-header-chrome,
+:root:root[data-art-style="cyber-terminal"] aside {
 	background-color: color-mix(in srgb, var(--color-surface) 78%, transparent);
 	backdrop-filter: blur(10px);
-	border: 1px solid color-mix(in srgb, var(--color-primary) 55%, var(--color-line));
+	border: 1px solid
+		color-mix(in srgb, var(--color-primary) 55%, var(--color-line));
 	box-shadow:
 		inset 0 2px 0 0 var(--color-primary),
 		0 0 22px -10px var(--border-glow-color);
+}
+
+/* 将按压伪类统一后置，保证特异性升序排列（消除 noDescendingSpecificity） */
+:root[data-art-style="cel-storybook"] [data-slot="button"]:active {
+	transform: translateY(1.5px);
+	box-shadow: 0 1px 0 0 color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+:root:root[data-art-style="pop-comic"] [data-slot="button"]:active {
+	transform: translate(2px, 2px);
+	box-shadow: 1px 1px 0 0 var(--color-ink);
+}
+
+/* ============================================================
+   UI Moments · 潮汐液面与未知等待旋转（纯 GPU transform）
+   ============================================================ */
+@keyframes zevTidalWave {
+	from {
+		transform: translateX(0);
+	}
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+@keyframes zevTidalSheen {
+	from {
+		transform: translateX(-120%);
+	}
+	to {
+		transform: translateX(420%);
+	}
+}
+
+@keyframes zevOrbitSpin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.zev-tidal-wave-slow {
+	animation: zevTidalWave 4.6s linear infinite;
+}
+
+.zev-tidal-wave-fast {
+	animation: zevTidalWave 3s linear infinite;
+}
+
+.zev-tidal-sheen {
+	animation: zevTidalSheen 1.8s ease-in-out infinite;
+}
+
+.zev-orbit-spin {
+	animation: zevOrbitSpin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.zev-tidal-wave-slow,
+	.zev-tidal-wave-fast,
+	.zev-tidal-sheen,
+	.zev-orbit-spin {
+		animation: none;
+	}
 }

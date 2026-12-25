@@ -93,12 +93,7 @@ function MonsterPopStage({ reduce }: { reduce: boolean }) {
 				fill="none"
 				aria-hidden="true"
 			>
-				<path
-					d="M0 4 Q 160 44 320 14 Q 480 46 640 8"
-					stroke="#141418"
-					strokeWidth="2.4"
-					strokeLinecap="round"
-				/>
+				<path d="M0 4 Q 160 44 320 14 Q 480 46 640 8" stroke="#141418" strokeWidth="2.4" strokeLinecap="round" />
 				{bulbColors.map((color, i) => {
 					const cx = 42 + i * 78;
 					const cy = i % 2 === 0 ? 24 : 30;
@@ -153,7 +148,7 @@ function MonsterPopStage({ reduce }: { reduce: boolean }) {
 			{!reduce
 				? ambientDrops.map((drop, idx) => (
 						<motion.div
-							key={`ambient-monster-${idx}`}
+							key={`ambient-monster-${drop.x}-${drop.delay}`}
 							initial={{ y: -64, rotate: -25, opacity: 0 }}
 							animate={{
 								y: ["-10vh", "108vh"],
@@ -202,9 +197,14 @@ function MonsterPopStage({ reduce }: { reduce: boolean }) {
 }
 
 /** 樱花与花岛主题：飘落花瓣 + 右上角迷你风车/樱枝 */
-function PetalStage({ themeId, reduce }: { themeId: "blossom-giant" | "sakura-halftone" | "summer-alley"; reduce: boolean }) {
-	const petalColor =
-		themeId === "summer-alley" ? "#E84232" : themeId === "blossom-giant" ? "#F2B5D4" : "#E06395";
+function PetalStage({
+	themeId,
+	reduce,
+}: {
+	themeId: "blossom-giant" | "sakura-halftone" | "summer-alley";
+	reduce: boolean;
+}) {
+	const petalColor = themeId === "summer-alley" ? "#E84232" : themeId === "blossom-giant" ? "#F2B5D4" : "#E06395";
 	const petals = [
 		{ left: "88%", delay: 0, dur: 9.2, size: 12 },
 		{ left: "94%", delay: 2.1, dur: 10.6, size: 10 },
@@ -262,9 +262,9 @@ function PetalStage({ themeId, reduce }: { themeId: "blossom-giant" | "sakura-ha
 			) : null}
 
 			{!reduce
-				? petals.map((p, i) => (
+				? petals.map((p) => (
 						<motion.svg
-							key={`petal-${i}`}
+							key={`petal-${p.left}-${p.delay}`}
 							width={p.size}
 							height={p.size}
 							viewBox="0 0 16 16"
@@ -294,7 +294,15 @@ function PetalStage({ themeId, reduce }: { themeId: "blossom-giant" | "sakura-ha
 }
 
 /** 萤火森语 / 幽谷蕨影 / 晶穹花谷 / 云海苍鲸 / 深渊碧浪 / 午夜海潮：呼吸荧光粒子与边角星尘 */
-function LuminousParticlesStage({ color, mode, reduce }: { color: string; mode: "fireflies" | "stardust" | "embers"; reduce: boolean }) {
+function LuminousParticlesStage({
+	color,
+	mode,
+	reduce,
+}: {
+	color: string;
+	mode: "fireflies" | "stardust" | "embers";
+	reduce: boolean;
+}) {
 	if (reduce) return null;
 	const items = [
 		{ left: "86%", top: "18%", delay: 0, dur: 5.2, size: 7 },
@@ -321,7 +329,7 @@ function LuminousParticlesStage({ color, mode, reduce }: { color: string; mode: 
 
 			{items.map((item, idx) => (
 				<motion.span
-					key={`lum-${idx}`}
+					key={`lum-${item.left}-${item.top}`}
 					animate={
 						mode === "embers"
 							? {
@@ -380,7 +388,12 @@ function AcidFloraStage({ reduce }: { reduce: boolean }) {
 				strokeWidth="2.8"
 			/>
 			<path d="M32 10V56" stroke="#141418" strokeWidth="2.5" strokeLinecap="round" />
-			<path d="M32 24L45 18M32 34L47 32M32 24L19 18M32 34L17 32" stroke="#141418" strokeWidth="2.4" strokeLinecap="round" />
+			<path
+				d="M32 24L45 18M32 34L47 32M32 24L19 18M32 34L17 32"
+				stroke="#141418"
+				strokeWidth="2.4"
+				strokeLinecap="round"
+			/>
 		</motion.svg>
 	);
 }

@@ -53,7 +53,7 @@ export const CITY_PALETTES: Record<Locale, CityPalette> = {
 };
 
 function clamp01(v: number): number {
-	return v < 0 ? 0 : v > 1 ? 1 : v;
+	return Math.min(1, Math.max(0, v));
 }
 
 function lerp(a: number, b: number, t: number): number {
@@ -346,9 +346,21 @@ export function LocaleCityStage({
 				bgGrad.addColorStop(0, nightTop);
 				bgGrad.addColorStop(1, nightBot);
 			} else {
-				const dTop = [lerp(zhDayRgb[0], enDayRgb[0], enRatio), lerp(zhDayRgb[1], enDayRgb[1], enRatio), lerp(zhDayRgb[2], enDayRgb[2], enRatio)] as const;
-				const nTop = [lerp(zhNightTopRgb[0], enNightTopRgb[0], enRatio), lerp(zhNightTopRgb[1], enNightTopRgb[1], enRatio), lerp(zhNightTopRgb[2], enNightTopRgb[2], enRatio)] as const;
-				const nBot = [lerp(zhNightBotRgb[0], enNightBotRgb[0], enRatio), lerp(zhNightBotRgb[1], enNightBotRgb[1], enRatio), lerp(zhNightBotRgb[2], enNightBotRgb[2], enRatio)] as const;
+				const dTop = [
+					lerp(zhDayRgb[0], enDayRgb[0], enRatio),
+					lerp(zhDayRgb[1], enDayRgb[1], enRatio),
+					lerp(zhDayRgb[2], enDayRgb[2], enRatio),
+				] as const;
+				const nTop = [
+					lerp(zhNightTopRgb[0], enNightTopRgb[0], enRatio),
+					lerp(zhNightTopRgb[1], enNightTopRgb[1], enRatio),
+					lerp(zhNightTopRgb[2], enNightTopRgb[2], enRatio),
+				] as const;
+				const nBot = [
+					lerp(zhNightBotRgb[0], enNightBotRgb[0], enRatio),
+					lerp(zhNightBotRgb[1], enNightBotRgb[1], enRatio),
+					lerp(zhNightBotRgb[2], enNightBotRgb[2], enRatio),
+				] as const;
 				bgGrad.addColorStop(0, mixRgb(dTop, nTop, night));
 				bgGrad.addColorStop(1, mixRgb([255, 255, 255], nBot, night));
 			}
@@ -437,7 +449,14 @@ export function LocaleCityStage({
 			}
 		};
 
-		const paintLondonEye = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, night: number, weight: number) => {
+		const paintLondonEye = (
+			ctx: CanvasRenderingContext2D,
+			w: number,
+			h: number,
+			t: number,
+			night: number,
+			weight: number,
+		) => {
 			if (weight <= 0.01) return;
 			const cx = w * 0.68;
 			const cy = h * 0.47;
@@ -655,7 +674,14 @@ export function LocaleCityStage({
 				: clamp01(boatTau / 0.22) * clamp01((boatX - boatStart) / 22) * clamp01((boatEnd - boatX) / 36);
 			const boatBobY = reduce ? 0 : Math.sin(t * 1.45) * 1.55;
 			const boatRot = reduce ? 0 : Math.sin(t * 1.1 + 0.6) * 1.2;
-			applySpriteTransform(zhBoatWrapRef.current, zhAlpha * boatFade, boatX + zhTx * 0.7, boatBobY + zhTy * 0.5, 1, boatRot);
+			applySpriteTransform(
+				zhBoatWrapRef.current,
+				zhAlpha * boatFade,
+				boatX + zhTx * 0.7,
+				boatBobY + zhTy * 0.5,
+				1,
+				boatRot,
+			);
 
 			// 伦敦双层巴士：切换后从右侧桥头短促加速冲出 -> 丝滑减速 -> 平稳向左慢速巡航（出界后从右柔和回环）
 			const busTau = s.enBusElapsed;
