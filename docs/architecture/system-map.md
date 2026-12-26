@@ -58,7 +58,7 @@ flowchart LR
 
 ## 3. 机械化架构守卫字典 (`scripts/harness/cli.mjs check`)
 
-Harness 仅保留“**编译器与 Biome 抓不到、零误报、踩中必出架构腐化或线上事故**”的 9 条硬守卫：
+Harness 仅保留“**编译器与 Biome 抓不到、零误报、踩中必出架构腐化或线上事故**”的 10 条硬守卫：
 
 | 规则 ID | 执行器 | 拦截内容 |
 | :--- | :--- | :--- |
@@ -70,6 +70,7 @@ Harness 仅保留“**编译器与 Biome 抓不到、零误报、踩中必出架
 | `FE-ANIMATE-UI-REGISTRY` | [frontend.mjs](../../scripts/harness/checks/frontend.mjs) | `animate-ui/` 下 `cn` 必须导入自 `@zev/ui/lib/utils` 且无未使用 `import * as React` |
 | `FE-NO-UNSAFE-BROWSER-API` | [frontend.mjs](../../scripts/harness/checks/frontend.mjs) | 禁止 `window.alert/confirm/prompt` 与非白名单 `window.location` 硬跳转 |
 | `FE-STACK-GUARD` | [frontend.mjs](../../scripts/harness/checks/frontend.mjs) | 禁止 `tailwind.config.*` 与 `vaul`，校验 `components.json` 及 `recharts >= 3` |
+| `FE-UI-PRIMITIVE-GUARD` | [frontend.mjs](../../scripts/harness/checks/frontend.mjs) | 禁止 `tabs.tsx` 回退 `@animate-ui/react/primitives/tabs` 或导出 `TabsContents`；校验 `DialogContent` 保留默认 `max-h-*` 与 `overflow-y-auto` 滚动兜底 |
 | `X-ROUTE-COMPONENT-SYNC` | [contract.mjs](../../scripts/harness/checks/contract.mjs) | 校验各模块 `modules/*/seed/seed.json` 页面菜单 `component` 在前端 `componentMap` 100% 注册 |
 
 ### 行级豁免语法

@@ -6,7 +6,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@zev/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@zev/ui/components/select";
 import { Switch } from "@zev/ui/components/switch";
-import { Tabs, TabsContent, TabsContents, TabsList, TabsTrigger } from "@zev/ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zev/ui/components/tabs";
 import { Textarea } from "@zev/ui/components/textarea";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type FieldErrors, useForm } from "react-hook-form";
@@ -217,47 +217,109 @@ export function AgentFormDialog({ open, onOpenChange, editing, onSuccess }: Agen
 								<TabsTrigger value="guardrail">{t("agent.workspace.tabGuardrail")}</TabsTrigger>
 							</TabsList>
 
-							<div ref={scrollContainerRef} className="flex-1 overflow-y-auto pt-3 pr-1">
-								<TabsContents className="px-0.5 pb-1">
-									<TabsContent value="basic" className="mt-0 space-y-3">
-										<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-											<FormField
-												control={form.control}
-												name="name"
-												render={({ field }) => (
-													<FormItem>
-														<FormLabel>{t("agent.workspace.name")}</FormLabel>
-														<FormControl>
-															<Input placeholder="运维巡检助手" {...field} />
-														</FormControl>
-														<FormMessage />
-													</FormItem>
-												)}
-											/>
-											<FormField
-												control={form.control}
-												name="code"
-												render={({ field }) => (
-													<FormItem>
-														<FormLabel>{t("agent.workspace.code")}</FormLabel>
-														<FormControl>
-															<Input placeholder="ops-assistant" {...field} />
-														</FormControl>
-														<FormMessage />
-													</FormItem>
-												)}
-											/>
-										</div>
-
+							<div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-0.5 pt-3 pb-1 pr-1">
+								<TabsContent value="basic" className="mt-0 space-y-3">
+									<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 										<FormField
 											control={form.control}
-											name="description"
+											name="name"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>{t("common.description")}</FormLabel>
+													<FormLabel>{t("agent.workspace.name")}</FormLabel>
 													<FormControl>
-														<Input placeholder={t("agent.workspace.descPlaceholder")} {...field} />
+														<Input placeholder="运维巡检助手" {...field} />
 													</FormControl>
+													<FormMessage />
+												</FormItem>
+											)}
+										/>
+										<FormField
+											control={form.control}
+											name="code"
+											render={({ field }) => (
+												<FormItem>
+													<FormLabel>{t("agent.workspace.code")}</FormLabel>
+													<FormControl>
+														<Input placeholder="ops-assistant" {...field} />
+													</FormControl>
+													<FormMessage />
+												</FormItem>
+											)}
+										/>
+									</div>
+
+									<FormField
+										control={form.control}
+										name="description"
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel>{t("common.description")}</FormLabel>
+												<FormControl>
+													<Input placeholder={t("agent.workspace.descPlaceholder")} {...field} />
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+
+									<FormField
+										control={form.control}
+										name="system_prompt"
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel>{t("agent.workspace.systemPrompt")}</FormLabel>
+												<FormControl>
+													<Textarea rows={6} className="font-mono text-xs" {...field} />
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+
+									<FormField
+										control={form.control}
+										name="status"
+										render={({ field }) => (
+											<FormItem className="flex items-center justify-between rounded-md border px-3 py-2">
+												<FormLabel className="mb-0">{t("common.status")}</FormLabel>
+												<Switch checked={field.value === 0} onCheckedChange={(c) => field.onChange(c ? 0 : 1)} />
+											</FormItem>
+										)}
+									/>
+								</TabsContent>
+
+								<TabsContent value="budget" className="mt-0 space-y-3">
+									<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+										<FormField
+											control={form.control}
+											name="provider_id"
+											render={({ field }) => (
+												<FormItem>
+													<FormLabel>{t("agent.workspace.provider")}</FormLabel>
+													<Select
+														value={field.value ? String(field.value) : ""}
+														onValueChange={(val) => {
+															const id = Number(val);
+															field.onChange(id);
+															const found = providers.find((p) => p.id === id);
+															if (found && !form.getValues("model")) {
+																form.setValue("model", found.default_model);
+															}
+														}}
+													>
+														<FormControl>
+															<SelectTrigger>
+																<SelectValue placeholder={t("agent.workspace.selectProvider")} />
+															</SelectTrigger>
+														</FormControl>
+														<SelectContent>
+															{providers.map((p) => (
+																<SelectItem key={p.id} value={String(p.id)}>
+																	{p.name} ({p.provider_type})
+																</SelectItem>
+															))}
+														</SelectContent>
+													</Select>
 													<FormMessage />
 												</FormItem>
 											)}
@@ -265,170 +327,106 @@ export function AgentFormDialog({ open, onOpenChange, editing, onSuccess }: Agen
 
 										<FormField
 											control={form.control}
-											name="system_prompt"
+											name="model"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>{t("agent.workspace.systemPrompt")}</FormLabel>
+													<FormLabel>{t("agent.workspace.model")}</FormLabel>
 													<FormControl>
-														<Textarea rows={6} className="font-mono text-xs" {...field} />
+														<Input placeholder="留空则使用供应商默认模型" {...field} />
 													</FormControl>
 													<FormMessage />
 												</FormItem>
 											)}
 										/>
+									</div>
 
+									<div className="space-y-3">
 										<FormField
 											control={form.control}
-											name="status"
+											name="temperature"
 											render={({ field }) => (
-												<FormItem className="flex items-center justify-between rounded-md border px-3 py-2">
-													<FormLabel className="mb-0">{t("common.status")}</FormLabel>
-													<Switch checked={field.value === 0} onCheckedChange={(c) => field.onChange(c ? 0 : 1)} />
+												<FormItem>
+													<FormLabel>Temperature (0-2)</FormLabel>
+													<FormControl>
+														<TactileDial
+															value={field.value}
+															onChange={field.onChange}
+															min={0}
+															max={2}
+															step={0.1}
+															label="Temperature"
+															presets={[
+																{ label: t("agent.workspace.tempPrecise"), value: 0.2 },
+																{ label: t("agent.workspace.tempBalanced"), value: 0.7 },
+																{ label: t("agent.workspace.tempCreative"), value: 1.2 },
+															]}
+														/>
+													</FormControl>
+													<FormMessage />
 												</FormItem>
 											)}
 										/>
-									</TabsContent>
-
-									<TabsContent value="budget" className="mt-0 space-y-3">
 										<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 											<FormField
 												control={form.control}
-												name="provider_id"
+												name="max_steps"
 												render={({ field }) => (
 													<FormItem>
-														<FormLabel>{t("agent.workspace.provider")}</FormLabel>
-														<Select
-															value={field.value ? String(field.value) : ""}
-															onValueChange={(val) => {
-																const id = Number(val);
-																field.onChange(id);
-																const found = providers.find((p) => p.id === id);
-																if (found && !form.getValues("model")) {
-																	form.setValue("model", found.default_model);
-																}
-															}}
-														>
-															<FormControl>
-																<SelectTrigger>
-																	<SelectValue placeholder={t("agent.workspace.selectProvider")} />
-																</SelectTrigger>
-															</FormControl>
-															<SelectContent>
-																{providers.map((p) => (
-																	<SelectItem key={p.id} value={String(p.id)}>
-																		{p.name} ({p.provider_type})
-																	</SelectItem>
-																))}
-															</SelectContent>
-														</Select>
-														<FormMessage />
-													</FormItem>
-												)}
-											/>
-
-											<FormField
-												control={form.control}
-												name="model"
-												render={({ field }) => (
-													<FormItem>
-														<FormLabel>{t("agent.workspace.model")}</FormLabel>
+														<FormLabel>{t("agent.workspace.maxSteps")}</FormLabel>
 														<FormControl>
-															<Input placeholder="留空则使用供应商默认模型" {...field} />
-														</FormControl>
-														<FormMessage />
-													</FormItem>
-												)}
-											/>
-										</div>
-
-										<div className="space-y-3">
-											<FormField
-												control={form.control}
-												name="temperature"
-												render={({ field }) => (
-													<FormItem>
-														<FormLabel>Temperature (0-2)</FormLabel>
-														<FormControl>
-															<TactileDial
+															<Input
+																type="number"
+																min={1}
+																max={24}
 																value={field.value}
-																onChange={field.onChange}
-																min={0}
-																max={2}
-																step={0.1}
-																label="Temperature"
-																presets={[
-																	{ label: t("agent.workspace.tempPrecise"), value: 0.2 },
-																	{ label: t("agent.workspace.tempBalanced"), value: 0.7 },
-																	{ label: t("agent.workspace.tempCreative"), value: 1.2 },
-																]}
+																onChange={(e) => field.onChange(Number(e.target.value) || 8)}
 															/>
 														</FormControl>
 														<FormMessage />
 													</FormItem>
 												)}
 											/>
-											<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-												<FormField
-													control={form.control}
-													name="max_steps"
-													render={({ field }) => (
-														<FormItem>
-															<FormLabel>{t("agent.workspace.maxSteps")}</FormLabel>
-															<FormControl>
-																<Input
-																	type="number"
-																	min={1}
-																	max={24}
-																	value={field.value}
-																	onChange={(e) => field.onChange(Number(e.target.value) || 8)}
-																/>
-															</FormControl>
-															<FormMessage />
-														</FormItem>
-													)}
-												/>
-												<FormField
-													control={form.control}
-													name="max_tokens"
-													render={({ field }) => (
-														<FormItem>
-															<FormLabel>{t("agent.workspace.maxTokens")}</FormLabel>
-															<FormControl>
-																<Input
-																	type="number"
-																	min={512}
-																	max={200000}
-																	value={field.value}
-																	onChange={(e) => field.onChange(Number(e.target.value) || 16384)}
-																/>
-															</FormControl>
-															<FormMessage />
-														</FormItem>
-													)}
-												/>
-											</div>
+											<FormField
+												control={form.control}
+												name="max_tokens"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>{t("agent.workspace.maxTokens")}</FormLabel>
+														<FormControl>
+															<Input
+																type="number"
+																min={512}
+																max={200000}
+																value={field.value}
+																onChange={(e) => field.onChange(Number(e.target.value) || 16384)}
+															/>
+														</FormControl>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
 										</div>
-									</TabsContent>
+									</div>
+								</TabsContent>
 
-									<TabsContent value="tools" className="mt-0">
-										<AgentToolsTab
-											tools={tools}
-											selectedTools={selectedTools}
-											onToggleTool={toggleTool}
-											mcpServers={mcpServers}
-											setMcpServers={setMcpServers}
-										/>
-									</TabsContent>
+								<TabsContent value="tools" className="mt-0">
+									<AgentToolsTab
+										tools={tools}
+										selectedTools={selectedTools}
+										onToggleTool={toggleTool}
+										mcpServers={mcpServers}
+										setMcpServers={setMcpServers}
+									/>
+								</TabsContent>
 
-									<TabsContent value="guardrail" className="mt-0">
-										<AgentGuardrailTab
-											control={form.control}
-											tools={tools}
-											approvalTools={approvalTools}
-											onToggleApprovalTool={toggleApprovalTool}
-										/>
-									</TabsContent>
-								</TabsContents>
+								<TabsContent value="guardrail" className="mt-0">
+									<AgentGuardrailTab
+										control={form.control}
+										tools={tools}
+										approvalTools={approvalTools}
+										onToggleApprovalTool={toggleApprovalTool}
+									/>
+								</TabsContent>
 							</div>
 						</Tabs>
 

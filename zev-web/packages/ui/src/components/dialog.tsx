@@ -37,7 +37,9 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "zev-squircle fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border-[length:var(--ui-border-width,1px)] bg-background p-6 shadow-[var(--ui-popover-shadow,var(--shadow-lg))] sm:rounded-[var(--ui-radius-popover,12px)]",
+        // 默认附带安全视口边界与纵向滚动兜底，防止新弹窗未手写 max-h/overflow-y-auto 时溢出裁切；
+        // 需固定 Header/Footer 的复杂弹窗可通过 className 传入 flex flex-col overflow-hidden 覆盖
+        "zev-squircle fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border-[length:var(--ui-border-width,1px)] bg-background p-6 shadow-[var(--ui-popover-shadow,var(--shadow-lg))] sm:rounded-[var(--ui-radius-popover,12px)]",
         className
       )}
       {...props}

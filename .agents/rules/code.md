@@ -35,6 +35,7 @@ trigger: always_on
   - 交互图标优先用 `@zev/ui/components/animate-ui/icons/*` + `<AnimateIcon animateOnHover asChild>`；若父级已是 Radix `Trigger asChild`，必须把 `<AnimateIcon animateOnHover>` 置于触发按钮内部，避免双层 `asChild` 冲突。
   - 基于 `@animate-ui/react/primitives/radix-ui/*` 的弹出层（`DropdownMenuContent`、`PopoverContent` 等）**严禁传 `forceMount`**，`DropdownMenuContent` 保留 `data-[state=closed]:pointer-events-none`。
   - 从 `@animate-ui` registry 拉取新组件后，将 `cn` 路径修正为 `@zev/ui/lib/utils` 并移除未使用的 `import * as React`。
+  - **`Tabs` 底座防模糊与防撑爆约束**：`packages/ui/src/components/tabs.tsx` 固定采用 `@animate-ui/react/primitives/radix-ui/tabs`（保留弹簧滑动高亮，且 `TabsList` 必须保留 `relative isolate` 防止 `z-index: -1` 滑块沉到背景之下）配合原生 `radix-ui` `Tabs.Content`（默认 `min-h-0`、无 `filter: blur()`、未激活面板不占位）。严禁回退使用 `@animate-ui/react/primitives/tabs` 或重新导出/包裹 `<TabsContents>`。
 - **性能与特色背景保护**：
   - 虚拟滚动表格（`ZevTable`）行内严禁加进场动画或动画图标，保证 60FPS 滚动。
   - **登录页（`Login.tsx`）固定保留基于 Three.js WebGL 的 3D 黑白锦鲤水池 `ShaderKoiBackground`**（`React.lazy` 异步分包 + `StaticKoiFallback` 降级），禁止替换为其他背景或增加背景切换控件。
@@ -48,6 +49,7 @@ trigger: always_on
 
 ### 页面布局、`ZevTable`、表单与目录约定
 - **自适应填充布局（Flexbox 弹性链）**：需撑满剩余高度的列表页统一采用 `div.flex-1.flex.flex-col.space-y-4.min-h-0` -> `ZevTable.flex-1.min-h-0`（`ZevTable` 已自带容器边框，严禁在外层再套 `<Card>` 造成双层边框嵌套；左右分栏页仅左侧树用轻边框 `Card`，右侧主工作区保持无外框扁平容器）。
+- **弹窗滚动与固定头尾范式（`Dialog` / `AlertDialog`）**：`DialogContent` 与 `AlertDialogContent` 默认自带 `max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain`，简单弹窗开箱可滚。需要固定 Header/Footer 的复杂弹窗覆写 `className="flex flex-col max-h-[88vh] overflow-hidden"` 后，内部每一层 `form` / `Tabs` 均必须传递 `flex-1 flex flex-col min-h-0`，滚动区统一使用 `flex-1 min-h-0 overflow-y-auto`。
 - **`ZevTable` 进阶用法**：列宽直接配 `size: 100`（px）；固定列通过 `meta: { fixed: "left" | "right" }` 开启；列宽拖拽已内置。
 - **表单与交互反馈**：`react-hook-form` + `zod`；提示用 `sonner`（耗时操作优先 `toast.promise()`）；危险确认统一走 `@/hooks/use-confirm`；等待态严守 `DESIGN.md` 7.8 节（`< 300ms` 不闪指示器，按 Spinner / Skeleton / Progress / Optimistic 分级）。
 - **目录职责（`apps/admin/src`）**：`api/interface/`（实体）、`api/dto/`（请求/响应 DTO）、`components/`（业务组件）、`pages/`（业务视图，禁无意义顶标题）、`router/`、`store/`、`utils/`（工具函数集中存放）。

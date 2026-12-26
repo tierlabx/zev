@@ -4,7 +4,7 @@ import { Button } from "@zev/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@zev/ui/components/card";
 import { Separator } from "@zev/ui/components/separator";
 import { Skeleton } from "@zev/ui/components/skeleton";
-import { Tabs, TabsContent, TabsContents, TabsList, TabsTrigger } from "@zev/ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@zev/ui/components/tabs";
 import {
 	AtSign,
 	Building2,
@@ -283,20 +283,18 @@ export default function Profile() {
 					</CardHeader>
 
 					<CardContent className="p-6">
-						<TabsContents>
-							<TabsContent value="basic">
-								<ProfileInfoForm
-									userInfo={userInfo}
-									headingId={basicHeadingId}
-									externalAvatar={avatarPreview}
-									onAvatarPreviewChange={setAvatarPreview}
-									onOpenStudio={() => setStudioOpen(true)}
-								/>
-							</TabsContent>
-							<TabsContent value="password">
-								<ChangePasswordForm headingId={passwordHeadingId} />
-							</TabsContent>
-						</TabsContents>
+						<TabsContent value="basic">
+							<ProfileInfoForm
+								userInfo={userInfo}
+								headingId={basicHeadingId}
+								externalAvatar={avatarPreview}
+								onAvatarPreviewChange={setAvatarPreview}
+								onOpenStudio={() => setStudioOpen(true)}
+							/>
+						</TabsContent>
+						<TabsContent value="password">
+							<ChangePasswordForm headingId={passwordHeadingId} />
+						</TabsContent>
 					</CardContent>
 				</Tabs>
 			</Card>

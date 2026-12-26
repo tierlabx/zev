@@ -33,6 +33,7 @@ export function runFrontendChecks() {
 	checkAnimateUiRegistry(violations);
 	checkUnsafeBrowserApi(adminFiles, violations);
 	checkStackGuard(violations);
+	checkUiPrimitiveGuard(violations);
 
 	return violations;
 }
@@ -236,6 +237,68 @@ function checkStackGuard(violations) {
 					}),
 				);
 			}
+		}
+	}
+}
+
+function checkUiPrimitiveGuard(violations) {
+	const tabsPath = fromRepo("zev-web", "packages", "ui", "src", "components", "tabs.tsx");
+	if (fs.existsSync(tabsPath)) {
+		const rel = toRelPosix(tabsPath);
+		const lines = fs.readFileSync(tabsPath, "utf8").split(/\r?\n/);
+		for (let i = 0; i < lines.length; i++) {
+			const line = lines[i];
+			if (isCommentLine(line)) continue;
+			if (
+				line.includes("@animate-ui/react/primitives/tabs") &&
+				!hasHarnessAllow(lines, i, "FE-UI-PRIMITIVE-GUARD")
+			) {
+				violations.push(
+					makeViolation({
+						ruleId: "FE-UI-PRIMITIVE-GUARD",
+						file: rel,
+						line: i + 1,
+						message: "tabs.tsx 禁止回退使用 @animate-ui/react/primitives/tabs（会导致默认模糊切页与隐藏面板常驻 DOM）",
+						remediation: "请使用 @animate-ui/react/primitives/radix-ui/tabs 配合原生 radix-ui Tabs.Content。",
+					}),
+				);
+			}
+			if (/\bexport\b.*\bTabsContents\b/.test(line) && !hasHarnessAllow(lines, i, "FE-UI-PRIMITIVE-GUARD")) {
+				violations.push(
+					makeViolation({
+						ruleId: "FE-UI-PRIMITIVE-GUARD",
+						file: rel,
+						line: i + 1,
+						message: "tabs.tsx 禁止重新导出 TabsContents 高度测量容器",
+						remediation: "移除 TabsContents 导出，直接使用原生 Radix Tabs.Content 按需渲染激活面板。",
+					}),
+				);
+			}
+		}
+	}
+
+	const dialogPath = fromRepo("zev-web", "packages", "ui", "src", "components", "dialog.tsx");
+	if (fs.existsSync(dialogPath)) {
+		const rel = toRelPosix(dialogPath);
+		const lines = fs.readFileSync(dialogPath, "utf8").split(/\r?\n/);
+		const dialogContentStart = lines.findIndex((l) => l.includes("const DialogContent"));
+		const dialogContentSlice =
+			dialogContentStart >= 0 ? lines.slice(dialogContentStart, dialogContentStart + 24) : lines;
+		const sliceText = dialogContentSlice.join("\n");
+		const allowLine = dialogContentStart >= 0 ? dialogContentStart : 0;
+		if (
+			(!/\bmax-h-/.test(sliceText) || !/\boverflow-y-auto\b/.test(sliceText)) &&
+			!hasHarnessAllow(lines, allowLine, "FE-UI-PRIMITIVE-GUARD")
+		) {
+			violations.push(
+				makeViolation({
+					ruleId: "FE-UI-PRIMITIVE-GUARD",
+					file: rel,
+					line: allowLine + 1,
+					message: "DialogContent 缺失默认视口高度上限（max-h-*）或纵向滚动兜底（overflow-y-auto）",
+					remediation: "在 DialogContent 默认 className 中保留 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain。",
+				}),
+			);
 		}
 	}
 }

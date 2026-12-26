@@ -77,7 +77,7 @@ export default function LogManagement() {
 					</Tabs>
 				</div>
 
-				{/* 不使用 TabsContents 高度动画容器包裹虚拟滚动表格，直接按激活 Tab 渲染以保证 flex-1 滚动边界稳定 */}
+				{/* 直接按激活 Tab 渲染面板，确保虚拟滚动表格的 flex-1 滚动边界稳定 */}
 				<div role="tabpanel" className="flex-1 flex flex-col min-h-0 min-w-0">
 					{effectiveTab === "oper" ? (
 						<OperLogPanel canClearAll={canClearAll} />
