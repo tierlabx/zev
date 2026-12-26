@@ -2,6 +2,7 @@ import { useShouldReduceMotion } from "@animate-ui/react/utils/motion";
 import { cn } from "@zev/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
 import { forwardRef, useEffect, useState } from "react";
+import ShaderCraneBackground from "@/components/ShaderCraneBackground";
 import ShaderKoiBackground, { type ShaderKoiBackgroundHandle } from "@/components/ShaderKoiBackground";
 import { IndustrialBackdropStage } from "@/components/theme-deck/IndustrialThemeArt";
 import {
@@ -18,6 +19,7 @@ interface LoginThemeBackgroundProps {
 }
 
 const KOI_THEMES = new Set<ColorThemePreset>(["morandi-ink"]);
+const CRANE_3D_THEMES = new Set<ColorThemePreset>(["crane-ink"]);
 
 const LOGIN_PARTICLE_COLORS: Partial<
 	Record<ColorThemePreset, { color: string; mode: "petals" | "fireflies" | "embers" | "stars" }>
@@ -136,17 +138,24 @@ export const LoginThemeBackground = forwardRef<ShaderKoiBackgroundHandle, LoginT
 		const colorTheme = useThemeSettingsStore((state) => state.colorTheme);
 		const reduce = useShouldReduceMotion();
 		const isKoiTheme = KOI_THEMES.has(colorTheme);
+		const isCrane3DTheme = CRANE_3D_THEMES.has(colorTheme);
+		const is3DTheme = isKoiTheme || isCrane3DTheme;
 		const meta = getPaletteCardMeta(colorTheme);
 		const [readyVideoKey, setReadyVideoKey] = useState<string | null>(null);
 
 		useEffect(() => {
-			if (!isKoiTheme) {
+			if (!is3DTheme) {
 				onCanvasReadyChange?.(true);
 			}
-		}, [isKoiTheme, onCanvasReadyChange]);
+		}, [is3DTheme, onCanvasReadyChange]);
 
 		if (isKoiTheme) {
 			return <ShaderKoiBackground ref={ref} onCanvasReadyChange={onCanvasReadyChange} />;
+		}
+
+		// img2threejs 单图程序化重建：朱砂玄鹤 3D 水墨赤日松林舞台
+		if (isCrane3DTheme) {
+			return <ShaderCraneBackground ref={ref} onCanvasReadyChange={onCanvasReadyChange} />;
 		}
 
 		// 程序化工业主题（深空工业 aether-industrial）：纯矢量数字孪生沙盘舞台
